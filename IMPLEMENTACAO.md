@@ -1,4 +1,15 @@
-# Estado da implementação · 27/09/2026
+# Estado da implementação · 12/10/2026
+
+## Desafios de estudo inspirados no GymRats
+
+- **Evolução → Desafios**, com atalho em Hoje: metas pessoais por dias ou minutos, período e objetivo musical, mínimo de prática, teto diário, calendário e marcos de progresso. As sessões existentes contam automaticamente; o aluno pode registrar estudos feitos fora do app, retirar registros manuais e arquivar/restaurar desafios.
+- **Competição em aparelhos distintos:** interface de conta, criação de grupo, código de convite, publicação explícita de sessões, registros manuais compartilhados, diário e classificação. Empates compartilham posição; o histórico privado não é enviado. O participante pode sair do grupo, e o criador pode excluí-lo mediante confirmação.
+- Migração local v4 e backup ZIP incluem desafios pessoais e seus registros. Backups anteriores continuam aceitos. Grupos online pertencem à conta e não entram no backup local.
+- Migração PostgreSQL `003_piano_challenges.sql`: autorização por identidade e participação, regras fixas, acesso direto às tabelas fechado, publicação idempotente e retirada que impede republicação involuntária. Testada executando o SQL em PGlite com contas e papéis distintos.
+- Validação: **272 testes da suíte completa aprovados**, seguidos de **19 testes focados em desafios** (incluindo 3 novos testes de privacidade/integração); **16 testes de navegador aprovados** para desafios, navegação e backup em computador e tela de iPad, com verificação adicional de largura de celular. TypeScript, ESLint e build de produção aprovados.
+- **Ainda não ativado em serviço real:** não há configuração Supabase nem hospedagem HTTPS. Confirmação de e-mail, autenticação real, comunicação entre aparelhos pela internet e Safari/iPad físico permanecem pendentes. A classificação usa atualização manual; moderação de participantes, chat e equipes são futuras.
+
+Veja [a avaliação, regras, arquitetura e ativação dos desafios](./MODELO_DESAFIOS.md). As seções abaixo preservam o histórico das entregas anteriores e suas contagens de testes à época.
 
 ## Aquecimento
 

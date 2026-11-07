@@ -4,6 +4,8 @@ Proposta de arquitetura — 26/09/2026. Uma primeira versão funcional já foi i
 
 Pesquisa complementar: [aplicativos de referência e funcionalidades recomendadas](./PESQUISA_APPS.md), com fontes oficiais de oito produtos e prioridades para evolução.
 
+Atualização de 12/10/2026: [modelo de desafios inspirado no GymRats](./MODELO_DESAFIOS.md), com metas pessoais locais e competição por convite preparada para contas em aparelhos distintos. Inclui regras de pontuação, privacidade, arquitetura e passos de ativação.
+
 ## Decisão principal
 
 Construir uma **aplicação web instalável (PWA), com prioridade ao estudo offline**, para iPad de 12,9 polegadas e computador. A experiência central será abrir uma partitura, visualizar a orientação do professor e praticar um trecho em ciclos com metrônomo.

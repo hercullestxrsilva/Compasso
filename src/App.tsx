@@ -944,6 +944,7 @@ function Shell() {
                   navigate({ view: 'lessons' });
                 }}
                 onAdd={() => setAdding(true)}
+                onChallenges={() => navigate({ view: 'progress', tab: 'challenges' })}
                 notify={notify}
               />
             )}

@@ -85,6 +85,7 @@ const describeLibrary = (c: LibraryCounts) =>
         [c.lessons, 'aula', 'aulas'],
         [c.recordings, 'gravação', 'gravações'],
         [c.sessions, 'sessão', 'sessões'],
+        [c.challenges, 'desafio pessoal', 'desafios pessoais'],
       ] as const
     )
       .filter(([n]) => n > 0)
@@ -832,6 +833,9 @@ function RestoreSummary({
     [summary.recordings, 'gravação', 'gravações'],
     [summary.sessions, 'sessão', 'sessões'],
   ];
+  if (summary.challenges) items.push([summary.challenges, 'desafio pessoal', 'desafios pessoais']);
+  if (summary.challengeCheckins)
+    items.push([summary.challengeCheckins, 'registro de desafio', 'registros de desafio']);
   const detail = current ? describeLibrary(current) : '';
   return (
     // Focus starts on the summary, not on the destructive button, so a stray Enter erases nothing.

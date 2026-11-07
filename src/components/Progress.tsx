@@ -39,6 +39,7 @@ import {
 } from '../domain';
 import { Badge, Empty, Field, Modal, download, errorText, useConfirm, type Notify } from './common';
 import Recorder from './Recorder';
+import Challenges from './Challenges';
 import { makePlayableCopy, recordingHealthMessage } from '../audio/recording';
 import { lastPracticeBySegment, reviewStatus, type ReviewStatus } from '../practice/plan';
 import {
@@ -59,7 +60,7 @@ import {
 } from '../practice/stats';
 import '../styles/progress.css';
 
-export type ProgressTab = 'history' | 'recordings' | 'review';
+export type ProgressTab = 'history' | 'recordings' | 'review' | 'challenges';
 
 function RecordingPlayer({
   assetId,
@@ -960,8 +961,10 @@ export default function Progress({
     [recording, setRecording] = useState(false);
   const tabIds = useId();
   // The header follows the filter that is visible: the piece on the review tab, the trecho elsewhere.
-  const filtered = sessions.filter(s =>
-      tab === 'review' ? !pieceFilter || s.pieceId === pieceFilter : !filter || s.segmentId === filter,
+  const filtered = sessions.filter(
+      s =>
+        tab === 'challenges' ||
+        (tab === 'review' ? !pieceFilter || s.pieceId === pieceFilter : !filter || s.segmentId === filter),
     ),
     minutes = Math.round(filtered.reduce((s, x) => s + x.activeSeconds, 0) / 60),
     days = new Set(filtered.map(s => localDay(new Date(s.startedAt)))).size;
@@ -1113,43 +1116,49 @@ export default function Progress({
       <div className="page-heading">
         <div>
           <span className="eyebrow">PERCEBA O CAMINHO PERCORRIDO</span>
-          <h1>Sua evolução</h1>
-          <p>Escute as mudanças. Registre as pequenas conquistas.</p>
+          <h1>{tab === 'challenges' ? 'Desafios de estudo' : 'Sua evolução'}</h1>
+          <p>
+            {tab === 'challenges'
+              ? 'Constância, metas possíveis e companhia para estudar.'
+              : 'Escute as mudanças. Registre as pequenas conquistas.'}
+          </p>
         </div>
         <button className="btn secondary" onClick={() => setPreparing(true)}>
           <ClipboardList size={17} />
           Preparar próxima aula
         </button>
       </div>
-      <div className="stats-grid">
-        <div className="stat">
-          <span>
-            <Clock3 size={17} />
-            Tempo de prática
-          </span>
-          <strong>
-            {minutes}
-            <small> min</small>
-          </strong>
-          <p>Exclui preparação e intervalos</p>
+      {tab !== 'challenges' && (
+        <div className="stats-grid">
+          <div className="stat">
+            <span>
+              <Clock3 size={17} />
+              Tempo de prática
+            </span>
+            <strong>
+              {minutes}
+              <small> min</small>
+            </strong>
+            <p>Exclui preparação e intervalos</p>
+          </div>
+          <div className="stat">
+            <span>
+              <AudioLines size={17} />
+              Sessões
+            </span>
+            <strong>{filtered.length}</strong>
+            <p>Concluídas e parciais</p>
+          </div>
+          <div className="stat">
+            <span>
+              <Target size={17} />
+              Dias com prática
+            </span>
+            <strong>{days}</strong>
+            <p>No histórico selecionado</p>
+          </div>
         </div>
-        <div className="stat">
-          <span>
-            <AudioLines size={17} />
-            Sessões
-          </span>
-          <strong>{filtered.length}</strong>
-          <p>Concluídas e parciais</p>
-        </div>
-        <div className="stat">
-          <span>
-            <Target size={17} />
-            Dias com prática
-          </span>
-          <strong>{days}</strong>
-          <p>No histórico selecionado</p>
-        </div>
-      </div>
+      )}
       <div className="toolbar">
         <div className="tabs" role="tablist" aria-label="Sua evolução" onKeyDown={moveTab}>
           {(
@@ -1157,6 +1166,7 @@ export default function Progress({
               ['history', 'Histórico'],
               ['recordings', 'Minhas gravações'],
               ['review', 'Revisões'],
+              ['challenges', 'Desafios'],
             ] as const
           ).map(([k, v]) => (
             <button
@@ -1177,7 +1187,7 @@ export default function Progress({
             </button>
           ))}
         </div>
-        {tab === 'review' ? (
+        {tab === 'challenges' ? null : tab === 'review' ? (
           <select
             aria-label="Filtrar por peça"
             value={pieceFilter}
@@ -1397,6 +1407,11 @@ export default function Progress({
             onPractice={onPractice}
             notify={notify}
           />
+        </div>
+      )}
+      {tab === 'challenges' && (
+        <div id={`${tabIds}-panel`} role="tabpanel" aria-labelledby={`${tabIds}-${tab}`}>
+          <Challenges sessions={sessions} onPractice={onPractice} notify={notify} />
         </div>
       )}
       {preparing && (

@@ -91,6 +91,7 @@ export default function Dashboard({
   onActivity,
   onNewLesson,
   onAdd,
+  onChallenges,
   notify,
 }: {
   onNavigate: (s: string) => void;
@@ -103,6 +104,7 @@ export default function Dashboard({
   /** Opens "Registrar aula" in Aulas. */
   onNewLesson?: () => void;
   onAdd: () => void;
+  onChallenges?: () => void;
   notify: Notify;
 }) {
   const allPieces = useLiveQuery(() => db.pieces.orderBy('updatedAt').reverse().toArray()) ?? [];
@@ -438,6 +440,19 @@ export default function Dashboard({
         </div>
         <aside>
           <WeekPanel sessions={sessions} today={today} />
+          {onChallenges && (
+            <section className="panel">
+              <h2>Um compromisso com seu estudo</h2>
+              <p className="hint">
+                Crie uma meta por período e acompanhe seus dias ao piano. Convide participantes quando a
+                conexão online estiver ativa.
+              </p>
+              <button className="btn secondary" onClick={onChallenges}>
+                <Target size={17} />
+                Abrir desafios
+              </button>
+            </section>
+          )}
           <section className="panel week-tasks">
             <div className="section-heading">
               <h2>Atividades da semana</h2>

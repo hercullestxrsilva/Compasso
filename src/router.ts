@@ -4,7 +4,7 @@
  * address (no hash), so the shell also saves the last screen and reopens it from resumeRoute().
  */
 export type View = 'home' | 'library' | 'warmups' | 'practice' | 'lessons' | 'progress' | 'settings';
-export type ProgressTab = 'history' | 'recordings' | 'review';
+export type ProgressTab = 'history' | 'recordings' | 'review' | 'challenges';
 
 export interface Route {
   view: View;
@@ -33,6 +33,7 @@ const tabSlugs: Record<ProgressTab, string> = {
   history: 'historico',
   recordings: 'gravacoes',
   review: 'revisoes',
+  challenges: 'desafios',
 };
 export const viewTitles: Record<View, string> = {
   home: 'Hoje',

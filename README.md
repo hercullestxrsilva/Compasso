@@ -43,6 +43,12 @@ Em **Evolução → Minhas gravações**, acompanhe o nível do microfone durant
 
 Rotinas permitem organizar passos com trechos e minutos, inclusive A–B–A; os passos avançam sozinhos, com uma contagem curta entre eles. A camada “Professor” é uma classificação feita por você; ainda não existe uma conta colaborativa de professor.
 
+## Desafios de estudo
+
+Em **Evolução → Desafios** (também acessível por **Hoje → Abrir desafios**), crie metas de dias de estudo ou minutos por período. O padrão é estudar em 5 de 7 dias, com 10 minutos por dia. Sessões do Compasso contam automaticamente; estudos fora do app podem ser registrados no desafio. Acompanhe calendário, marcos e diário, arquive os desafios e leve os dados pessoais no backup ZIP.
+
+O fluxo de competição por convite está implementado para cada participante entrar pelo próprio aparelho. A ativação requer Supabase e um endereço HTTPS compartilhado; esta instalação ainda não tem essa conexão configurada. A publicação de sessões compartilha somente data e tempo, mediante clique. Consulte a [avaliação do GymRats, regras e guia de ativação](./MODELO_DESAFIOS.md).
+
 ## Relógio de estudo
 
 Na barra lateral (no celular, no cabeçalho), **Iniciar estudo** liga um relógio que vale para o app inteiro: ele continua contando entre as telas, pode ser pausado e sobrevive a recarregar a página. Em **Encerrar**, registre o tempo, a peça estudada (a peça aberta é sugerida) e uma anotação; a sessão aparece em Evolução e soma no tempo de Hoje. O tempo que o Praticar já registrou durante o relógio é descontado, para não contar duas vezes.

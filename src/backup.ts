@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { strToU8 } from 'fflate';
 import { db } from './db';
+import { challengeSchema, checkinSchema } from './challenges/model';
 import { configSchema, localDay, type Asset } from './domain';
 import { ZIP_MAX_BYTES, ZipError, ZipWriter, extractEntry, readZipDirectory, type ZipEntry } from './zip';
 
@@ -21,6 +22,8 @@ const point = z.object({
 const rating = z.enum(['difficult', 'improving', 'comfortable']).optional();
 const hand = z.enum(['left', 'right', 'both']);
 const tablesSchema = z.object({
+  challenges: z.array(challengeSchema).max(10000).optional(),
+  challengeCheckins: z.array(checkinSchema).max(100000).optional(),
   pieces: z
     .array(
       row({
@@ -251,6 +254,8 @@ export const backupTables = [
   'tasks',
   'recordings',
   'routines',
+  'challenges',
+  'challengeCheckins',
   'assets',
 ] as const;
 export type BackupTable = (typeof backupTables)[number];
@@ -279,6 +284,8 @@ export interface BackupSummary {
   lessons: number;
   recordings: number;
   sessions: number;
+  challenges: number;
+  challengeCheckins: number;
 }
 interface RestoreData {
   createdAt: string;
@@ -321,6 +328,8 @@ function summarize(data: Omit<RestoreData, 'assets'> & { assets: { size: number 
     lessons: data.tables.lessons.length,
     recordings: data.tables.recordings.length,
     sessions: data.tables.sessions.length,
+    challenges: data.tables.challenges?.length ?? 0,
+    challengeCheckins: data.tables.challengeCheckins?.length ?? 0,
   };
   return summary;
 }
@@ -341,6 +350,8 @@ const rowLabels: Record<string, (r: Row) => string> = {
   tasks: r => `a tarefa ${quoted(r.title)}`,
   recordings: r => `a gravação ${quoted(r.title)}`,
   routines: r => `a rotina ${quoted(r.title)}`,
+  challenges: r => `o desafio ${quoted(r.title)}`,
+  challengeCheckins: () => 'um registro de estudo do desafio',
   assets: r => `o arquivo ${quoted(r.name)}`,
 };
 const fieldLabels: Record<string, string> = {
@@ -526,6 +537,11 @@ function decodeLegacy(data: Backup): RestoreData {
 }
 
 function checkReferences({ tables, assets, missing }: RestoreData) {
+  const challenges = new Set((tables.challenges ?? []).map(c => c.id));
+  if (tables.challengeCheckins?.some(e => !challenges.has(e.challengeId)))
+    throw new Error(
+      'O backup contém registros de desafios sem o desafio correspondente. Nenhum dado foi alterado.',
+    );
   const assetIds = new Set([...assets.map(a => a.id), ...missing]),
     pieceIds = new Set(tables.pieces.map(p => p.id)),
     scoreIds = new Set(tables.scores.map(s => s.id));
@@ -560,7 +576,7 @@ async function applyRestore({ tables, assets }: RestoreData) {
       async () => {
         for (const name of backupTables) {
           await db.table(name).clear();
-          const rows = name === 'assets' ? assets : tables[name];
+          const rows = name === 'assets' ? assets : (tables[name] ?? []);
           if (rows.length) await db.table(name).bulkPut(rows);
         }
       },
