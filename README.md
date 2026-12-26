@@ -134,10 +134,12 @@ O arquivo tem este formato, com uma linha de texto por mão:
 }
 ```
 
-- **Nota:** letra, sinal impresso (`#`, `b` ou `n`) e oitava; `c4` é o Dó central. Acorde: `[c4,e4]`.
-- **Duração:** `w` semibreve, `h` mínima, `q` semínima (ou nada), `e` colcheia, `s` semicolcheia; `.` pontua. `r` é pausa e `R`, o compasso inteiro em pausa.
-- **Depois da duração, nesta ordem:** `>` acento, `~` ligadura de valor, `/1` dedo. `(` e `)` abrem e fecham a ligadura de frase; `{mf}` é dinâmica.
-- **Compassos:** `|`, `|:` e `:|`. `3/4` no começo de um compasso muda a fórmula. `"leftClef": "treble"` põe a mão esquerda em clave de Sol.
+- **Nota:** letra, sinal impresso (`#`, `b` ou `n`) e oitava; `c4` é o Dó central. Acorde: `[c4,e4]`. Como no papel, o sinal vale até o fim do compasso e a armadura vale para o resto.
+- **Duração:** `w` semibreve, `h` mínima, `q` semínima (ou nada), `e` colcheia, `s` semicolcheia; `.` pontua; `e3` e `q3` são figuras de tercina. `r` é pausa, `R`, o compasso inteiro em pausa, e `x`, um silêncio que não aparece na partitura.
+- **Depois da duração, nesta ordem:** marcas (`>` acento, `^` marcato, `'` staccato, `_` tenuto, `!` fermata), `~` ligadura de valor, `/1` dedo. `[c4~,e4]` liga só uma nota do acorde. `(` e `)` abrem e fecham a ligadura de frase; `{mf}` é dinâmica (`{più_f}`: o `_` vira espaço).
+- **Compassos:** `|`, `|:` e `:|`. `3/4` no começo de um compasso muda a fórmula; `key=f#,c#` muda a armadura e `key=` a cancela, sempre nas duas mãos.
+- **Claves:** `"leftClef": "treble"` começa a mão esquerda em clave de Sol (`"rightClef": "bass"`, a direita em clave de Fá). `@g` e `@f` mudam a clave no meio da peça.
+- **Duas vozes na mesma pauta:** `g4w // c4h e4h`, a de cima primeiro, só nos compassos que precisam.
 
 Um erro no texto é recusado com a peça, a mão e o compasso onde está.
 

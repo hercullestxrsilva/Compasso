@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Measure, PrintedExercise, ReadingEvent, ReadingHand } from './generator';
+import type { Clef, Mark, Measure, PrintedExercise, ReadingEvent, ReadingHand } from './generator';
 import { letterOf, letters, type Pitch } from './music';
 
 /**
@@ -8,9 +8,12 @@ import { letterOf, letters, type Pitch } from './music';
  *
  *   {f} (c4h/1 d4~ | d4 e4 f#4>) r | [c4,e4]w :|
  *
- * Note: letter, sign as printed (# b n), octave (c4 = middle C). Length: w h q e s and dots; none = quarter.
- * r = rest, R = rest for the whole bar, [ ] = chord. Then, in this order: > accent, ~ tie to the next figure,
- * /1 finger. ( ) = slur. {p} = dynamics. Bars: | |: :| — and 3/2 at the start of a bar changes the meter.
+ * Note: letter, sign as printed (# b n), octave (c4 = middle C). Length: w h q e s and a dot; none = quarter;
+ * e3 = eighth of a triplet. r = rest, R = rest for the whole bar, x = silence that is not printed, [ ] = chord.
+ * Then, in this order: marks (> accent, ^ marcato, ' staccato, _ tenuto, ! fermata), ~ tie to the next figure,
+ * /1 finger. In a chord, [c4~,e4] ties one note only. ( ) = slur. {p} = dynamics.
+ * Bars: | |: :| — and 3/2 at the start of a bar changes the meter, key=f#,c# the key signature (key= cancels it).
+ * @g and @f change the clef from there on. a // b = two parts on the same staff in this bar, the upper one first.
  * As on paper, a sign holds until the end of the bar and the key signature applies to the rest.
  */
 export const BOOK_FORMAT = 'compasso-leitura';
@@ -37,7 +40,8 @@ export const pieceSchema = z.looseObject({
       bpm: z.number().min(20).max(300),
     })
     .optional(),
-  /** Clef of the lower staff when it is not the bass one. */
+  /** Clefs of the first bar when they are not the usual ones. */
+  rightClef: z.enum(['treble', 'bass']).optional(),
   leftClef: z.enum(['treble', 'bass']).optional(),
   right: line,
   left: line,
@@ -66,43 +70,111 @@ const lengthOf = (figure: string, dots: string) => lengths[figure] * (2 - 0.5 **
 /** Figures the score can draw, in sixteenths. */
 const drawable = new Set([1, 2, 3, 4, 6, 8, 12, 16, 24]);
 const signValue: Record<string, number> = { '#': 1, b: -1, n: 0 };
+const marks: Record<string, Mark> = {
+  '>': 'accent',
+  '^': 'marcato',
+  "'": 'staccato',
+  _: 'tenuto',
+  '!': 'fermata',
+};
+/** Sums of thirds without the crumbs of binary fractions, so both hands agree on every instant. */
+const snap = (ticks: number) => Math.round(ticks * 3) / 3;
 
-const notePattern = /^([a-g])([#bn]?)(\d)$/;
+const notePattern = /^([a-g])([#bn]?)(\d)(~?)$/;
 const figurePattern =
-  /^(\(?)(?:\[([^\]]+)\]|([a-g][#bn]?\d)|(r|R))([whqes]?)(\.{0,1})(>?)(~?)(?:\/([1-5]))?(\)?)$/;
+  /^(\(?)(?:\[([^\]]+)\]|([a-g][#bn]?\d)|([rRx]))(?:([whqes])(3?))?(\.?)([>^'_!]*)(~?)(?:\/([1-5]))?(\)?)$/;
+const signPattern = '[a-g][#b]';
+const keyPattern = new RegExp(`^key=((?:${signPattern}(?:,${signPattern})*)?)$`);
 
+const signatureOf = (signs: string[]) =>
+  signs.map((sign): Pitch => ({
+    step: letters.indexOf(sign[0].toUpperCase() as (typeof letters)[number]),
+    alter: signValue[sign[1]],
+  }));
+
+interface BarEvent extends Omit<ReadingEvent, 'hand'> {
+  /** Signs as printed and, for the notes of a tie, where they come from. */
+  notes: { pitch: Pitch; printed: string; from?: Pitch }[];
+}
 interface Bar {
   meter: string;
   ticks: number;
-  events: Omit<ReadingEvent, 'hand' | 'tick'>[];
+  events: BarEvent[];
   repeatFrom: boolean;
   repeatTo: boolean;
+  signature?: Pitch[];
+  clefs: { tick: number; clef: Clef }[];
 }
 const meterTicks = (meter: string) => {
   const [numerator, denominator] = meter.split('/').map(Number);
   return (numerator * 16) / denominator;
 };
 
-function readLine(text: string, piece: BookPiece, signature: Pitch[], where: string): Bar[] {
-  const fail = (bar: number, what: string): never => {
-    throw new BookError(`${where}, compasso ${bar}: ${what}.`);
+function readLine(text: string, piece: BookPiece, first: Pitch[], where: string): Bar[] {
+  const fail = (what: string, at = bars.length + 1): never => {
+    throw new BookError(`${where}, compasso ${at}: ${what}.`);
   };
   const bars: Bar[] = [];
   let meter = piece.meter,
-    held: Pitch[] | null = null,
-    slurred = false,
+    signature = first,
     dynamic: string | undefined;
-  let bar: Bar = { meter, ticks: 0, events: [], repeatFrom: false, repeatTo: false };
-  /** Signs already written in this bar, by step. */
-  let written = new Map<number, number>();
+  const newBar = (): Bar => ({ meter, ticks: 0, events: [], repeatFrom: false, repeatTo: false, clefs: [] });
+  let bar = newBar();
+  /** The one or two parts of the staff. What is held at the end of a bar goes on in the next one. */
+  const parts = [0, 1].map(() => ({ ticks: 0, count: 0, held: [] as Pitch[], slurred: false }));
+  let part = parts[0],
+    /** Notes held from the bar before: they may go on in either part. */
+    pending: Pitch[] = [];
+
+  /** Connects the held notes to the ones that go on, and returns those that found none. */
+  const connect = (held: Pitch[], events: BarEvent[]) =>
+    held.filter(pitch => {
+      const next = events.flatMap(e => e.notes).find(n => n.pitch.step === pitch.step && !n.from);
+      if (next) next.from = pitch;
+      return !next;
+    });
   const close = () => {
     if (!bar.events.length) return;
+    const split = parts[1].count > 0;
+    if (split && parts[1].ticks !== parts[0].ticks) fail('as duas vozes não têm a mesma duração');
+    if (parts.some(p => p.ticks % 1)) fail('tercina incompleta');
+    if (
+      connect(
+        pending,
+        bar.events.filter(e => !e.tick),
+      ).length
+    )
+      fail('uma ligadura do compasso anterior não chega à mesma nota');
+    // Signs hold until the end of the bar for the whole staff, so they are read in time order.
+    const written = new Map<number, number>();
+    for (const { notes } of [...bar.events].sort((a, b) => a.tick - b.tick))
+      for (const { pitch, printed, from } of notes) {
+        if (printed) {
+          pitch.alter = signValue[printed];
+          pitch.sign = true;
+          written.set(pitch.step, pitch.alter);
+        } else
+          // A tied note keeps its sign over the bar line without having it printed again.
+          pitch.alter =
+            from?.alter ??
+            written.get(pitch.step) ??
+            signature.find(s => letterOf(s.step) === letterOf(pitch.step))?.alter ??
+            0;
+      }
+    for (const event of bar.events) {
+      const held = event.notes.filter(n => n.from);
+      if (held.length && held.length === event.notes.length) event.tied = true;
+      else for (const { pitch } of held) pitch.held = true;
+    }
+    bar.ticks = parts[0].ticks;
     bars.push(bar);
-    bar = { meter, ticks: 0, events: [], repeatFrom: false, repeatTo: false };
-    written = new Map();
+    bar = newBar();
+    pending = parts.flatMap(p => p.held);
+    for (const p of parts) Object.assign(p, { ticks: 0, count: 0, held: [] });
+    part = parts[0];
   };
+
   for (const token of text.trim().split(/\s+/)) {
-    const at = bars.length + 1;
     if (token === '|') {
       close();
       continue;
@@ -113,81 +185,92 @@ function readLine(text: string, piece: BookPiece, signature: Pitch[], where: str
       continue;
     }
     if (token === ':|') {
-      if (!bar.events.length) fail(at, 'repetição sem notas antes dela');
+      if (!bar.events.length) fail('repetição sem notas antes dela');
       bar.repeatTo = true;
       close();
       continue;
     }
+    if (token === '//') {
+      if (part === parts[1] || !part.count) fail('“//” separa duas vozes, a de cima primeiro');
+      for (const event of bar.events) event.part = 'upper';
+      part = parts[1];
+      continue;
+    }
     if (/^\d+\/\d+$/.test(token)) {
-      if (bar.events.length) fail(at, 'a fórmula de compasso só muda no começo do compasso');
-      if (!/^\d{1,2}\/(2|4|8|16)$/.test(token)) fail(at, `“${token}” não é uma fórmula de compasso`);
+      if (bar.events.length) fail('a fórmula de compasso só muda no começo do compasso');
+      if (!/^\d{1,2}\/(2|4|8|16)$/.test(token)) fail(`“${token}” não é uma fórmula de compasso`);
       bar.meter = meter = token;
       continue;
     }
-    if (/^\{[^{}]{1,12}\}$/.test(token)) {
-      dynamic = token.slice(1, -1);
+    const key = keyPattern.exec(token);
+    if (key) {
+      if (bar.events.length) fail('a armadura só muda no começo do compasso');
+      bar.signature = signature = signatureOf(key[1] ? key[1].split(',') : []);
+      continue;
+    }
+    if (token === '@g' || token === '@f') {
+      bar.clefs.push({ tick: part.ticks, clef: token === '@g' ? 'treble' : 'bass' });
+      continue;
+    }
+    if (/^\{[^{}]{1,24}\}$/.test(token)) {
+      dynamic = token.slice(1, -1).replaceAll('_', ' ');
       continue;
     }
     const match = figurePattern.exec(token);
-    if (!match) return fail(at, `não entendi “${token}”`);
-    const [, opens, chord, single, rest, figure, dot, accent, tie, finger, closes] = match;
-    const pitches = rest
+    if (!match) return fail(`não entendi “${token}”`);
+    const [, opens, chord, single, rest, figure, third, dot, signs, tie, finger, closes] = match;
+    const notes = rest
       ? []
       : (chord ? chord.split(',') : [single])
-          .map((name): Pitch => {
+          .map(name => {
             const note = notePattern.exec(name);
-            if (!note) return fail(at, `não entendi a nota “${name}”`);
+            if (!note) return fail(`não entendi a nota “${name}”`);
             const step =
               Number(note[3]) * 7 + letters.indexOf(note[1].toUpperCase() as (typeof letters)[number]);
-            if (note[2]) {
-              written.set(step, signValue[note[2]]);
-              return { step, alter: signValue[note[2]], sign: true };
-            }
-            const before = held?.find(p => p.step === step);
-            // A tied note keeps its sign over the bar line without having it printed again.
-            const alter: number = before
-              ? before.alter
-              : (written.get(step) ?? signature.find(s => letterOf(s.step) === letterOf(step))?.alter ?? 0);
-            return { step, alter };
+            return { pitch: { step, alter: 0 } as Pitch, printed: note[2], tie: !!(note[4] || tie) };
           })
-          .sort((a, b) => a.step - b.step);
-    const ticks = rest === 'R' ? meterTicks(meter) : lengthOf(figure || 'q', dot);
-    if (!drawable.has(ticks)) fail(at, `“${token}” tem uma duração que o app não desenha`);
-    if (held && (pitches.length !== held.length || pitches.some((p, i) => p.step !== held![i].step)))
-      fail(at, `a ligadura antes de “${token}” não chega à mesma nota`);
-    if (closes) {
-      if (!slurred) fail(at, `“${token}” fecha uma ligadura que não foi aberta`);
-      slurred = false;
-    }
-    if (opens) {
-      if (slurred) fail(at, `“${token}” abre uma ligadura antes de fechar a anterior`);
-      slurred = true;
-    }
-    bar.events.push({
+          .sort((a, b) => a.pitch.step - b.pitch.step);
+    const drawn = rest === 'R' ? meterTicks(meter) : lengthOf(figure || 'q', dot);
+    // The rest of a whole bar looks the same in any meter.
+    if (rest !== 'R' && !drawable.has(drawn)) fail(`“${token}” tem uma duração que o app não desenha`);
+    const ticks = third ? (drawn * 2) / 3 : drawn;
+    const event: BarEvent = {
+      tick: part.ticks,
       ticks,
-      pitches,
-      ...(held && { tied: true }),
+      pitches: notes.map(n => n.pitch),
+      notes: notes.map(({ pitch, printed }) => ({ pitch, printed })),
+      ...(part === parts[1] && { part: 'lower' as const }),
+      ...(third && { triplet: true }),
+      ...(rest === 'x' && { hidden: true }),
       ...(finger && { finger: Number(finger) }),
-      ...(accent && { accent: true }),
+      ...(signs && { marks: [...signs].map(sign => marks[sign]) }),
       ...(dynamic && { dynamic }),
       ...((opens || closes) && { slur: opens && closes ? 'both' : opens ? 'start' : 'end' }),
-    });
-    bar.ticks += ticks;
+    };
+    if (connect(part.held, [event]).length) fail(`a ligadura antes de “${token}” não chega à mesma nota`);
+    if (closes) {
+      if (!part.slurred) fail(`“${token}” fecha uma ligadura que não foi aberta`);
+      part.slurred = false;
+    }
+    if (opens) {
+      if (part.slurred) fail(`“${token}” abre uma ligadura antes de fechar a anterior`);
+      part.slurred = true;
+    }
+    bar.events.push(event);
+    part.count++;
+    part.ticks = snap(part.ticks + ticks);
+    part.held = notes.filter(n => n.tie).map(n => n.pitch);
     dynamic = undefined;
-    held = tie ? pitches : null;
   }
   close();
-  if (held) fail(bars.length, 'a última nota tem uma ligadura sem continuação');
-  if (slurred) fail(bars.length, 'uma ligadura ficou aberta');
+  if (pending.length) fail('a última nota tem uma ligadura sem continuação', bars.length);
+  if (parts.some(p => p.slurred)) fail('uma ligadura ficou aberta', bars.length);
   return bars;
 }
 
 /** The piece as an exercise, or an error that says where the text is wrong. */
 export function exerciseOf(piece: BookPiece): PrintedExercise {
-  const signature = (piece.signature ?? []).map((sign): Pitch => ({
-    step: letters.indexOf(sign[0].toUpperCase() as (typeof letters)[number]),
-    alter: signValue[sign[1]],
-  }));
+  const signature = signatureOf(piece.signature ?? []);
   const name = `Peça ${piece.number}`;
   const lines = {
     right: readLine(piece.right, piece, signature, `${name}, mão direita`),
@@ -200,6 +283,7 @@ export function exerciseOf(piece: BookPiece): PrintedExercise {
   const pulse = beat ?? 16 / Number(piece.meter.split('/')[1]);
 
   const measures: Measure[] = [];
+  const clefChanges: PrintedExercise['printed']['clefChanges'] = [];
   const events: Record<ReadingHand, ReadingEvent[]> = { right: [], left: [] };
   let tick = 0;
   right.forEach((bar, i) => {
@@ -209,6 +293,8 @@ export function exerciseOf(piece: BookPiece): PrintedExercise {
       throw new BookError(`${name}, compasso ${i + 1}: ${what}.`);
     };
     if (bar.meter !== other.meter) fail('as mãos têm fórmulas de compasso diferentes');
+    if (JSON.stringify(bar.signature) !== JSON.stringify(other.signature))
+      fail('as mãos têm armaduras diferentes');
     if (bar.ticks !== other.ticks) fail('as mãos não têm a mesma duração');
     const first = i === 0,
       last = i === right.length - 1;
@@ -224,13 +310,14 @@ export function exerciseOf(piece: BookPiece): PrintedExercise {
       meter: bar.meter,
       ...((bar.repeatFrom || other.repeatFrom) && { repeatFrom: true }),
       ...((bar.repeatTo || other.repeatTo) && { repeatTo: true }),
+      ...(bar.signature && { signature: bar.signature }),
     });
     for (const hand of ['right', 'left'] as const) {
-      let from = tick + pickup;
-      for (const event of lines[hand][i].events) {
-        events[hand].push({ ...event, hand, tick: from });
-        from += event.ticks;
-      }
+      const from = tick + pickup;
+      for (const { notes: _, ...event } of lines[hand][i].events)
+        events[hand].push({ ...event, hand, tick: from + event.tick });
+      for (const change of lines[hand][i].clefs)
+        clefChanges.push({ hand, tick: change.tick ? from + change.tick : tick, clef: change.clef });
     }
     tick += ticks;
   });
@@ -243,7 +330,8 @@ export function exerciseOf(piece: BookPiece): PrintedExercise {
       title: piece.title,
       number: piece.number,
       signature,
-      clefs: { right: 'treble', left: piece.leftClef ?? 'bass' },
+      clefs: { right: piece.rightClef ?? 'treble', left: piece.leftClef ?? 'bass' },
+      clefChanges,
       measures,
       beat: pulse,
       ...(piece.tempo && { tempo: { text: piece.tempo.text, bpm: piece.tempo.bpm } }),

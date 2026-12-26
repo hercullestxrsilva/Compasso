@@ -162,7 +162,7 @@ export function insightOf(exercise: Exercise, judge: Judge): string {
   // A white key played where the key signature asks for a sharp or a flat.
   for (const target of failed) {
     const pitch = pitchOf(target);
-    if (!pitch.alter || pitch.alter !== clefAlter(exercise, pitch.step)) continue;
+    if (!pitch.alter || pitch.alter !== clefAlter(exercise, pitch.step, target.tick)) continue;
     const plain = midiOf({ ...pitch, alter: 0 });
     if (judge.extras.some(e => e.midi === plain && Math.abs(e.tick - target.tick) <= 2))
       return `Confira a armadura antes de começar: aqui todo ${pitchName({ ...pitch, alter: 0 })} é ${pitchName(pitch)}.`;

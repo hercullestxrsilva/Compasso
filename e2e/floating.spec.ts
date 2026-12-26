@@ -51,8 +51,10 @@ test('counts four triplets with an offline voice and can switch to clicks', asyn
   await expect(metro.locator('.fm-count')).toHaveAccessibleName('1 e e 2 e e 3 e e 4 e e');
   await expect(metro.getByLabel('Som da contagem')).toHaveValue('voice');
   await metro.getByLabel('Iniciar metrônomo flutuante').click();
-  await expect(metro.locator('.fm-count span:nth-child(2) i.lit')).toHaveText('2');
-  await expect(metro.locator('.fm-count span:nth-child(2) i.lit')).toHaveText('e');
+  // Each count is lit for 250 ms of a 3 s bar: looking once a second, the default, can miss it every time.
+  const lit = () => metro.locator('.fm-count span:nth-child(2) i.lit').allTextContents();
+  await expect.poll(lit, { intervals: [40] }).toEqual(['2']);
+  await expect.poll(lit, { intervals: [40] }).toEqual(['e']);
   await metro.getByLabel('Som da contagem').selectOption('click');
   await metro.getByLabel('Divisão do tempo').selectOption('1');
   await expect(metro.locator('.fm-count')).toHaveAccessibleName('1 2 3 4');

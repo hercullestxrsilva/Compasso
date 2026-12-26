@@ -290,6 +290,35 @@ test('a piece that changes meter is read with the metronome, at a part of its te
   await expect(page.locator('.reading-history li')).toContainText('160 BPM');
 });
 
+test('two parts on a staff, triplets, a new clef and a new key signature are drawn and read', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await plugPiano(page);
+  await openReading(page);
+  await page.getByRole('button', { name: 'De um livro' }).click();
+  const piece = {
+    number: '1',
+    title: 'Duas vozes',
+    meter: '4/4',
+    rightClef: 'bass',
+    right: "(c3e3 d3e3 e3e3 f3') @g e4_ f4^! | key=f# g4w~ // c4h f4h | {più_f} [d4,g4]w",
+    left: 'R | key=f# [c3~,e3]w | [c3,f3]w>',
+  };
+  await addBook(page, JSON.stringify({ ...notebook, pieces: [piece] }));
+  // 6 + 3 + 2 heads for the right hand, a rest and 2 + 2 for the left one.
+  await expect(drawn(page)).toHaveCount(16);
+  const paper = page.locator('.reading-paper[data-drawn="true"]');
+  await expect(paper.locator('.vf-tuplet')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Conectar piano' }).click();
+  await stage(page).getByRole('button', { name: 'Começar' }).click();
+  // The held G and C are not played again; F is sharp from the second bar on.
+  for (const midi of [48, 50, 52, 53, 64, 65, 67, 60, 48, 52, 66, 62, 54]) await press(page, midi);
+  await expect(page.locator('.reading-outcome')).toContainText('100%');
+  expect(errors).toEqual([]);
+});
+
 test('a book fits a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openReading(page);

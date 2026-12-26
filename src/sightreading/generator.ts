@@ -10,6 +10,9 @@ import {
 import { isMinorKey, letterOf, midiOf, signatureAlter, tonicLetterIndex, type Pitch } from './music';
 
 export type ReadingHand = 'right' | 'left';
+export type Clef = 'treble' | 'bass';
+/** Signs written over or under a note. */
+export type Mark = 'accent' | 'marcato' | 'staccato' | 'tenuto' | 'fermata';
 export interface ReadingOptions {
   level: number;
   /** 'auto' follows the level. */
@@ -32,8 +35,14 @@ export interface ReadingEvent {
   finger?: number;
   /** Marks of a printed piece; 'both' ends one slur and starts the next. */
   slur?: 'start' | 'end' | 'both';
-  accent?: boolean;
+  marks?: Mark[];
   dynamic?: string;
+  /** Set in the bars where the staff has two parts, each with its own rhythm. */
+  part?: 'upper' | 'lower';
+  /** Three in the time of two: `ticks` is what it lasts, two thirds of the figure that is written. */
+  triplet?: boolean;
+  /** A silence that the page does not print. */
+  hidden?: boolean;
 }
 /** A bar of a printed piece. */
 export interface Measure {
@@ -43,6 +52,8 @@ export interface Measure {
   /** Repeat signs around it. They are shown, not followed: the second time is no longer at first sight. */
   repeatFrom?: boolean;
   repeatTo?: boolean;
+  /** A new key signature from this bar on; empty when the signs are cancelled. */
+  signature?: Pitch[];
 }
 /** What a piece of a book has and a generated exercise does not. */
 export interface Printed {
@@ -50,7 +61,9 @@ export interface Printed {
   title: string;
   /** Letters with a sign beside the clef; the octave has no meaning. */
   signature: Pitch[];
-  clefs: Record<ReadingHand, 'treble' | 'bass'>;
+  clefs: Record<ReadingHand, Clef>;
+  /** Clefs that change along the piece, in order. */
+  clefChanges: { hand: ReadingHand; tick: number; clef: Clef }[];
   measures: Measure[];
   /** Length of the pulse of the metronome mark, in sixteenths. */
   beat: number;
@@ -470,16 +483,20 @@ export const targetId = (event: number, pitch: number) => `${event}.${pitch}`;
 export function targetsOf(exercise: Exercise): Target[] {
   return exercise.events
     .flatMap((e, event) =>
-      e.tied
-        ? []
-        : e.pitches.map((p, pitch) => ({
-            event,
-            pitch,
-            id: targetId(event, pitch),
-            hand: e.hand,
-            tick: e.tick,
-            midi: midiOf(p),
-          })),
+      e.pitches.flatMap((p, pitch) =>
+        e.tied || p.held
+          ? []
+          : [
+              {
+                event,
+                pitch,
+                id: targetId(event, pitch),
+                hand: e.hand,
+                tick: e.tick,
+                midi: midiOf(p),
+              },
+            ],
+      ),
     )
     .sort((a, b) => a.tick - b.tick || a.midi - b.midi);
 }

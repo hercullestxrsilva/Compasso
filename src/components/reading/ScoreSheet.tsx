@@ -131,16 +131,20 @@ export default function ScoreSheet({
     exercise.events[index].tied
       ? []
       : exercise.events[index].pitches
-          .filter((_, p) => named === 'all' || named?.has(`${index}.${p}`))
+          .filter((pitch, p) => !pitch.held && (named === 'all' || named?.has(`${index}.${p}`)))
           .map(pitchName)
           .reverse();
-  /** First line outside the staff (above for the right hand, below for the left) that is free for a label. */
+  /** Labels go above the right hand and below the left; with two parts on a staff, on the side of each one. */
+  const isAbove = (index: number) => {
+    const { hand, part } = exercise.events[index];
+    return part ? part === 'upper' : hand === 'right';
+  };
+  /** First line that is free for a label: outside the staves, or beside the figure when that is between them. */
   const outside = (index: number) => {
     const figure = layout!.figures.get(index)!,
       { top, bottom } = layout!.systems[figure.system];
-    return figure.hand === 'right'
-      ? Math.min(top - 8, figure.top - 7)
-      : Math.max(bottom + 17, figure.bottom + 16);
+    if (isAbove(index)) return figure.hand === 'right' ? Math.min(top - 8, figure.top - 7) : figure.top - 7;
+    return figure.hand === 'left' ? Math.max(bottom + 17, figure.bottom + 16) : figure.bottom + 16;
   };
   const extraNames = useMemo(() => {
     if (!shown || !extras) return [];
@@ -180,20 +184,20 @@ export default function ScoreSheet({
               if (bar.system > place.system || (bar.system === place.system && bar.x > place.x)) return null;
               const from = i === first ? bar.noteX - 4 : bar.x;
               const to = bar.system < place.system ? bar.end : Math.min(bar.end, place.x - 11 * scale);
-              const { top, bottom } = layout.systems[bar.system];
+              const { from: above, to: below } = layout.systems[bar.system];
               return (
                 <rect
                   key={i}
                   className="reading-cover"
                   x={from}
-                  y={top - 42 * scale}
+                  y={above + 2 * scale}
                   // One pixel over the next one, so no seam shows between them.
                   width={Math.max(0, to - from + 1)}
-                  height={bottom - top + 84 * scale}
+                  height={below - above - 10 * scale}
                 />
               );
             })}
-          {[...layout.figures].map(([index, { x, hand }]) => {
+          {[...layout.figures].map(([index, { x }]) => {
             const names = nameLines(index),
               finger = exercise.events[index].finger;
             const lines = names.length ? names : finger ? [String(finger)] : [];
@@ -203,13 +207,13 @@ export default function ScoreSheet({
                 key={`${index}.${i}`}
                 className={names.length ? 'note-name' : 'finger'}
                 x={x}
-                y={hand === 'right' ? y - (lines.length - 1 - i) * 12 : y + i * 12}
+                y={isAbove(index) ? y - (lines.length - 1 - i) * 12 : y + i * 12}
               >
                 {text}
               </text>
             ));
           })}
-          {signs.map(({ index, status, x, hand }) => {
+          {signs.map(({ index, status, x }) => {
             const lines = nameLines(index).length || (exercise.events[index].finger ? 1 : 0);
             const y = outside(index);
             return (
@@ -217,17 +221,12 @@ export default function ScoreSheet({
                 key={index}
                 status={status}
                 x={x - 6}
-                y={hand === 'right' ? y - lines * 12 - 11 : y + lines * 12 - 9}
+                y={isAbove(index) ? y - lines * 12 - 11 : y + lines * 12 - 9}
               />
             );
           })}
           {extraNames.map(({ x, system: row, names }) => (
-            <text
-              key={`${row}.${x}`}
-              className="extra-name"
-              x={x}
-              y={layout.systems[row].bottom + 45 * scale}
-            >
+            <text key={`${row}.${x}`} className="extra-name" x={x} y={layout.systems[row].to - 5 * scale}>
               {names.slice(0, 2).join(' ')}
               {names.length > 2 && '…'}
             </text>

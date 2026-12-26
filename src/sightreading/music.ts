@@ -9,6 +9,8 @@ export interface Pitch {
   alter: number;
   /** Printed with its sign, even where the staff did not need it (only in the pieces of a book). */
   sign?: boolean;
+  /** Tied to the figure before while other notes of its chord are played (only in the pieces of a book). */
+  held?: boolean;
 }
 export const letters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
 const semitones = [0, 2, 4, 5, 7, 9, 11];

@@ -8,7 +8,15 @@ import { targetsOf } from '../src/sightreading/generator';
 import { insightOf, resultOf, TempoJudge, WaitJudge } from '../src/sightreading/judge';
 import { bookProgress, levelAdvice, readingScore } from '../src/sightreading/model';
 import { midiOf } from '../src/sightreading/music';
-import { clefAlter, measuresOf, onlyHand, pulseOf } from '../src/sightreading/page';
+import {
+  clefAlter,
+  clefAt,
+  measuresOf,
+  onlyHand,
+  pulseOf,
+  signatureAt,
+  tieSource,
+} from '../src/sightreading/page';
 import { parsePrefs } from '../src/sightreading/prefs';
 import { recordReading } from '../src/sightreading/store';
 
@@ -82,10 +90,105 @@ describe('exerciseOf', () => {
     expect(pulseOf(change)).toMatchObject({ beats: 11, regular: false });
   });
 
+  it('rests for a whole bar in any meter', () => {
+    const rests = (patch: Partial<BookPiece>) =>
+      exerciseOf(piece({ tempo: undefined, ...patch }))
+        .events.filter(e => !e.pitches.length)
+        .map(e => e.ticks);
+    expect(rests({ meter: '5/4', right: 'R | c4h. d4h', left: 'c3h. d3h | R' })).toEqual([20, 20]);
+    expect(rests({ meter: '9/8', right: 'R', left: 'c3h.~ c3.' })).toEqual([18]);
+  });
+
   it('marks repetitions, accents and dynamics', () => {
     const exercise = exerciseOf(piece({ right: '|: {mf} c4w> :| d4w | e4w', left: '|: c3w :| R | R' }));
     expect(measuresOf(exercise)[0]).toMatchObject({ repeatFrom: true, repeatTo: true });
-    expect(exercise.events[0]).toMatchObject({ accent: true, dynamic: 'mf' });
+    expect(exercise.events[0]).toMatchObject({ marks: ['accent'], dynamic: 'mf' });
+  });
+
+  it('reads triplets, and both hands meet after them', () => {
+    const exercise = exerciseOf(
+      piece({ right: 'c4e3 d4e3 e4e3 f4q3 g4e3 a4h | c4w | c4w', left: 'c3 d3 e3h | R | c3w' }),
+    );
+    const right = exercise.events.filter(e => e.hand === 'right');
+    expect(right.slice(0, 6).map(e => Math.round(e.tick * 3))).toEqual([0, 4, 8, 12, 20, 24]);
+    expect(right[5].tick).toBe(8);
+    expect(right.map(e => !!e.triplet)).toEqual([true, true, true, true, true, false, false, false]);
+    const wait = new WaitJudge(exercise);
+    for (const target of wait.targets) expect(wait.press(target.midi)).toBe('right');
+    expect(resultOf(wait)).toMatchObject({ right: 12, score: 100 });
+  });
+
+  it('puts two parts on one staff, with ties that go on in either of them', () => {
+    const exercise = exerciseOf(
+      piece({
+        right: 'g4h~ g4 f4 // c4 d4 e4h~ | [e4,g4]w | b4w // xh g#4h',
+        left: 'c3w | [c3~,g3]h [c3,a3]h | c3w',
+      }),
+    );
+    const parts = exercise.events.filter(e => e.hand === 'right').map(e => [e.part, e.tick, e.ticks]);
+    expect(parts).toEqual([
+      ['upper', 0, 8],
+      ['upper', 8, 4],
+      ['upper', 12, 4],
+      ['lower', 0, 4],
+      ['lower', 4, 4],
+      ['lower', 8, 8],
+      [undefined, 16, 16],
+      ['upper', 32, 16],
+      ['lower', 32, 8],
+      ['lower', 40, 8],
+    ]);
+    // The E held by the lower part goes on in the chord; the G is played.
+    const chord = exercise.events.findIndex(e => e.tick === 16 && e.hand === 'right');
+    expect(exercise.events[chord].pitches.map(p => !!p.held)).toEqual([true, false]);
+    expect(tieSource(exercise, chord, exercise.events[chord].pitches[0])).toEqual({ index: 5, pitch: 0 });
+    expect(exercise.events.find(e => e.hidden)).toMatchObject({ pitches: [], ticks: 8 });
+    // 16 heads (10 + 6), three of them held: G and E of the right hand, C of the left one.
+    const heads = exercise.events.flatMap(e => e.pitches).length;
+    expect([heads, targetsOf(exercise).length]).toEqual([16, 13]);
+  });
+
+  it('follows a sign from one part to the other in time order', () => {
+    const exercise = exerciseOf(piece({ right: 'r f#5 f5 r // f5h f5h | R | R', left: 'R | R | R' }));
+    // F natural first, then sharp for the whole staff.
+    expect(exercise.events.filter(e => e.part && e.pitches.length).map(e => midiOf(e.pitches[0]))).toEqual([
+      78, 78, 77, 78,
+    ]);
+  });
+
+  it('changes clef and key signature on the way', () => {
+    const exercise = exerciseOf(
+      piece({
+        signature: ['f#'],
+        rightClef: 'bass',
+        right: 'f3h @g f4h | key=bb b4w | key= b4w',
+        left: 'R | key=bb R | key= @g R',
+      }),
+    );
+    expect(
+      midis(piece({ signature: ['bb'], right: 'b4w | b4w | key=f# f4w', left: 'R | R | key=f# R' }), 'right'),
+    ).toEqual([[70], [70], [66]]);
+    expect([0, 4, 8, 16].map(tick => clefAt(exercise, 'right', tick))).toEqual([
+      'bass',
+      'bass',
+      'treble',
+      'treble',
+    ]);
+    expect([16, 31, 32].map(tick => clefAt(exercise, 'left', tick))).toEqual(['bass', 'bass', 'treble']);
+    expect([0, 16, 32].map(tick => signatureAt(exercise, tick).length)).toEqual([1, 1, 0]);
+    expect(measuresOf(exercise)[2].signature).toEqual([]);
+    expect([clefAlter(exercise, 31, 0), clefAlter(exercise, 34, 16), clefAlter(exercise, 34, 32)]).toEqual([
+      1, -1, 0,
+    ]);
+  });
+
+  it('reads every mark, together with a tie, a finger and a slur', () => {
+    const exercise = exerciseOf(
+      piece({ right: "(c4h^!~/2 c4') d4_ | {più_f} [c4,e4]w>' | c4w", left: 'R | R | R' }),
+    );
+    expect(exercise.events[0]).toMatchObject({ marks: ['marcato', 'fermata'], finger: 2, slur: 'start' });
+    expect(exercise.events[1]).toMatchObject({ marks: ['staccato'], slur: 'end', tied: true });
+    expect(exercise.events[3]).toMatchObject({ marks: ['accent', 'staccato'], dynamic: 'più f' });
   });
 
   it('studies one hand alone', () => {
@@ -103,6 +206,12 @@ describe('exerciseOf', () => {
     [{ right: 'c4w | c4w' }, '2 compassos'],
     [{ right: '(c4w | c4w | c4w' }, 'ligadura ficou aberta'],
     [{ left: 'c3w | c3w | c3w~' }, 'mão esquerda'],
+    [{ right: 'c4w // e4h | c4w | c4w' }, 'as duas vozes não têm a mesma duração'],
+    [{ right: '// c4w | c4w | c4w' }, 'separa duas vozes'],
+    [{ right: 'c4e3 d4e3 e4h. | c4w | c4w' }, 'compasso 1'],
+    [{ right: 'c4w | key=f# c4w | c4w' }, 'armaduras diferentes'],
+    [{ right: 'c4w | c4h key=f# c4h | c4w' }, 'só muda no começo do compasso'],
+    [{ right: '[c4~,e4]w | d4w | c4w' }, 'não chega à mesma nota'],
   ])('says where the text is wrong: %o', (patch, where) => {
     expect(() => exerciseOf(piece(patch))).toThrow(where);
   });
