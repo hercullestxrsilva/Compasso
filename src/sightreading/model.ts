@@ -15,6 +15,8 @@ export const readingSchema = z.looseObject({
   book: z.string().min(1).max(100).optional(),
   piece: z.string().min(1).max(20).optional(),
   title: z.string().max(200).optional(),
+  /** A study played in Aquecimento: technique, not reading. */
+  use: z.literal('warmup').optional(),
   meter: z.string().max(5),
   bars: z.number().int().min(1).max(1000),
   hands: z.enum(['left', 'right', 'both']),
@@ -49,18 +51,27 @@ export interface PieceProgress {
   /** Result of the reading at first sight, and the best one since. */
   first?: number;
   best?: number;
+  /** When it was last played. */
+  lastAt: string;
+  /** Fastest tempo of the metronome with `SURE` or more, both hands together. */
+  sureBpm?: number;
 }
+/** From this result on, a tempo is under the fingers. */
+export const SURE = 90;
 /** What the student did with each piece of a book, by its number. Readings in any order. */
 export function bookProgress(readings: Reading[], book: string) {
   const pieces = new Map<string, PieceProgress>();
   for (const reading of readings) {
     if (reading.book !== book || !reading.piece) continue;
-    const piece = pieces.get(reading.piece) ?? { times: 0 },
+    const piece = pieces.get(reading.piece) ?? { times: 0, lastAt: reading.createdAt },
       score = readingScore(reading);
     piece.times++;
+    if (reading.createdAt > piece.lastAt) piece.lastAt = reading.createdAt;
     if (score !== undefined) {
       piece.best = Math.max(piece.best ?? 0, score);
       if (reading.attempt === 1) piece.first = score;
+      if (reading.bpm && score >= SURE && reading.hands === 'both')
+        piece.sureBpm = Math.max(piece.sureBpm ?? 0, reading.bpm);
     }
     pieces.set(reading.piece, piece);
   }

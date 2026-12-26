@@ -299,7 +299,12 @@ describe('books', () => {
     await recordReading(30, at, 'both', { ...result, attempt: 1, score: 60 });
     await recordReading(30, at, 'both', { ...result, attempt: 2, score: 90 });
     const readings = await db.readings.toArray();
-    expect(bookProgress(readings, book.id).get('1')).toEqual({ times: 2, first: 60, best: 90 });
+    expect(bookProgress(readings, book.id).get('1')).toEqual({
+      times: 2,
+      first: 60,
+      best: 90,
+      lastAt: readings.map(r => r.createdAt).sort()[1],
+    });
     expect(bookProgress(readings, book.id).has('2')).toBe(false);
     expect(bookProgress(readings, 'outro').size).toBe(0);
     expect(readings.map(readingScore).sort()).toEqual([60, 90]);

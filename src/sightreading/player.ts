@@ -36,20 +36,41 @@ export function playTone(
   }
 }
 
-/** Notes as they sound: a tie makes the first one longer. */
+/** A grace note takes this much, in sixteenths, from the time before its note. */
+const GRACE = 0.5;
+/** Notes as they sound: a tie makes the first one longer, and a trill alternates with the note above. */
 export function soundingNotes(exercise: Exercise) {
   const notes: { midi: number; tick: number; ticks: number }[] = [];
   /** The note that sounds in each head, shared by the heads of a tie. */
   const sounding = new Map<string, (typeof notes)[number]>();
-  exercise.events.forEach((event, index) =>
+  exercise.events.forEach((event, index) => {
+    const { tick, ticks, graces = [], trill } = event;
+    graces.forEach((pitch, g) =>
+      notes.push({
+        midi: midiOf(pitch),
+        tick: Math.max(0, tick - GRACE * (graces.length - g)),
+        ticks: GRACE,
+      }),
+    );
     event.pitches.forEach((pitch, p) => {
       const from = event.tied || pitch.held ? tieSource(exercise, index, pitch) : null;
       let note = from && sounding.get(`${from.index}.${from.pitch}`);
       if (note) note.ticks += event.ticks;
-      else notes.push((note = { midi: midiOf(pitch), tick: event.tick, ticks: event.ticks }));
-      sounding.set(`${index}.${p}`, note);
-    }),
-  );
+      else {
+        // It ends on the written note, so it always has an odd number of them.
+        const times = trill && p === event.pitches.length - 1 ? 2 * Math.max(1, Math.floor(ticks)) + 1 : 1;
+        for (let i = 0; i < times; i++)
+          notes.push(
+            (note = {
+              midi: midiOf(i % 2 ? trill! : pitch),
+              tick: tick + (i * ticks) / times,
+              ticks: ticks / times,
+            }),
+          );
+      }
+      sounding.set(`${index}.${p}`, note!);
+    });
+  });
   return notes;
 }
 

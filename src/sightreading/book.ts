@@ -8,12 +8,14 @@ import { letterOf, letters, type Pitch } from './music';
  *
  *   {f} (c4h/1 d4~ | d4 e4 f#4>) r | [c4,e4]w :|
  *
- * Note: letter, sign as printed (# b n), octave (c4 = middle C). Length: w h q e s and a dot; none = quarter;
- * e3 = eighth of a triplet. r = rest, R = rest for the whole bar, x = silence that is not printed, [ ] = chord.
- * Then, in this order: marks (> accent, ^ marcato, ' staccato, _ tenuto, ! fermata), ~ tie to the next figure,
- * /1 finger. In a chord, [c4~,e4] ties one note only. ( ) = slur. {p} = dynamics.
+ * Note: letter, sign as printed (# b n), octave (c4 = middle C). Length: w h q e s t (t = 32nd) and up to two
+ * dots; none = quarter; e3 = eighth of a triplet. r = rest, R = rest for the whole bar, x = silence that is not
+ * printed, [ ] = chord. Then, in this order: marks (> accent, ^ marcato, ' staccato, _ tenuto, ! fermata,
+ * * trill), ~ tie to the next figure, /1 finger. In a chord, [c4~,e4] ties one note only. ( ) = slur.
+ * &c5 before a figure = small grace note. {p} = dynamics.
  * Bars: | |: :| — and 3/2 at the start of a bar changes the meter, key=f#,c# the key signature (key= cancels it).
- * @g and @f change the clef from there on. a // b = two parts on the same staff in this bar, the upper one first.
+ * @g and @f change the clef from there on; @8 starts an 8va line and @0 ends it, with the notes written as
+ * printed, an octave below the sound. a // b = two parts on the same staff in this bar, the upper one first.
  * As on paper, a sign holds until the end of the bar and the key signature applies to the rest.
  */
 export const BOOK_FORMAT = 'compasso-leitura';
@@ -47,11 +49,14 @@ export const pieceSchema = z.looseObject({
   left: line,
 });
 export type BookPiece = z.infer<typeof pieceSchema>;
+/** Where the book is studied: technique goes to Aquecimento, the others to Leitura. */
+const bookUse = z.literal('warmup').optional();
 export const bookFileSchema = z.looseObject({
   format: z.literal(BOOK_FORMAT),
   version: z.literal(1),
   title: short,
   composer: z.string().max(200).optional(),
+  use: bookUse,
   pieces: z.array(pieceSchema).min(1).max(500),
 });
 /** A book kept in the app. */
@@ -59,16 +64,17 @@ export const bookSchema = z.looseObject({
   id: z.string().min(1).max(100),
   title: short,
   composer: z.string().max(200).optional(),
+  use: bookUse,
   pieces: z.array(pieceSchema).min(1).max(500),
   createdAt: z.string().max(50),
 });
 type LooseBook = z.infer<typeof bookSchema>;
-export type Book = Pick<LooseBook, 'id' | 'title' | 'composer' | 'pieces' | 'createdAt'>;
+export type Book = Pick<LooseBook, 'id' | 'title' | 'composer' | 'use' | 'pieces' | 'createdAt'>;
 
-const lengths: Record<string, number> = { w: 16, h: 8, q: 4, e: 2, s: 1 };
+const lengths: Record<string, number> = { w: 16, h: 8, q: 4, e: 2, s: 1, t: 0.5 };
 const lengthOf = (figure: string, dots: string) => lengths[figure] * (2 - 0.5 ** dots.length);
 /** Figures the score can draw, in sixteenths. */
-const drawable = new Set([1, 2, 3, 4, 6, 8, 12, 16, 24]);
+const drawable = new Set([0.5, 1, 1.5, 2, 3, 3.5, 4, 6, 7, 8, 12, 14, 16, 24]);
 const signValue: Record<string, number> = { '#': 1, b: -1, n: 0 };
 const marks: Record<string, Mark> = {
   '>': 'accent',
@@ -77,12 +83,15 @@ const marks: Record<string, Mark> = {
   _: 'tenuto',
   '!': 'fermata',
 };
+/** The sign of a trill, written among the marks. */
+const TRILL = '*';
 /** Sums of thirds without the crumbs of binary fractions, so both hands agree on every instant. */
-const snap = (ticks: number) => Math.round(ticks * 3) / 3;
+const snap = (ticks: number) => Math.round(ticks * 12) / 12;
 
 const notePattern = /^([a-g])([#bn]?)(\d)(~?)$/;
 const figurePattern =
-  /^(\(?)(?:\[([^\]]+)\]|([a-g][#bn]?\d)|([rRx]))(?:([whqes])(3?))?(\.?)([>^'_!]*)(~?)(?:\/([1-5]))?(\)?)$/;
+  /^(\(?)(?:\[([^\]]+)\]|([a-g][#bn]?\d)|([rRx]))(?:([whqest])(3?))?(\.{0,2})([>^'_!*]*)(~?)(?:\/([1-5]))?(\)?)$/;
+const gracePattern = /^&([a-g][#bn]?\d(?:,[a-g][#bn]?\d)*)$/;
 const signPattern = '[a-g][#b]';
 const keyPattern = new RegExp(`^key=((?:${signPattern}(?:,${signPattern})*)?)$`);
 
@@ -92,9 +101,16 @@ const signatureOf = (signs: string[]) =>
     alter: signValue[sign[1]],
   }));
 
+/** A note with its sign as printed and, at the end of a tie, where it comes from. */
+interface Written {
+  pitch: Pitch;
+  printed: string;
+  from?: Pitch;
+}
 interface BarEvent extends Omit<ReadingEvent, 'hand'> {
-  /** Signs as printed and, for the notes of a tie, where they come from. */
-  notes: { pitch: Pitch; printed: string; from?: Pitch }[];
+  notes: Written[];
+  small: Written[];
+  trilled: boolean;
 }
 interface Bar {
   meter: string;
@@ -117,15 +133,29 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
   const bars: Bar[] = [];
   let meter = piece.meter,
     signature = first,
-    dynamic: string | undefined;
+    dynamic: string | undefined,
+    small: Written[] = [],
+    /** Octaves of the 8va line now and at the start of the bar, where the second part takes it up. */
+    octave = 0,
+    barOctave = 0;
   const newBar = (): Bar => ({ meter, ticks: 0, events: [], repeatFrom: false, repeatTo: false, clefs: [] });
   let bar = newBar();
   /** The one or two parts of the staff. What is held at the end of a bar goes on in the next one. */
-  const parts = [0, 1].map(() => ({ ticks: 0, count: 0, held: [] as Pitch[], slurred: false }));
+  const parts = [0, 1].map(() => ({ ticks: 0, count: 0, held: [] as Pitch[], slurred: false, octave: 0 }));
   let part = parts[0],
     /** Notes held from the bar before: they may go on in either part. */
     pending: Pitch[] = [];
 
+  const readNote = (name: string, fallback = false): Written & { tie: boolean } => {
+    const note = notePattern.exec(name);
+    if (!note) return fail(`não entendi a nota “${name}”`);
+    const written = Number(note[3]) * 7 + letters.indexOf(note[1].toUpperCase() as (typeof letters)[number]);
+    return {
+      pitch: { step: written + 7 * octave, alter: 0 },
+      printed: note[2],
+      tie: !!note[4] || fallback,
+    };
+  };
   /** Connects the held notes to the ones that go on, and returns those that found none. */
   const connect = (held: Pitch[], events: BarEvent[]) =>
     held.filter(pitch => {
@@ -137,7 +167,9 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
     if (!bar.events.length) return;
     const split = parts[1].count > 0;
     if (split && parts[1].ticks !== parts[0].ticks) fail('as duas vozes não têm a mesma duração');
-    if (parts.some(p => p.ticks % 1)) fail('tercina incompleta');
+    if (parts.some(p => (p.ticks * 2) % 1)) fail('tercina incompleta');
+    if (small.length) fail('o adorno não tem uma nota depois dele');
+    if (split && parts[1].octave !== parts[0].octave) fail('as duas vozes não têm a mesma linha de oitava');
     if (
       connect(
         pending,
@@ -147,20 +179,24 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
       fail('uma ligadura do compasso anterior não chega à mesma nota');
     // Signs hold until the end of the bar for the whole staff, so they are read in time order.
     const written = new Map<number, number>();
-    for (const { notes } of [...bar.events].sort((a, b) => a.tick - b.tick))
-      for (const { pitch, printed, from } of notes) {
+    for (const event of [...bar.events].sort((a, b) => a.tick - b.tick)) {
+      // Under an 8va line a sign belongs to the place where it is printed.
+      const place = (step: number) => step - 7 * (event.octave ?? 0);
+      const inForce = (step: number) =>
+        written.get(place(step)) ?? signature.find(s => letterOf(s.step) === letterOf(step))?.alter ?? 0;
+      for (const { pitch, printed, from } of [...event.small, ...event.notes])
         if (printed) {
           pitch.alter = signValue[printed];
           pitch.sign = true;
-          written.set(pitch.step, pitch.alter);
+          written.set(place(pitch.step), pitch.alter);
         } else
           // A tied note keeps its sign over the bar line without having it printed again.
-          pitch.alter =
-            from?.alter ??
-            written.get(pitch.step) ??
-            signature.find(s => letterOf(s.step) === letterOf(pitch.step))?.alter ??
-            0;
+          pitch.alter = from?.alter ?? inForce(pitch.step);
+      if (event.trilled) {
+        const step = event.pitches[event.pitches.length - 1].step + 1;
+        event.trill = { step, alter: inForce(step) };
       }
+    }
     for (const event of bar.events) {
       const held = event.notes.filter(n => n.from);
       if (held.length && held.length === event.notes.length) event.tied = true;
@@ -170,7 +206,8 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
     bars.push(bar);
     bar = newBar();
     pending = parts.flatMap(p => p.held);
-    for (const p of parts) Object.assign(p, { ticks: 0, count: 0, held: [] });
+    barOctave = octave;
+    for (const p of parts) Object.assign(p, { ticks: 0, count: 0, held: [], octave });
     part = parts[0];
   };
 
@@ -192,8 +229,10 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
     }
     if (token === '//') {
       if (part === parts[1] || !part.count) fail('“//” separa duas vozes, a de cima primeiro');
+      if (small.length) fail('o adorno não tem uma nota depois dele');
       for (const event of bar.events) event.part = 'upper';
       part = parts[1];
+      octave = barOctave;
       continue;
     }
     if (/^\d+\/\d+$/.test(token)) {
@@ -212,6 +251,15 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
       bar.clefs.push({ tick: part.ticks, clef: token === '@g' ? 'treble' : 'bass' });
       continue;
     }
+    if (token === '@8' || token === '@0') {
+      octave = part.octave = token === '@8' ? 1 : 0;
+      continue;
+    }
+    const grace = gracePattern.exec(token);
+    if (grace) {
+      small = grace[1].split(',').map(name => readNote(name));
+      continue;
+    }
     if (/^\{[^{}]{1,24}\}$/.test(token)) {
       dynamic = token.slice(1, -1).replaceAll('_', ' ');
       continue;
@@ -222,14 +270,10 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
     const notes = rest
       ? []
       : (chord ? chord.split(',') : [single])
-          .map(name => {
-            const note = notePattern.exec(name);
-            if (!note) return fail(`não entendi a nota “${name}”`);
-            const step =
-              Number(note[3]) * 7 + letters.indexOf(note[1].toUpperCase() as (typeof letters)[number]);
-            return { pitch: { step, alter: 0 } as Pitch, printed: note[2], tie: !!(note[4] || tie) };
-          })
+          .map(name => readNote(name, !!tie))
           .sort((a, b) => a.pitch.step - b.pitch.step);
+    const trilled = signs.includes(TRILL);
+    if (rest && (small.length || trilled)) fail(`“${token}” é uma pausa: adornos pedem uma nota`);
     const drawn = rest === 'R' ? meterTicks(meter) : lengthOf(figure || 'q', dot);
     // The rest of a whole bar looks the same in any meter.
     if (rest !== 'R' && !drawable.has(drawn)) fail(`“${token}” tem uma duração que o app não desenha`);
@@ -239,11 +283,15 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
       ticks,
       pitches: notes.map(n => n.pitch),
       notes: notes.map(({ pitch, printed }) => ({ pitch, printed })),
+      small,
+      trilled,
+      ...(octave && { octave }),
+      ...(small.length && { graces: small.map(n => n.pitch) }),
       ...(part === parts[1] && { part: 'lower' as const }),
       ...(third && { triplet: true }),
       ...(rest === 'x' && { hidden: true }),
       ...(finger && { finger: Number(finger) }),
-      ...(signs && { marks: [...signs].map(sign => marks[sign]) }),
+      ...(signs.replace(TRILL, '') && { marks: [...signs.replace(TRILL, '')].map(sign => marks[sign]) }),
       ...(dynamic && { dynamic }),
       ...((opens || closes) && { slur: opens && closes ? 'both' : opens ? 'start' : 'end' }),
     };
@@ -261,6 +309,7 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
     part.ticks = snap(part.ticks + ticks);
     part.held = notes.filter(n => n.tie).map(n => n.pitch);
     dynamic = undefined;
+    small = [];
   }
   close();
   if (pending.length) fail('a última nota tem uma ligadura sem continuação', bars.length);
@@ -314,7 +363,7 @@ export function exerciseOf(piece: BookPiece): PrintedExercise {
     });
     for (const hand of ['right', 'left'] as const) {
       const from = tick + pickup;
-      for (const { notes: _, ...event } of lines[hand][i].events)
+      for (const { notes: _notes, small: _small, trilled: _trilled, ...event } of lines[hand][i].events)
         events[hand].push({ ...event, hand, tick: from + event.tick });
       for (const change of lines[hand][i].clefs)
         clefChanges.push({ hand, tick: change.tick ? from + change.tick : tick, clef: change.clef });
@@ -340,7 +389,7 @@ export function exerciseOf(piece: BookPiece): PrintedExercise {
 }
 
 /** Reads the file of a book. Every piece is checked now, so none fails later in the middle of a study. */
-export function parseBook(text: string): Pick<Book, 'title' | 'composer' | 'pieces'> {
+export function parseBook(text: string): Pick<Book, 'title' | 'composer' | 'use' | 'pieces'> {
   let value: unknown;
   try {
     value = JSON.parse(text.replace(/^\uFEFF/, ''));
@@ -355,7 +404,7 @@ export function parseBook(text: string): Pick<Book, 'title' | 'composer' | 'piec
     const piece = first === 'pieces' && typeof index === 'number' ? ` na ${index + 1}ª peça` : '';
     throw new BookError(`O livro tem um campo fora do formato esperado${piece}.`);
   }
-  const { title, composer, pieces } = parsed.data;
+  const { title, composer, use, pieces } = parsed.data;
   const numbers = new Set<string>();
   for (const piece of pieces) {
     if (numbers.has(piece.number))
@@ -363,5 +412,5 @@ export function parseBook(text: string): Pick<Book, 'title' | 'composer' | 'piec
     numbers.add(piece.number);
     exerciseOf(piece);
   }
-  return { title, composer, pieces };
+  return { title, composer, ...(use && { use }), pieces };
 }

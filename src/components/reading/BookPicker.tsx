@@ -1,13 +1,19 @@
-import { useRef, useState } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { plural } from '../../practice/stats';
 import type { Book } from '../../sightreading/book';
-import { importBook, removeBook } from '../../sightreading/books';
+import { removeBook } from '../../sightreading/books';
 import type { PrintedExercise } from '../../sightreading/generator';
 import type { PieceProgress } from '../../sightreading/model';
-import { errorText, Field, useConfirm, type Notify } from '../common';
+import { Field, useConfirm, type Notify } from '../common';
+import AddBook from './AddBook';
 
-const figures: Record<string, string> = { e: '♪', q: '♩', 'q.': '♩.', h: 'mínima', 'h.': 'mínima pontuada' };
+export const figures: Record<string, string> = {
+  e: '♪',
+  q: '♩',
+  'q.': '♩.',
+  h: 'mínima',
+  'h.': 'mínima pontuada',
+};
 /** "♩ = 96", as the book asks. */
 export function tempoText(book: Book, number: string) {
   const tempo = book.pieces.find(p => p.number === number)?.tempo;
@@ -37,26 +43,8 @@ export default function BookPicker({
   onOpen: (book: string, piece: string) => void;
   notify: Notify;
 }) {
-  const file = useRef<HTMLInputElement>(null);
-  const [adding, setAdding] = useState(false);
   const confirm = useConfirm();
 
-  const add = async (chosen: File | undefined) => {
-    if (!chosen) return;
-    setAdding(true);
-    try {
-      const { book: added, replaced } = await importBook(chosen);
-      onOpen(added.id, added.pieces[0].number);
-      notify(
-        `${added.title}: ${plural(added.pieces.length, 'peça pronta', 'peças prontas')} para ler${replaced ? ' (livro atualizado)' : ''}.`,
-        'success',
-      );
-    } catch (error) {
-      notify(errorText(error), 'error');
-    } finally {
-      setAdding(false);
-    }
-  };
   const remove = async (gone: Book) => {
     const yes = await confirm({
       title: `Remover “${gone.title}”?`,
@@ -72,29 +60,12 @@ export default function BookPicker({
   };
 
   const picker = (
-    <>
-      <input
-        ref={file}
-        type="file"
-        accept=".json,application/json"
-        hidden
-        aria-label="Arquivo do livro"
-        onChange={e => {
-          void add(e.target.files?.[0]);
-          // The same file can be chosen again after a correction.
-          e.target.value = '';
-        }}
-      />
-      <button
-        type="button"
-        className={book ? 'btn small secondary' : 'btn'}
-        disabled={adding}
-        onClick={() => file.current?.click()}
-      >
-        <Plus size={16} />
-        Adicionar livro
-      </button>
-    </>
+    <AddBook
+      className={book ? 'btn small secondary' : 'btn'}
+      use={undefined}
+      onAdded={added => onOpen(added.id, added.pieces[0].number)}
+      notify={notify}
+    />
   );
   if (!book)
     return (

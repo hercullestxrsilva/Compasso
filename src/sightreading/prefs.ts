@@ -37,7 +37,7 @@ export const defaultPrefs: ReadingPrefs = {
 };
 export const barChoices = [4, 8, 12] as const;
 export const bpmRange = [30, 160] as const;
-export const bookTempos = [40, 50, 60, 70, 80, 90, 100] as const;
+export const bookTempos = [20, 30, 40, 50, 60, 70, 80, 90, 100] as const;
 /** For the pieces with no metronome mark. */
 export const PLAIN_BPM = 80;
 
@@ -45,7 +45,8 @@ export const PLAIN_BPM = 80;
 export const levelBpm = (level: number, meter: Meter) =>
   Math.round(levelSpec(level).bpm * (meters[meter].beat === 6 ? 0.8 : 1));
 
-const STORAGE_KEY = 'compasso.reading';
+/** Reading and the studies of Aquecimento keep their choices apart. */
+export type PrefsKey = 'compasso.reading' | 'compasso.studies';
 /** Saved settings; anything unknown falls back to the default, one field at a time. */
 export function parsePrefs(raw: string | null, defaults = defaultPrefs): ReadingPrefs {
   let saved: Partial<Record<keyof ReadingPrefs, unknown>> = {};
@@ -78,16 +79,16 @@ export function parsePrefs(raw: string | null, defaults = defaultPrefs): Reading
     bookTempo: one('bookTempo', among(bookTempos)),
   };
 }
-export function loadPrefs(defaults?: ReadingPrefs) {
+export function loadPrefs(key: PrefsKey, defaults?: ReadingPrefs) {
   try {
-    return parsePrefs(localStorage.getItem(STORAGE_KEY), defaults);
+    return parsePrefs(localStorage.getItem(key), defaults);
   } catch {
     return parsePrefs(null, defaults);
   }
 }
-export function savePrefs(prefs: ReadingPrefs) {
+export function savePrefs(key: PrefsKey, prefs: ReadingPrefs) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    localStorage.setItem(key, JSON.stringify(prefs));
   } catch {
     /* Storage can be disabled: the choices last until the app closes. */
   }

@@ -1,4 +1,4 @@
-import type { Clef, Exercise, Measure, ReadingHand } from './generator';
+import type { Clef, Exercise, Measure, PrintedExercise, ReadingHand } from './generator';
 import { meters } from './levels';
 import { letterOf, midiOf, signatureAlter, type Pitch } from './music';
 
@@ -13,13 +13,27 @@ export function measuresOf(exercise: Exercise): Measure[] {
   }));
 }
 
-/** How the metronome counts the page. Ticks are sixteenths. */
-export function pulseOf(exercise: Exercise) {
+/** Slower than this, the clicks are too far apart to keep time: the metronome counts what is inside them. */
+const slowest = (beat: number) => (beat >= 8 ? 60 : beat === 6 ? 40 : beat === 4 ? 30 : 0);
+/** The pulse to count at `bpm` of the figure that the book asks for, and its own tempo. */
+export function pulseAt({ printed }: PrintedExercise, bpm: number) {
+  let { beat } = printed;
+  const compound = printed.measures[0].meter.endsWith('/8');
+  while (bpm < slowest(beat)) {
+    const inside = beat === 12 && compound ? 6 : beat >= 8 ? 4 : 2;
+    bpm = (bpm * beat) / inside;
+    beat = inside;
+  }
+  return { beat, bpm };
+}
+
+/** How the metronome counts the page, by default with the figure of its own tempo. Ticks are sixteenths. */
+export function pulseOf(exercise: Exercise, counted?: number) {
   const measures = measuresOf(exercise),
     last = measures[measures.length - 1],
     ticks = last.tick + last.ticks,
     bar = measures[0].ticks;
-  const beat = exercise.printed ? exercise.printed.beat : meters[exercise.meter].beat;
+  const beat = counted ?? (exercise.printed ? exercise.printed.beat : meters[exercise.meter].beat);
   return {
     /** Length of a beat, and beats in the first bar and in the whole page. */
     beat,

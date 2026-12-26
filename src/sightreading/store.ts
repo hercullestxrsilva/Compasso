@@ -7,16 +7,18 @@ export const SESSION_TITLE = 'Leitura à primeira vista';
 /** Exercises closer than this belong to the same sitting, and to one session in Evolução. */
 const SITTING_MS = 15 * 60 * 1000;
 /** The summary the app writes; a note edited by the student is left alone. */
-const autoNote = /^(Nível \d+ · \d+ exercícios?|\d+ peças? de livro)(, \d+% em média)?$/;
+const autoNote = /^(Nível \d+ · \d+ exercícios?|\d+ peças? de livro|\d+ estudos?)(, \d+% em média)?$/;
 
-/** Named after the last exercise: its level, or the pieces of a book. */
+/** Named after the last exercise: its level, the pieces of a book or the studies of a technique book. */
 function sittingNote(readings: Reading[]) {
-  const { level } = readings[0];
+  const { level, use } = readings[0];
   const scores = readings.map(readingScore).filter(score => score !== undefined);
   const mean = scores.length ? Math.round(scores.reduce((sum, n) => sum + n, 0) / scores.length) : null;
   const what = level
     ? `Nível ${level} · ${plural(readings.length, 'exercício', 'exercícios')}`
-    : `${plural(readings.length, 'peça', 'peças')} de livro`;
+    : use
+      ? plural(readings.length, 'estudo', 'estudos')
+      : `${plural(readings.length, 'peça', 'peças')} de livro`;
   return `${what}${mean === null ? '' : `, ${mean}% em média`}`;
 }
 
@@ -29,6 +31,7 @@ export async function recordReading(
   startedAt: string,
   hand: Session['hand'],
   result?: Omit<Reading, 'id' | 'sessionId' | 'createdAt' | 'seconds'>,
+  title = SESSION_TITLE,
 ) {
   if (seconds < 1 && !result) return;
   await db.transaction('rw', [db.sessions, db.readings], async () => {
@@ -39,14 +42,14 @@ export async function recordReading(
       .filter(
         s =>
           s.kind === 'free' &&
-          s.title === SESSION_TITLE &&
+          s.title === title &&
           Date.parse(startedAt) - Date.parse(s.endedAt) < SITTING_MS,
       )
       .last();
     const session: Session = recent ?? {
       id: uid(),
       kind: 'free',
-      title: SESSION_TITLE,
+      title,
       hand,
       // Not a metronome cycle: no tempo is attributed to the session.
       config: { ...defaultConfig, metronome: false, mode: 'seconds', repetitions: 1, seconds: 60 },

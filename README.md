@@ -84,6 +84,15 @@ Em **Aquecimento**, importe PDFs de escalas ou de estudos (Czerny, Hanon…). Ca
 
 Para escalas, escolha a forma (maior, natural, harmônica, melódica) e a tonalidade, organizadas pelo ciclo de quintas; **Sortear** prefere as praticadas há mais tempo. **Praticar** abre o exercício em Praticar, com quatro compassos e o clique de colcheias. Em **Hoje**, o plano começa com um aquecimento curto (5 min): uma revisão vencida ou, senão, o próximo exercício do rodízio. Os PDFs ficam só no seu dispositivo (e nos seus backups); eles não fazem parte do projeto.
 
+### Livros de técnica conferidos nota a nota
+
+**Adicionar livro** recebe um livro de estudos já transcrito (o mesmo `.json` descrito em [Peças de um livro](#peças-de-um-livro), com `"use": "warmup"`). Ele vira uma aba do Aquecimento, com um botão por estudo: o melhor resultado, um ponto nos tocados nos últimos dois dias e, embaixo, o andamento mais rápido em que as duas mãos chegaram a 90%.
+
+- Funciona como a Leitura: **No meu tempo** ou **Com metrônomo**, conferindo com o piano MIDI, com o teclado na tela ou por você mesmo. Escolha uma mão ou as duas e de 20% a 100% do andamento do livro.
+- Em andamentos lentos, o metrônomo conta a figura menor: um estudo em mínimas a 43 BPM é contado em semínimas a 86.
+- **Repetir** recomeça o mesmo estudo. Apojaturas e trinados podem ser tocados ou não; não contam como erro.
+- O tempo entra em Evolução e nas metas como “Aquecimento · nome do livro”, separado da Leitura.
+
 ## Importar uma pasta de partituras
 
 Em **Repertório → Importar pasta**, escolha uma pasta do computador. O Compasso lista os PDFs dela e das subpastas; desmarque o que não quiser, corrija nome e compositor se precisar e importe. Cada PDF vira uma peça.
@@ -109,7 +118,7 @@ A precisão considera só a primeira vez em cada exercício. Depois de três lei
 
 ### Peças de um livro
 
-Em **De um livro**, a Leitura usa peças prontas em vez de gerar uma partitura. **Adicionar livro** recebe um arquivo `.json` no formato do Compasso; escolha a peça na lista ou avance com as setas. O app lembra a peça, mostra quantas você já leu e guarda o melhor resultado de cada uma. Em **Personalizar exercício**, estude uma mão só ou toque a uma parte do andamento do livro (de 40% a 100%). As repetições aparecem na partitura, mas a leitura vai direto do começo ao fim.
+Em **De um livro**, a Leitura usa peças prontas em vez de gerar uma partitura. **Adicionar livro** recebe um arquivo `.json` no formato do Compasso; escolha a peça na lista ou avance com as setas. O app lembra a peça, mostra quantas você já leu e guarda o melhor resultado de cada uma. Em **Personalizar exercício**, estude uma mão só ou toque a uma parte do andamento do livro (de 20% a 100%). As repetições aparecem na partitura, mas a leitura vai direto do começo ao fim.
 
 O app não lê notas de um PDF ou de uma foto: alguém precisa transcrever o livro antes. O livro fica só no aparelho e no backup. Livros com direitos autorais são para uso pessoal; a pasta `livros/` do projeto está fora do Git por isso.
 
@@ -135,11 +144,14 @@ O arquivo tem este formato, com uma linha de texto por mão:
 ```
 
 - **Nota:** letra, sinal impresso (`#`, `b` ou `n`) e oitava; `c4` é o Dó central. Acorde: `[c4,e4]`. Como no papel, o sinal vale até o fim do compasso e a armadura vale para o resto.
-- **Duração:** `w` semibreve, `h` mínima, `q` semínima (ou nada), `e` colcheia, `s` semicolcheia; `.` pontua; `e3` e `q3` são figuras de tercina. `r` é pausa, `R`, o compasso inteiro em pausa, e `x`, um silêncio que não aparece na partitura.
-- **Depois da duração, nesta ordem:** marcas (`>` acento, `^` marcato, `'` staccato, `_` tenuto, `!` fermata), `~` ligadura de valor, `/1` dedo. `[c4~,e4]` liga só uma nota do acorde. `(` e `)` abrem e fecham a ligadura de frase; `{mf}` é dinâmica (`{più_f}`: o `_` vira espaço).
+- **Duração:** `w` semibreve, `h` mínima, `q` semínima (ou nada), `e` colcheia, `s` semicolcheia, `t` fusa; `.` pontua e `..` pontua duas vezes; `e3` e `q3` são figuras de tercina. `r` é pausa, `R`, o compasso inteiro em pausa, e `x`, um silêncio que não aparece na partitura.
+- **Depois da duração, nesta ordem:** marcas (`>` acento, `^` marcato, `'` staccato, `_` tenuto, `!` fermata, `*` trinado), `~` ligadura de valor, `/1` dedo. `[c4~,e4]` liga só uma nota do acorde. `(` e `)` abrem e fecham a ligadura de frase; `{mf}` é dinâmica (`{più_f}`: o `_` vira espaço).
 - **Compassos:** `|`, `|:` e `:|`. `3/4` no começo de um compasso muda a fórmula; `key=f#,c#` muda a armadura e `key=` a cancela, sempre nas duas mãos.
 - **Claves:** `"leftClef": "treble"` começa a mão esquerda em clave de Sol (`"rightClef": "bass"`, a direita em clave de Fá). `@g` e `@f` mudam a clave no meio da peça.
+- **Linha de oitava:** `@8` começa o 8va e `@0` termina, com as notas escritas como no papel. **Apojatura:** `&c5 d5q`, ou `&c5,d5 e5q` para duas notas pequenas.
 - **Duas vozes na mesma pauta:** `g4w // c4h e4h`, a de cima primeiro, só nos compassos que precisam.
+
+`"use": "warmup"`, ao lado do título, põe o livro em Aquecimento em vez de Leitura.
 
 Um erro no texto é recusado com a peça, a mão e o compasso onde está.
 

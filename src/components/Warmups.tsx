@@ -25,6 +25,8 @@ import {
 } from '../domain';
 import { segmentStats, plural, relativeDay, type SegmentStats } from '../segment-stats';
 import { titleFromFileName } from '../score-view';
+import type { Book } from '../sightreading/book';
+import { removeBook } from '../sightreading/books';
 import { inspectFile, pageExercises, type Inspection } from '../warmups/detect';
 import {
   addExercise,
@@ -50,6 +52,8 @@ import {
   type Notify,
 } from './common';
 import ScoreViewer from './ScoreViewer';
+import SightReading from './SightReading';
+import AddBook from './reading/AddBook';
 import { DOCUMENT_ACCEPT, prepareDocuments, usePasteFiles } from '../files';
 import '../styles/warmups.css';
 
@@ -129,7 +133,18 @@ export default function Warmups({
         ),
     [piecesQuery, summaries],
   );
-  const active = collections.find(c => c.id === collectionId) ?? collections[0];
+  // Technique books transcribed for the app: each one is a tab too, after the collections.
+  const books = useLiveQuery(() =>
+    db.readingBooks
+      .orderBy('createdAt')
+      .filter(b => b.use === 'warmup')
+      .toArray(),
+  );
+  const chosen = collections.find(c => c.id === collectionId);
+  const book = chosen
+    ? undefined
+    : (books?.find(b => b.id === collectionId) ?? (collections.length ? undefined : books?.[0]));
+  const active = book ? undefined : (chosen ?? collections[0]);
   const activeId = active?.id;
   const exercisesQuery = useLiveQuery(
     () => (activeId ? db.segments.where('pieceId').equals(activeId).toArray() : []),
@@ -165,8 +180,18 @@ export default function Warmups({
     );
   const tabIds = useId();
   useEffect(() => setEditing(false), [activeId]);
+  const bookId = book?.id,
+    studyNumber = book ? (exerciseId ?? rememberedExercise(book.id)) : undefined;
+  useEffect(() => {
+    if (bookId && studyNumber) rememberExercise(bookId, studyNumber);
+  }, [bookId, studyNumber]);
 
-  if (piecesQuery === undefined) return null;
+  if (piecesQuery === undefined || books === undefined) return null;
+  const tabs = [
+    ...collections.map(c => ({ id: c.id, title: c.title, count: summaries.get(c.id)?.count })),
+    ...books.map(b => ({ id: b.id, title: b.title, count: b.pieces.length })),
+  ];
+  const openId = bookId ?? activeId;
   const choose = (id: string) => onSelect(activeId, id);
   const isScales = exercises.some(e => scaleOf(e));
 
@@ -199,6 +224,23 @@ export default function Warmups({
       notify(`Não foi possível excluir a coleção. ${errorText(err)}`, 'error');
     }
   };
+  const removeStudies = async (gone: Book) => {
+    const ok = await confirm({
+      title: 'Excluir livro?',
+      message: `Excluir “${gone.title}” do aquecimento? Os resultados continuam guardados, e você pode adicionar o arquivo de novo quando quiser.`,
+      confirmLabel: 'Excluir livro',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      // The address goes first: a book that disappears while it is open would look like a mistake.
+      onSelect(undefined);
+      await removeBook(gone.id);
+      notify('Livro excluído.');
+    } catch (err) {
+      notify(`Não foi possível excluir o livro. ${errorText(err)}`, 'error');
+    }
+  };
   const removeExercise = async (exercise: Segment) => {
     const ok = await confirm({
       title: 'Excluir exercício?',
@@ -223,16 +265,24 @@ export default function Warmups({
           <h1>Aquecimento</h1>
           <p>Escalas e estudos para despertar as mãos.</p>
         </div>
-        <button className="btn secondary" onClick={() => setImporting(true)}>
-          <FilePlus2 size={17} />
-          Importar PDF
-        </button>
+        <div className="row wrap">
+          <AddBook
+            className="btn secondary"
+            use="warmup"
+            onAdded={added => onSelect(added.id)}
+            notify={notify}
+          />
+          <button className="btn secondary" onClick={() => setImporting(true)}>
+            <FilePlus2 size={17} />
+            Importar PDF
+          </button>
+        </div>
       </div>
-      {!collections.length ? (
+      {!tabs.length ? (
         <section className="panel">
           <Empty
             title="Seu aquecimento começa aqui"
-            text="Importe um PDF de escalas ou de estudos (Czerny, Hanon…). Livros de escalas conhecidos, ou com o nome de cada escala no texto, são divididos sozinhos; nos outros, você marca cada exercício na partitura."
+            text="Importe um PDF de escalas ou de estudos (Czerny, Hanon…). Livros de escalas conhecidos, ou com o nome de cada escala no texto, são divididos sozinhos; nos outros, você marca cada exercício na partitura. Um livro já transcrito para o Compasso entra por “Adicionar livro”, e o piano MIDI confere cada nota."
             action={
               <button className="btn" onClick={() => setImporting(true)}>
                 <FilePlus2 size={17} />
@@ -249,23 +299,42 @@ export default function Warmups({
             aria-label="Coleções de aquecimento"
             onKeyDown={onTabListKeyDown}
           >
-            {collections.map(c => (
+            {tabs.map(({ id, title, count }) => (
               <button
-                key={c.id}
-                id={`${tabIds}-${c.id}`}
+                key={id}
+                id={`${tabIds}-${id}`}
                 type="button"
                 role="tab"
-                aria-selected={c.id === activeId}
+                aria-selected={id === openId}
                 aria-controls={`${tabIds}-panel`}
-                tabIndex={c.id === activeId ? 0 : -1}
-                className={c.id === activeId ? 'active' : ''}
-                onClick={() => onSelect(c.id)}
+                tabIndex={id === openId ? 0 : -1}
+                className={id === openId ? 'active' : ''}
+                onClick={() => onSelect(id)}
               >
-                {c.title}
-                <span>{summaries.get(c.id)?.count ?? '…'}</span>
+                {title}
+                <span>{count ?? '…'}</span>
               </button>
             ))}
           </div>
+          {book && (
+            <section
+              id={`${tabIds}-panel`}
+              role="tabpanel"
+              aria-labelledby={`${tabIds}-${book.id}`}
+              className="warmup-panel"
+            >
+              <SightReading
+                key={book.id}
+                study={{
+                  book,
+                  number: studyNumber,
+                  onOpen: number => onSelect(book.id, number),
+                  onRemove: () => void removeStudies(book),
+                }}
+                notify={notify}
+              />
+            </section>
+          )}
           {active && (
             <section
               id={`${tabIds}-panel`}

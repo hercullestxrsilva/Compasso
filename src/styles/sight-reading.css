@@ -49,6 +49,31 @@
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
+/* The studies of a technique book, in Aquecimento. */
+@media (min-width: 761px) {
+  .reading-setup.is-study {
+    grid-template-columns: minmax(240px, 1fr) minmax(320px, 1fr);
+  }
+}
+.study-picker {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.study-picker .key-chips {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+}
+.study-picker-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+.study-picker-foot .hint {
+  margin: 0;
+}
 .reading-problem {
   margin: var(--space-2) 0 0;
   color: var(--danger-ink);

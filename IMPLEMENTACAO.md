@@ -1,4 +1,4 @@
-# Estado da implementação · 25/12/2026
+# Estado da implementação · 26/12/2026
 
 ## Importar pasta de partituras
 
@@ -14,6 +14,9 @@
 - Com metrônomo, o instante de cada tecla vem do relógio da mensagem MIDI e desconta a latência de saída do áudio. No tempo = até 18% do pulso (entre 80 e 160 ms). Fora do tempo, mas reconhecida = até 45% (entre 200 e 450 ms); vale meio ponto. São limites do app, não de um exame.
 - Migração local v5 (`readings`), incluída no backup; backups anteriores continuam aceitos. O tempo é gravado em uma sessão por período de leitura (intervalos menores que 15 min).
 - **Peças de livro** (`book.ts`, `books.ts`, `page.ts`, `BookPicker.tsx`): importação de um `.json` com as mãos em texto, conferido por inteiro na entrada. A notação ganhou anacruse, troca de compasso, armadura fora do padrão, clave por mão, acidentes como impressos, repetições, ligaduras de frase e dinâmicas; depois, duas vozes por pauta, tercinas, mudanças de clave e de armadura, ligaduras em parte de um acorde e marcas (acento, marcato, staccato, tenuto, fermata). Migração local v6 (`readingBooks`), incluída no backup; o resultado guarda livro e peça no lugar de nível e tom, e não entra na sugestão de nível.
+- **Livros de técnica** (`"use": "warmup"`): abas do Aquecimento, em `#/aquecimento/<livro>/<número>`. `SightReading` recebe `study` e troca o seletor, os textos, as preferências (`compasso.studies`) e o título da sessão; `Reading.use` separa os resultados do histórico da Leitura. Sem migração: os campos são opcionais no banco e no backup.
+- O formato ganhou fusas, dois pontos de aumento, linha de 8va, apojaturas e trinados. Os adornos são aceitos e ignorados pela conferência. Pulsos lentos demais são contados na figura menor (`pulseAt`).
+- **Quebra de linhas:** se um compasso cheio deixaria todas as linhas curtas, cada linha recebe quantos compassos couberem; em telas estreitas a partitura diminui até as notas caberem (antes, as últimas podiam sair da folha).
 - Quando as duas mãos têm a mesma tecla no mesmo instante, um toque vale para as duas notas.
 - `livros/` está no `.gitignore`: transcrições de obras protegidas não vão para o repositório. Os testes usam peças inventadas.
 - Os níveis são do Compasso e não equivalem a graus oficiais (ABRSM ou outros).
@@ -33,7 +36,7 @@ Veja [a avaliação, regras, arquitetura e ativação dos desafios](./MODELO_DES
 ## Aquecimento
 
 - Nova tela **Aquecimento** (`#/aquecimento`): coleções de escalas e estudos importadas de PDF, com escolha da escala pela forma e pelo ciclo de quintas, prévia recortada da partitura, **Sortear** e **Praticar**.
-- Divisão automática dos dois livros usados pelo estudante (12 escalas maiores; 15 menores × 3 formas), reconhecidos pela impressão digital SHA-256 ou pela assinatura da edição; PDFs com títulos de escala no texto também são divididos. Para Czerny e outros: um exercício por página ou marcação manual em **Organizar exercícios**.
+- Divisão automática dos dois livros usados pelo estudante (12 escalas maiores; 15 menores × 3 formas), reconhecidos pela impressão digital SHA-256 ou pela assinatura da edição; PDFs com títulos de escala no texto também são divididos. Para outros PDFs: um exercício por página ou marcação manual em **Organizar exercícios**. Estudos transcritos (Czerny op. 299, livro 1) entram por **Adicionar livro**; veja Leitura à primeira vista.
 - Coleções usam peça/partitura/trecho existentes (`Piece.warmup`, `Segment.exercise`, campos opcionais no backup), então metrônomo, sessões, revisão e evolução valem para as escalas. Ficam fora do Repertório; o plano de **Hoje** começa com um aquecimento de 5 min em rodízio.
 - Os PDFs têm direitos autorais e não estão no repositório: só as posições medidas das escalas. Testes: unitários (layouts, detecção, plano, rotas) e ponta a ponta com PDFs sintéticos; verificação manual com os arquivos reais em navegador isolado.
 

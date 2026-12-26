@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { drag, expectPainted, fixture, mainHeading, mainNav, scoreOverlay } from './helpers';
+import { countRows, drag, expectPainted, fixture, mainHeading, mainNav, scoreOverlay } from './helpers';
+import { plugPiano, press } from './piano';
 
 /** A one-page scale book with printed titles, like the books the app splits by their text. */
 async function scaleBook() {
@@ -96,4 +97,116 @@ test('a book of études is split by page, then refined by hand', async ({ page }
   const confirm = page.getByRole('dialog', { name: 'Excluir coleção?' });
   await confirm.getByRole('button', { name: 'Excluir coleção' }).click();
   await expect(page.getByText('Seu aquecimento começa aqui')).toBeVisible();
+});
+
+/** Written for this test. */
+const technique = {
+  format: 'compasso-leitura',
+  version: 1,
+  title: 'Técnica de teste',
+  use: 'warmup',
+  pieces: [
+    {
+      number: '1',
+      title: 'Presto',
+      meter: '2/2',
+      tempo: { text: 'Presto', figure: 'h', bpm: 100 },
+      right: '&b4 c5q d5 @8 c5h | @0 c5t d5t e5t f5t g5e.. a5t g5q f5q.',
+      left: 'R | c3w',
+    },
+    { number: '2', title: 'Allegro', meter: '2/4', right: 'e4h*', left: 'c3h' },
+  ],
+};
+
+test('a technique book is a tab of the warm-ups, and the piano checks its studies', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await plugPiano(page);
+  await page.goto('/#/aquecimento');
+  const add = (content: object) =>
+    page.getByLabel('Arquivo do livro').setInputFiles({
+      name: 'livro.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(content)),
+    });
+  // A reading book is kept too, in its own place.
+  await add({ ...technique, title: 'Caderno', use: undefined });
+  await expect(page.getByText('“Caderno” é um livro de leitura e está em Leitura.')).toBeVisible();
+  await add(technique);
+  await expect(page.getByRole('tab', { name: /Técnica de teste/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab')).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: '1 · Presto' })).toBeVisible();
+  await expect(page.getByText('Estudo nº 1: ainda não tocado')).toBeVisible();
+  // Eleven notes, the rest and the whole note of the left hand, and the small grace note.
+  await expect(page.locator('.reading-paper[data-drawn="true"] .vf-notehead')).toHaveCount(14);
+
+  const score = page.getByRole('region', { name: 'Partitura', exact: true });
+  await page.getByRole('button', { name: 'Conectar piano' }).click();
+  await score.getByRole('button', { name: 'Começar' }).click();
+  await expect(page.locator('fieldset.reading-setup[disabled]')).toBeVisible();
+  // With its grace note, the octave line and both hands at the start of the second bar.
+  for (const midi of [71, 72, 74, 84, 72, 48, 74, 76, 77, 79, 81, 79, 77]) await press(page, midi);
+  await expect(page.locator('.reading-outcome')).toContainText('100%');
+  await expect(page.locator('.reading-outcome')).toContainText('na 1ª vez');
+  await expect(page.getByText(/Estudo nº 1: 1 vez · última hoje · melhor 100%/)).toBeVisible();
+
+  // The same study again at once, or the next one.
+  await expect(async () => {
+    // For a moment after the end the button does nothing, so that a late tap does not lose the result.
+    await score.getByRole('button', { name: 'Repetir' }).click({ timeout: 1000 });
+    await expect(page.locator('fieldset.reading-setup[disabled]')).toBeVisible({ timeout: 300 });
+  }).toPass();
+  await score.getByRole('button', { name: 'Parar' }).click();
+  await page.getByRole('button', { name: /^Estudo nº 2, Allegro/ }).click();
+  await expect(page).toHaveURL(/#\/aquecimento\/[^/]+\/2$/);
+  await expect(page.getByRole('heading', { name: '2 · Allegro' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '2 · Allegro' })).toBeVisible();
+
+  // A slow half note is counted in quarters.
+  await page.getByRole('button', { name: /^Estudo nº 1, Presto, melhor 100%/ }).click();
+  await page.getByRole('button', { name: 'Com metrônomo' }).click();
+  await page.getByLabel('Andamento').selectOption('40');
+  await expect(page.getByText('Presto, mínima = 100 · aqui ♩ = 80')).toBeVisible();
+
+  // Reading does not count it, and does not list the book.
+  await mainNav(page).getByRole('button', { name: 'Leitura' }).click();
+  await expect(page.locator('.reading-paper[data-drawn="true"]')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Suas leituras' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'De um livro' }).click();
+  // Only the list of pieces: there is no other book to choose.
+  await expect(page.locator('.reading-book select')).toHaveCount(1);
+
+  await mainNav(page).getByRole('button', { name: 'Aquecimento' }).click();
+  await page.getByRole('button', { name: 'Excluir livro' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Excluir livro' }).click();
+  await expect(page.getByText('Seu aquecimento começa aqui')).toBeVisible();
+  expect(await countRows(page)).toMatchObject({ readings: 1, readingBooks: 1 });
+  expect(errors).toEqual([]);
+});
+
+test('a technique book fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/aquecimento');
+  const run = Array.from({ length: 24 }, (_, i) => `${'cdefgab'[i % 7]}#4t`).join(' ');
+  await page.getByLabel('Arquivo do livro').setInputFiles({
+    name: 'livro.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        ...technique,
+        pieces: [{ number: '1', title: 'Fusas', meter: '6/8', right: run, left: 'R' }],
+      }),
+    ),
+  });
+  await expect(page.locator('.reading-paper[data-drawn="true"] .vf-notehead').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  // A crowded bar gets smaller instead of losing its last notes.
+  const inside = await page.evaluate(() => {
+    const paper = document.querySelector('.reading-paper svg')!.getBoundingClientRect();
+    return [...document.querySelectorAll('.reading-paper .vf-notehead')].every(
+      head => head.getBoundingClientRect().right < paper.right,
+    );
+  });
+  expect(inside).toBe(true);
 });

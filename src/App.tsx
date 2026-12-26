@@ -666,7 +666,18 @@ function Shell() {
   const pieceInfo = useLiveQuery(async () => {
     if (!route.pieceId) return null;
     const piece = await db.pieces.get(route.pieceId);
-    return { id: route.pieceId, exists: !!piece, title: piece?.title, warmup: isWarmup(piece) };
+    if (piece)
+      return { id: piece.id, exists: true, title: piece.title, warmup: isWarmup(piece), book: false };
+    // Aquecimento also opens the technique books.
+    const book = await db.readingBooks.get(route.pieceId);
+    const study = book?.use === 'warmup';
+    return {
+      id: route.pieceId,
+      exists: study,
+      title: study ? book.title : undefined,
+      warmup: study,
+      book: study,
+    };
   }, [route.pieceId]);
   const lessonInfo = useLiveQuery(async () => {
     if (!route.lessonId) return null;
@@ -821,7 +832,9 @@ function Shell() {
 
   const onSettings = route.view === 'settings';
   // The piece (or warm-up collection) on screen is the natural subject of a study session ended there.
-  const studyPieceId = route.view === 'library' || route.view === 'warmups' ? route.pieceId : undefined;
+  const openPieceId = route.view === 'library' || route.view === 'warmups' ? route.pieceId : undefined;
+  // A technique book is not a piece: its studies keep their own time.
+  const studyPieceId = pieceInfo?.id === openPieceId && pieceInfo?.book ? undefined : openPieceId;
   const errors = toasts.filter(t => t.tone === 'error'),
     notes = toasts.filter(t => t.tone !== 'error');
   return (

@@ -8,10 +8,13 @@ import {
   Formatter,
   Fraction,
   GhostNote,
+  GraceNote,
+  GraceNoteGroup,
   KeySignature,
   ModifierPosition,
   Note,
   NoteSubGroup,
+  Ornament,
   RenderContext,
   Renderer,
   Stave,
@@ -52,13 +55,18 @@ export interface ScoreLayout {
 
 /** Sixteenths → VexFlow duration and dots. */
 const durations: Record<number, [string, number]> = {
+  0.5: ['32', 0],
   1: ['16', 0],
+  1.5: ['16', 1],
   2: ['8', 0],
   3: ['8', 1],
+  3.5: ['8', 2],
   4: ['q', 0],
   6: ['q', 1],
+  7: ['q', 2],
   8: ['h', 0],
   12: ['h', 1],
+  14: ['h', 2],
   16: ['w', 0],
   24: ['w', 1],
 };
@@ -86,6 +94,8 @@ interface Reach {
   x2: number;
   by: number;
 }
+/** "8va", as drawn in scores (SMuFL). */
+const OTTAVA = '\uE511';
 /** Usual places of the signs beside the treble clef; two octaves lower beside the bass one. */
 const signPlaces: Record<string, string> = {
   'F#': 'f/5',
@@ -129,17 +139,23 @@ function outerRoom(event: ReadingEvent) {
   for (const mark of event.marks ?? [])
     if (mark === 'fermata') room[event.part === 'lower' ? 'below' : 'above'] += 24;
     else if (mark === 'accent' || mark === 'marcato') room[goesAbove(event) ? 'above' : 'below'] += 15;
+  if (event.trill) room.above += TRILL_ROOM;
   return room;
 }
 
 const signOf = (alter: number) => (alter > 0 ? '#' : alter < 0 ? 'b' : '');
+/** Where a pitch is written: under an 8va line, an octave below its sound. */
+const placeOf = (event: ReadingEvent, step: number) => step - 7 * (event.octave ?? 0);
+/** Room of a small note with its stem and of the sign of a trill. */
+const GRACE_STEM = 24,
+  TRILL_ROOM = 22;
 
 /** The figure in VexFlow. `others` are the notes of the other part of the staff, that a rest has to clear. */
 function staveNote(event: ReadingEvent, clef: Clef, barTicks: number, others: number[]) {
   const wholeBar = !event.pitches.length && !event.hidden && event.ticks === barTicks;
   const [duration, dots] = wholeBar
     ? (['w', 0] as const)
-    : durations[Math.round(event.triplet ? event.ticks * 1.5 : event.ticks)];
+    : durations[Math.round((event.triplet ? event.ticks * 1.5 : event.ticks) * 2) / 2];
   if (event.hidden) return new GhostNote({ duration, dots });
   if (!event.pitches.length) {
     // The rests of two parts make room for each other.
@@ -157,16 +173,30 @@ function staveNote(event: ReadingEvent, clef: Clef, barTicks: number, others: nu
       alignCenter: wholeBar,
     });
   }
+  const keyOf = ({ step, alter }: Pitch) =>
+    `${letters[letterOf(step)].toLowerCase()}${signOf(alter)}/${octaveOf(placeOf(event, step))}`;
   const note = new StaveNote({
-    keys: event.pitches.map(
-      ({ step, alter }) => `${letters[letterOf(step)].toLowerCase()}${signOf(alter)}/${octaveOf(step)}`,
-    ),
+    keys: event.pitches.map(keyOf),
     duration,
     dots,
     clef,
     ...(event.part ? { stemDirection: event.part === 'upper' ? Stem.UP : Stem.DOWN } : { autoStem: true }),
   });
-  if (dots) Dot.buildAndAttach([note], { all: true });
+  for (let i = 0; i < dots; i++) Dot.buildAndAttach([note], { all: true });
+  if (event.graces) {
+    const small = event.graces.map(pitch => {
+      const grace = new GraceNote({
+        keys: [keyOf(pitch)],
+        duration: event.graces!.length > 1 ? '16' : '8',
+        clef,
+        slash: event.graces!.length === 1,
+      });
+      if (pitch.sign) grace.addModifier(new Accidental(signOf(pitch.alter) || 'n'), 0);
+      return grace;
+    });
+    note.addModifier(new GraceNoteGroup(small, true).beamNotes(), 0);
+  }
+  if (event.trill) note.addModifier(new Ornament('tr'), event.pitches.length - 1);
   return note;
 }
 
@@ -229,7 +259,15 @@ function tripletsOf(events: ReadingEvent[]) {
 /** How eighths are joined in a bar of a book: by half bars when nothing is shorter or longer in them. */
 function beamGroups(events: ReadingEvent[], tick: number, meter: string) {
   const [numerator, denominator] = meter.split('/').map(Number);
-  if (denominator === 8 && numerator % 3 === 0) return [new Fraction(3, 8)];
+  const quick = (from: number, size: number) => {
+    const inside = events.filter(e => e.tick - tick >= from && e.tick - tick < from + size);
+    return inside.length > 0 && inside.every(e => e.ticks === 0.5);
+  };
+  if (denominator === 8 && numerator % 3 === 0)
+    // Runs of 32nds are joined by eighths, or nobody could count them.
+    return Array.from({ length: numerator / 3 }, (_, i) =>
+      quick(i * 6, 6) ? Array.from({ length: 3 }, () => new Fraction(1, 8)) : [new Fraction(3, 8)],
+    ).flat();
   const bar = (numerator * 16) / denominator,
     size = meter === '3/4' ? 12 : 8;
   const groups: Fraction[] = [];
@@ -237,7 +275,10 @@ function beamGroups(events: ReadingEvent[], tick: number, meter: string) {
     const inside = events.filter(e => e.tick - tick >= from && e.tick - tick < from + size);
     const plain = from + size <= bar && inside.every(e => e.ticks === 2 && e.pitches.length);
     if (plain) groups.push(new Fraction(size / 4, 4));
-    else for (let at = from; at < Math.min(bar, from + size); at += 4) groups.push(new Fraction(1, 4));
+    else
+      for (let at = from; at < Math.min(bar, from + size); at += 4)
+        if (quick(at, 4)) groups.push(new Fraction(1, 8), new Fraction(1, 8));
+        else groups.push(new Fraction(1, 4));
   }
   return groups;
 }
@@ -377,6 +418,69 @@ function drawMarks(
   context.restore();
 }
 
+/** The 8va lines: over the staff and over everything that is written on it. */
+function drawOctaves(
+  context: RenderContext,
+  exercise: Exercise,
+  { figures, systems, scale }: ScoreLayout,
+  columns: ReadonlyMap<number, { x: number; system: number }>,
+  reaches: Reach[],
+) {
+  const pair = exercise.hands.length === 2;
+  for (const hand of exercise.hands) {
+    const mine = exercise.events
+      .map((event, index) => ({ event, index, column: columns.get(index) }))
+      .filter(({ event, column }) => event.hand === hand && column)
+      .sort((a, b) => a.event.tick - b.event.tick);
+    /** Figures under the same line, one group for each line of the page. */
+    const runs: (typeof mine)[] = [];
+    mine.forEach((item, i) => {
+      if (!item.event.octave) return;
+      const before = mine[i - 1];
+      if (before?.event.octave && before.column!.system === item.column!.system) runs.at(-1)!.push(item);
+      else runs.push([item]);
+    });
+    for (const run of runs) {
+      const { system } = run[0].column!;
+      const staffTop = (!pair || hand === 'right' ? systems[system].top : systems[system].bottom) / scale;
+      const top = !pair || hand === 'right' ? staffTop : staffTop - STAFF;
+      const xs = run.map(({ column }) => column!.x / scale);
+      const x1 = Math.min(...xs) - 10,
+        x2 = Math.max(...xs) + 10;
+      const highest = Math.min(
+        top,
+        ...run.map(({ event, index }) => {
+          const figure = figures.get(index);
+          return figure ? (figure.top - (event.finger && goesAbove(event) ? LABEL : 0)) / scale : top;
+        }),
+        ...reaches
+          .filter(r => r.hand === hand && r.above && r.system === system && r.x1 < x2 && r.x2 > x1)
+          .map(r => top - r.by),
+      );
+      const y = highest - 9;
+      context.save();
+      context.setFont('Bravura', 24);
+      context.fillText(OTTAVA, x1, y + 5);
+      context.setLineDash([4, 3]);
+      context.setLineWidth(1);
+      context.beginPath();
+      context.moveTo(x1 + 24, y);
+      context.lineTo(x2, y);
+      context.stroke();
+      context.setLineDash([]);
+      context.beginPath();
+      context.moveTo(x2, y - 0.5);
+      context.lineTo(x2, y + 7);
+      context.stroke();
+      context.restore();
+      reaches.push({ hand, above: true, system, x1, x2, by: top - y + 14 });
+    }
+  }
+}
+
+/** Notes, one after the other, that make a bar crowded. */
+const RUN = 12;
+
 /** The room that each line needs so that nothing drawn outside a staff meets something else. */
 function roomsFor(exercise: Exercise, { systems, figures, scale }: ScoreLayout, marks: Reach[]): Room[] {
   const { hands, events } = exercise,
@@ -452,7 +556,9 @@ export function drawScore(
       const staff = lines.map(events => {
         const notes = events.map(({ event }) => {
           const others = all.flatMap(o =>
-            event.part && o.event.part !== event.part ? o.event.pitches.map(p => p.step) : [],
+            event.part && o.event.part !== event.part
+              ? o.event.pitches.map(p => placeOf(o.event, p.step))
+              : [],
           );
           const note = staveNote(event, clefAt(exercise, hand, event.tick), barTicks, others);
           if (note instanceof StaveNote) addMarks(event, note);
@@ -517,7 +623,16 @@ export function drawScore(
       (hands.some(hand => endClef(hand, bar)) ? 24 : 0);
     // Two half notes alone in a bar need more air than their heads.
     const columns = new Set(parts.flatMap(p => p.events.map(e => e.event.tick))).size;
-    return { formatter, parts, need: Math.max(columns > 1 ? 92 : 62, need * 1.1 + 20) + signs };
+    /** Heads, signs and stems side by side: with less than this, notes are pushed out of the line. */
+    const least = (formatter.getTickContexts()?.array ?? []).reduce((sum, c) => sum + c.getWidth(), 0);
+    // VexFlow asks for about twice what a printed page gives to a long run of notes.
+    const comfort = columns >= RUN ? Math.min(need * 1.1, least * 1.2) : need * 1.1;
+    return {
+      formatter,
+      parts,
+      need: Math.max(columns > 1 ? 92 : 62, comfort + 20) + signs,
+      least: least + signs + Stave.defaultPadding + 6,
+    };
   });
 
   /** The staff of a bar; the first one of a line has the clef and the signature. */
@@ -556,22 +671,56 @@ export function drawScore(
   /** Room for the clef and the signs of a line that starts with this bar. */
   const header = (bar: number) =>
     (headers[bar] ??= Math.max(...hands.map(hand => newStave(hand, bar, true, 0, 0, 500).getNoteStartX())));
-  /** First bar of each line, with at most `size` bars per line and about the same number on all of them. */
-  const linesOf = (size: number) => {
-    const count = Math.ceil(bars.length / size);
-    return Array.from({ length: count }, (_, i) => Math.ceil((i * bars.length) / count));
+  /** How much of the line these bars fill, up to 1. */
+  const fill = (from: number, to: number, scale: number) =>
+    bars.slice(from, to).reduce((sum, b) => sum + b.need, 0) / (width / scale - 6 - left - header(from));
+  /** First bar of each line, all of them with about the same number of bars; one a line when nothing else fits. */
+  const evenLines = (scale: number) =>
+    (printed ? [6, 5, 4, 3, 2] : [4, 2])
+      .map(size => {
+        const count = Math.ceil(bars.length / size);
+        return Array.from({ length: count }, (_, i) => Math.ceil((i * bars.length) / count));
+      })
+      .find(starts => starts.every((from, i) => fill(from, starts[i + 1] ?? bars.length, scale) <= 1)) ??
+    bars.map((_, bar) => bar);
+  /** First bar of each line, as many bars as fit in each and with the emptiest line as full as possible. */
+  const fullLines = (scale: number) => {
+    /** The best way to break the bars before each one: lines, and how empty they are. */
+    const best = [{ lines: 0, empty: 0, from: 0 }];
+    for (let to = 1; to <= bars.length; to++)
+      for (let from = to - 1; from >= Math.max(0, to - 6); from--) {
+        const full = fill(from, to, scale);
+        if (full > 1 && from < to - 1) break;
+        const lines = best[from].lines + 1,
+          empty = best[from].empty + Math.max(0, 1 - full) ** 2;
+        const old = best[to];
+        if (!old || lines < old.lines || (lines === old.lines && empty < old.empty))
+          best[to] = { lines, empty, from };
+      }
+    const starts: number[] = [];
+    for (let at = bars.length; at > 0; at = best[at].from) starts.unshift(best[at].from);
+    return starts;
   };
-  const barsPerLine = (scale: number) =>
-    (printed ? [6, 5, 4, 3, 2, 1] : [4, 2, 1]).find(size =>
-      linesOf(size).every((from, i, starts) => {
-        const need = bars.slice(from, starts[i + 1]).reduce((sum, b) => sum + b.need, 0);
-        return need + header(from) <= width / scale - 6 - left;
-      }),
-    ) ?? 1;
+  /** Regular lines are easier to follow, unless a crowded bar would make all of them short. */
+  const linesAt = (scale: number) => {
+    const even = evenLines(scale);
+    if (!printed) return even;
+    const full = fullLines(scale);
+    return full.length < even.length * 0.8 ? full : even;
+  };
   // Slightly smaller notes are better than one bar per line.
   const size = width < 520 ? 0.85 : width < 900 ? 1.05 : 1.25;
-  const scale = [size, size * 0.88, size * 0.78].find(s => s > 0.78 && barsPerLine(s) > 1) ?? size;
-  const starts = linesOf(barsPerLine(scale)),
+  const scales = [size, size * 0.88, size * 0.78].filter(s => s > 0.78);
+  const chosen = scales.find(s => bars.length / linesAt(s).length >= 1.5) ?? size;
+  // A crowded bar alone in a narrow line: everything gets smaller until its notes fit.
+  const scale = Math.min(
+    chosen,
+    ...linesAt(chosen).map((from, i, starts) => {
+      const line = bars.slice(from, starts[i + 1]);
+      return width / (6 + left + header(from) + line.reduce((sum, b) => sum + b.least, 0));
+    }),
+  );
+  const starts = linesAt(scale),
     right = width / scale - 6;
 
   const usual = { head: HEADROOM, gap: printed ? PRINTED_GAP : GAP, foot: FOOTROOM };
@@ -688,6 +837,9 @@ export function drawScore(
             const { topY, baseY } = note.getStemExtents();
             // The heads reach half a space beyond their line.
             const ys = [topY, baseY, ...note.getYs().flatMap(y => [y - 5, y + 5])].filter(Number.isFinite);
+            // Two steps are one space of the staff.
+            for (const { step } of event.graces ?? [])
+              ys.push(note.getYs()[0] - (step - event.pitches[0].step) * 5 - GRACE_STEM);
             // Accents are outside the staff, and so is whatever is written next to them.
             const { above, below } = outerRoom(event);
             // A dot or a dash goes beside the head, or outside with two parts.
@@ -751,6 +903,7 @@ export function drawScore(
   if (printed) {
     const reaches: Reach[] = [];
     drawMarks(context, exercise, layout, columns, reaches);
+    drawOctaves(context, exercise, layout, columns, reaches);
     if (!rooms) {
       const needed = roomsFor(exercise, layout, reaches);
       if (needed.some(n => n.head > HEADROOM || n.gap > PRINTED_GAP || n.foot > FOOTROOM))

@@ -16,6 +16,21 @@ export interface Judge {
   readonly extras: readonly ExtraNote[];
 }
 
+/** Keys that decorate a note, and the stretch of the page (in sixteenths) where they may be played. */
+interface Ornament {
+  midi: number;
+  from: number;
+  to: number;
+}
+/** Grace notes and trills are welcome, but not asked for: playing them, or not, does not change the result. */
+function ornamentsOf(exercise: Exercise): Ornament[] {
+  return exercise.events.flatMap(({ tick, ticks, pitches, graces = [], trill }) => [
+    ...graces.map(p => ({ midi: midiOf(p), from: tick - 1, to: tick + 1 })),
+    // While it lasts, a trill also repeats its own note.
+    ...(trill ? [trill, ...pitches].map(p => ({ midi: midiOf(p), from: tick, to: tick + ticks })) : []),
+  ]);
+}
+
 /** "No meu tempo": the score waits for every note of a moment before it moves on. */
 export class WaitJudge implements Judge {
   readonly targets: Target[];
@@ -23,9 +38,11 @@ export class WaitJudge implements Judge {
   readonly extras: ExtraNote[] = [];
   private readonly moments: Target[][] = [];
   private readonly touched = new Set<string>();
+  private readonly ornaments: Ornament[];
   private at = 0;
   constructor(exercise: Exercise) {
     this.targets = targetsOf(exercise);
+    this.ornaments = ornamentsOf(exercise);
     for (const target of this.targets) {
       const last = this.moments.at(-1);
       if (last?.[0].tick === target.tick) last.push(target);
@@ -50,6 +67,8 @@ export class WaitJudge implements Judge {
     if (!played.length) {
       // Playing again a key that this chord already has does no harm.
       if (moment.some(t => t.midi === midi)) return 'ignored';
+      const { tick } = moment[0];
+      if (this.ornaments.some(o => o.midi === midi && o.from <= tick && tick <= o.to)) return 'ignored';
       this.extras.push({ midi, tick: moment[0].tick });
       this.help();
       return 'wrong';
@@ -76,12 +95,14 @@ export class TempoJudge implements Judge {
   readonly statuses = new Map<string, NoteStatus>();
   readonly extras: ExtraNote[] = [];
   private readonly limits: { inTime: number; match: number };
+  private readonly ornaments: Ornament[];
   constructor(
     exercise: Exercise,
     private readonly tickSeconds: number,
     beatSeconds: number,
   ) {
     this.targets = targetsOf(exercise);
+    this.ornaments = ornamentsOf(exercise);
     this.limits = tolerance(beatSeconds);
   }
   /** `time` in seconds from the first bar; negative during the count-in. */
@@ -96,13 +117,25 @@ export class TempoJudge implements Judge {
         off = distance;
       }
     }
+    const { inTime, match } = this.limits;
+    // Part of an ornament, rather than a note of the same name that is still to come.
+    if (
+      Math.abs(off) > inTime &&
+      this.ornaments.some(
+        o =>
+          o.midi === midi &&
+          time >= o.from * this.tickSeconds - inTime &&
+          time <= o.to * this.tickSeconds + inTime,
+      )
+    )
+      return 'ignored';
     if (!best) {
       // Finding the hands' position during the count-in is not a mistake.
-      if (time < -this.limits.match) return 'ignored';
+      if (time < -match) return 'ignored';
       this.extras.push({ midi, tick: Math.max(0, time / this.tickSeconds) });
       return 'wrong';
     }
-    const status = Math.abs(off) <= this.limits.inTime ? 'right' : off < 0 ? 'early' : 'late';
+    const status = Math.abs(off) <= inTime ? 'right' : off < 0 ? 'early' : 'late';
     // Where both hands meet on a key, pressing it once plays both notes.
     for (const target of this.targets)
       if (target.midi === midi && target.tick === best.tick) this.statuses.set(target.id, status);
@@ -151,8 +184,11 @@ export function resultOf(judge: Judge): ReadingResult {
 }
 
 const handNames: Record<ReadingHand, string> = { right: 'direita', left: 'esquerda' };
-/** One sentence about what to look at next, from the clearest pattern in the mistakes. */
-export function insightOf(exercise: Exercise, judge: Judge): string {
+/**
+ * One sentence about what to look at next, from the clearest pattern in the mistakes. A technique study is meant
+ * to be repeated, a reading exercise to be left behind.
+ */
+export function insightOf(exercise: Exercise, judge: Judge, study = false): string {
   const result = resultOf(judge);
   const failed = judge.targets.filter(t =>
     ['missed', 'fixed'].includes(judge.statuses.get(t.id) ?? 'missed'),
@@ -200,6 +236,13 @@ export function insightOf(exercise: Exercise, judge: Judge): string {
   });
   if (leaps.length >= 2 && leaps.length >= failed.length / 2)
     return 'Os erros vieram nos saltos. Meça o intervalo com os olhos antes de mover a mão.';
+  if (study) {
+    if (result.score >= 90)
+      return 'Está seguro. Se o som saiu igual em todas as notas, suba um pouco o andamento.';
+    if (result.score >= 70)
+      return 'Bom caminho. Veja as marcas na partitura e repita devagar o trecho delas.';
+    return 'Tente mais devagar, ou uma mão de cada vez, até todas as notas saírem.';
+  }
   if (result.score >= 90) return 'Leitura segura. Mantenha o pulso e os olhos à frente.';
   if (result.score >= 70)
     return `Bom caminho. Veja as marcas na partitura e siga para ${exercise.printed ? 'a próxima peça' : 'um exercício novo'}.`;

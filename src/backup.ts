@@ -362,8 +362,8 @@ const rowLabels: Record<string, (r: Row) => string> = {
   routines: r => `a rotina ${quoted(r.title)}`,
   challenges: r => `o desafio ${quoted(r.title)}`,
   challengeCheckins: () => 'um registro de estudo do desafio',
-  readings: () => 'um resultado de leitura à primeira vista',
-  readingBooks: r => `o livro de leitura ${quoted(r.title)}`,
+  readings: () => 'um resultado de leitura ou técnica',
+  readingBooks: r => `o livro ${quoted(r.title)}`,
   assets: r => `o arquivo ${quoted(r.name)}`,
 };
 const fieldLabels: Record<string, string> = {

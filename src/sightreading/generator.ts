@@ -43,6 +43,12 @@ export interface ReadingEvent {
   triplet?: boolean;
   /** A silence that the page does not print. */
   hidden?: boolean;
+  /** Under an 8va line: `pitches` hold the sound, and the page shows them this many octaves lower. */
+  octave?: number;
+  /** Small notes played quickly before this one; they are shown and heard, but not asked for. */
+  graces?: Pitch[];
+  /** The note above, that a trill alternates with this one. */
+  trill?: Pitch;
 }
 /** A bar of a printed piece. */
 export interface Measure {

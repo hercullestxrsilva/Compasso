@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArrowDownRight,
@@ -18,7 +18,7 @@ import { db } from '../db';
 import { defaultConfig, localDay, type Hand, type Rating } from '../domain';
 import { PracticeEngine } from '../practice/engine';
 import { dayOf, plural, ratingLabels, relativeDay } from '../practice/stats';
-import { exerciseOf } from '../sightreading/book';
+import { exerciseOf, type Book } from '../sightreading/book';
 import {
   generateExercise,
   newSeed,
@@ -40,7 +40,7 @@ import { allKeys, levels, levelSpec, meters, type Meter } from '../sightreading/
 import { connectMidi, onMidiNote, reconnectMidi, useMidi, type MidiStatus } from '../sightreading/midi';
 import { bookProgress, levelAdvice, readingScore, recentMean, type Reading } from '../sightreading/model';
 import { isMinorKey, keyName, midiLabel, midiName, midiOf, pitchName } from '../sightreading/music';
-import { onlyHand, pulseOf } from '../sightreading/page';
+import { onlyHand, pulseAt, pulseOf } from '../sightreading/page';
 import { playExercise, playTone } from '../sightreading/player';
 import {
   barChoices,
@@ -51,14 +51,16 @@ import {
   loadPrefs,
   PLAIN_BPM,
   savePrefs,
+  type PrefsKey,
   type ReadingPrefs,
 } from '../sightreading/prefs';
 import { recordReading } from '../sightreading/store';
 import { errorText, Field, Modal, type Notify } from './common';
 import NumberField from './practice/NumberField';
-import BookPicker, { pieceNumber, tempoText } from './reading/BookPicker';
+import BookPicker, { figures, pieceNumber, tempoText } from './reading/BookPicker';
 import PianoKeys from './reading/PianoKeys';
 import ScoreSheet, { MarkIcon } from './reading/ScoreSheet';
+import StudyPicker from './reading/StudyPicker';
 import '../styles/sight-reading.css';
 
 type Phase = 'ready' | 'starting' | 'running' | 'done';
@@ -96,10 +98,10 @@ const handText: Record<Hand, string> = {
 const describe = (exercise: Exercise) =>
   `${exercise.printed ? `${pieceNumber(exercise.printed.number)}, ${exercise.printed.title}` : keyName(exercise.key)}, ${exercise.meter}, ${exercise.bars} compassos, ${handText[handOf(exercise)]}`;
 
-function startPrefs() {
+function startPrefs(key: PrefsKey) {
   // Where the browser has no MIDI (iPad), the acoustic piano is the usual companion.
   const midi = typeof navigator !== 'undefined' && 'requestMIDIAccess' in navigator;
-  return loadPrefs({ ...defaultPrefs, input: midi ? 'midi' : 'self' });
+  return loadPrefs(key, { ...defaultPrefs, input: midi ? 'midi' : 'self' });
 }
 const optionsOf = ({ level, hands, key, meter, bars }: ReadingPrefs): ReadingOptions => ({
   level,
@@ -109,8 +111,19 @@ const optionsOf = ({ level, hands, key, meter, bars }: ReadingPrefs): ReadingOpt
   bars,
 });
 
-export default function SightReading({ notify }: { notify: Notify }) {
-  const [prefs, setPrefs] = useState(startPrefs);
+/** A technique book, open in Aquecimento. */
+export interface Study {
+  book: Book;
+  /** Number of the study in the address; the first one when it is missing. */
+  number?: string;
+  onOpen: (number: string) => void;
+  onRemove: () => void;
+}
+
+/** The whole screen of Leitura or, with `study`, the same desk for a technique book of Aquecimento. */
+export default function SightReading({ study, notify }: { study?: Study; notify: Notify }) {
+  const prefsKey = study ? 'compasso.studies' : 'compasso.reading';
+  const [prefs, setPrefs] = useState(() => startPrefs(prefsKey));
   const [page, setPage] = useState(() => {
     const seed = newSeed();
     return { seed, exercise: generateExercise(optionsOf(prefs), seed) };
@@ -138,12 +151,25 @@ export default function SightReading({ notify }: { notify: Notify }) {
     endedAt = useRef(0),
     /** A finished exercise still waiting for the student's own evaluation. */
     unrated = useRef<{ seconds: number; startedAt: string; hand: Hand } | null>(null);
-  const readings = useLiveQuery(() => db.readings.orderBy('createdAt').reverse().limit(400).toArray());
+  const readings = useLiveQuery(() =>
+    db.readings
+      .orderBy('createdAt')
+      .reverse()
+      .filter(r => r.use !== 'warmup')
+      .limit(400)
+      .toArray(),
+  );
 
-  const fromBook = prefs.source === 'book';
-  const books = useLiveQuery(() => db.readingBooks.orderBy('createdAt').toArray());
-  const book = (fromBook && (books?.find(b => b.id === prefs.book) ?? books?.[0])) || null;
-  const piece = book && (book.pieces.find(p => p.number === prefs.piece) ?? book.pieces[0]);
+  const fromBook = !!study || prefs.source === 'book';
+  const books = useLiveQuery(() =>
+    db.readingBooks
+      .orderBy('createdAt')
+      .filter(b => b.use !== 'warmup')
+      .toArray(),
+  );
+  const book = study?.book ?? ((fromBook && (books?.find(b => b.id === prefs.book) ?? books?.[0])) || null);
+  const wanted = study ? study.number : prefs.piece;
+  const piece = book && (book.pieces.find(p => p.number === wanted) ?? book.pieces[0]);
   const { printed, problem } = useMemo((): { printed: PrintedExercise | null; problem: string } => {
     if (!piece) return { printed: null, problem: '' };
     try {
@@ -164,11 +190,18 @@ export default function SightReading({ notify }: { notify: Notify }) {
   /** A generated page is always new; a piece of a book may have been read on another day. */
   const turn = attempt + (piece ? (progress.get(piece.number)?.times ?? 0) : 0);
 
-  const { beat, perBar, beats, ticks, regular } = useMemo(() => pulseOf(exercise), [exercise]);
   const bpm = printed
     ? Math.max(20, Math.round(((printed.printed.tempo?.bpm ?? PLAIN_BPM) * prefs.bookTempo) / 100))
     : (prefs.bpm ?? levelBpm(prefs.level, page.exercise.meter));
-  const beatSeconds = 60 / bpm;
+  /** What the metronome counts: a slow half note goes by quarters. */
+  const counted = printed && pulseAt(printed, bpm);
+  const countedBeat = counted?.beat;
+  const { beat, perBar, beats, ticks, regular } = useMemo(
+    () => pulseOf(exercise, countedBeat),
+    [exercise, countedBeat],
+  );
+  const pulseBpm = counted?.bpm ?? bpm;
+  const beatSeconds = 60 / pulseBpm;
   const busy = phase === 'starting' || phase === 'running';
 
   const openAudio = () => {
@@ -180,12 +213,15 @@ export default function SightReading({ notify }: { notify: Notify }) {
     (error: unknown) => notify(`Não foi possível guardar a leitura. ${errorText(error)}`, 'error'),
     [notify],
   );
+  /** The session of the history that holds the time. */
+  const sitting = study ? `Aquecimento · ${study.book.title}` : undefined;
   /** Keeps the time of an exercise left without an evaluation. */
   const settle = useCallback(() => {
     const pending = unrated.current;
     unrated.current = null;
-    if (pending) recordReading(pending.seconds, pending.startedAt, pending.hand).catch(fail);
-  }, [fail]);
+    if (pending)
+      recordReading(pending.seconds, pending.startedAt, pending.hand, undefined, sitting).catch(fail);
+  }, [fail, sitting]);
 
   const clear = () => {
     stopListening.current?.();
@@ -211,12 +247,13 @@ export default function SightReading({ notify }: { notify: Notify }) {
   const change = (patch: Partial<ReadingPrefs>, fresh = false) => {
     const next = { ...prefs, ...patch };
     setPrefs(next);
-    savePrefs(next);
+    savePrefs(prefsKey, next);
     // Another way of checking applies to the same page; other notes need a new one.
     if (fresh) open(next);
     else if (phase === 'done') repeat();
   };
-  const openPiece = (book: string, piece: string) => change({ source: 'book', book, piece }, true);
+  const openPiece = (book: string, piece: string) =>
+    study ? study.onOpen(piece) : change({ source: 'book', book, piece }, true);
   const repeat = () => {
     // A finished piece of a book is counted by its result, unless the student did not evaluate it.
     if (!printed || unrated.current) setAttempt(n => n + 1);
@@ -248,14 +285,15 @@ export default function SightReading({ notify }: { notify: Notify }) {
     if (judge instanceof TempoJudge) judge.finish();
     show(current);
     const result = resultOf(judge);
-    setOutcome({ result, insight: insightOf(exercise, judge), attempt: turn });
+    setOutcome({ result, insight: insightOf(exercise, judge, !!study), attempt: turn });
     setMessage(`Fim: ${result.score}%.`);
-    recordReading(seconds, startedAt, hand, { ...summary(), ...result }).catch(fail);
+    recordReading(seconds, startedAt, hand, { ...summary(), ...result }, sitting).catch(fail);
   };
   const summary = () => ({
     ...(exercise.printed
       ? { book: bookId, piece: exercise.printed.number, title: exercise.printed.title }
       : { level: prefs.level, key: exercise.key }),
+    ...(study && { use: 'warmup' as const }),
     meter: exercise.meter,
     bars: exercise.bars,
     hands: handOf(exercise),
@@ -268,7 +306,7 @@ export default function SightReading({ notify }: { notify: Notify }) {
     const pending = unrated.current;
     unrated.current = null;
     if (!pending) return;
-    recordReading(pending.seconds, pending.startedAt, pending.hand, { ...summary(), rating }).then(
+    recordReading(pending.seconds, pending.startedAt, pending.hand, { ...summary(), rating }, sitting).then(
       () => setMessage('Avaliação guardada.'),
       fail,
     );
@@ -283,7 +321,7 @@ export default function SightReading({ notify }: { notify: Notify }) {
     // Notes already played were read: the next try is no longer at first sight.
     if (!current.judge || current.judge.statuses.size) setAttempt(n => n + 1);
     clear();
-    await recordReading(seconds, current.startedAt, handOf(exercise)).catch(fail);
+    await recordReading(seconds, current.startedAt, handOf(exercise), undefined, sitting).catch(fail);
   };
   const idle = (current: Run) => Math.min(IDLE_SECONDS, (performance.now() - current.last) / 1000);
 
@@ -318,12 +356,16 @@ export default function SightReading({ notify }: { notify: Notify }) {
       setPhase('running');
       return;
     }
-    if (prefs.input !== 'self') current.judge = new TempoJudge(exercise, beatSeconds / beat, beatSeconds);
+    if (prefs.input !== 'self') {
+      const tick = beatSeconds / beat;
+      // A pulse of half notes holds eight sixteenths: notes are placed by its quarters.
+      current.judge = new TempoJudge(exercise, tick, beat < 8 ? beatSeconds : 4 * tick);
+    }
     const context = openAudio();
     const engine = new PracticeEngine(
       {
         ...defaultConfig,
-        bpm,
+        bpm: pulseBpm,
         // The engine only needs the number of beats. Where the meter changes, all of them sound alike.
         numerator: regular ? perBar : 1,
         bars: regular ? beats / perBar : beats,
@@ -348,7 +390,7 @@ export default function SightReading({ notify }: { notify: Notify }) {
         onInterrupted: () => {
           if (run.current !== current) return;
           void stop();
-          notify('O áudio foi interrompido. Comece a leitura de novo.', 'info');
+          notify('O áudio foi interrompido. Comece de novo.', 'info');
         },
       },
     );
@@ -411,10 +453,21 @@ export default function SightReading({ notify }: { notify: Notify }) {
   };
 
   // The MIDI listener, the leave guard and the clean-up always see the current render.
-  const latest = useRef({ press, stop, settle });
+  const latest = useRef({ press, stop, settle, clear });
   useEffect(() => {
-    latest.current = { press, stop, settle };
+    latest.current = { press, stop, settle, clear };
   });
+  /** Another study in the address: whatever was going on with the one before is over. */
+  const studied = study && piece?.number,
+    shownStudy = useRef(studied);
+  useLayoutEffect(() => {
+    if (shownStudy.current === studied) return;
+    shownStudy.current = studied;
+    void latest.current.stop();
+    latest.current.settle();
+    setAttempt(1);
+    latest.current.clear();
+  }, [studied]);
   const byMidi = prefs.input === 'midi';
   useEffect(() => {
     if (!byMidi) return;
@@ -441,6 +494,7 @@ export default function SightReading({ notify }: { notify: Notify }) {
   }, [busy]);
   const tempo = prefs.mode === 'tempo';
   const what = exercise.printed ? pieceNumber(exercise.printed.number) : `Nível ${exercise.level}`;
+  const screen = study ? 'Aquecimento' : 'Leitura';
   useEffect(() => {
     setActivity(
       'reading',
@@ -449,12 +503,12 @@ export default function SightReading({ notify }: { notify: Notify }) {
             kind: 'practice',
             // Without its own pulse, the floating metronome stays available.
             timerOnly: !tempo,
-            label: `Leitura · ${what}`,
+            label: `${screen} · ${what}`,
             stop: () => latest.current.stop(),
           }
         : null,
     );
-  }, [busy, tempo, what]);
+  }, [busy, tempo, what, screen]);
   useEffect(() => {
     if (!busy) return;
     // Reading at the piano has no touch on the screen for minutes.
@@ -471,7 +525,7 @@ export default function SightReading({ notify }: { notify: Notify }) {
       // A hidden page cannot keep the pulse.
       if (!document.hidden || !tempo) return;
       void latest.current.stop();
-      notify('A leitura parou porque o app saiu da tela.', 'info');
+      notify('O exercício parou porque o app saiu da tela.', 'info');
     };
     document.addEventListener('visibilitychange', hide);
     return () => {
@@ -487,11 +541,21 @@ export default function SightReading({ notify }: { notify: Notify }) {
     if (book && printed) openPiece(book.id, book.pieces[lastPiece ? 0 : at + 1].number);
     else open(prefs);
   };
-  const followingText = !printed ? 'Próximo exercício' : lastPiece ? 'Voltar à primeira' : 'Próxima peça';
+  const followingText = study
+    ? 'Próximo estudo'
+    : !printed
+      ? 'Próximo exercício'
+      : lastPiece
+        ? 'Voltar à primeira'
+        : 'Próxima peça';
   const main = () => {
     if (busy) return void stop();
     if (phase === 'ready') return void start();
-    if (performance.now() - endedAt.current > END_GUARD_MS) following();
+    if (performance.now() - endedAt.current <= END_GUARD_MS) return;
+    if (!study) return following();
+    // Technique is made of repetitions: the same study starts again at once.
+    repeat();
+    void start();
   };
   const range = useMemo(() => {
     const keys = exercise.events.flatMap(e => e.pitches.map(midiOf));
@@ -515,41 +579,155 @@ export default function SightReading({ notify }: { notify: Notify }) {
     : prefs.hands !== 'auto' || prefs.key !== 'auto' || prefs.meter !== 'auto' || !!prefs.bars;
   const selfDone = phase === 'done' && prefs.input === 'self';
 
+  const fields = (
+    <>
+      <div className="reading-fields">
+        <Field label="Mãos">
+          <select
+            value={fromBook && !oneHand ? 'auto' : prefs.hands}
+            onChange={e => change({ hands: e.target.value as ReadingPrefs['hands'] }, true)}
+          >
+            <option value="auto">{fromBook ? 'As duas' : 'Do nível'}</option>
+            <option value="right">Direita</option>
+            <option value="left">Esquerda</option>
+            {!fromBook && <option value="both">As duas</option>}
+          </select>
+        </Field>
+        {fromBook && tempo && (
+          <Field label="Andamento">
+            <select value={prefs.bookTempo} onChange={e => change({ bookTempo: Number(e.target.value) })}>
+              {bookTempos.map(part => (
+                <option key={part} value={part}>
+                  {part === 100 ? 'O do livro' : `${part}% do livro`}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {!fromBook && (
+          <>
+            <Field label="Tonalidade">
+              <select value={prefs.key} onChange={e => change({ key: e.target.value }, true)}>
+                <option value="auto">Do nível</option>
+                {[false, true].map(minor => (
+                  <optgroup key={String(minor)} label={minor ? 'Menores' : 'Maiores'}>
+                    {allKeys
+                      .filter(key => isMinorKey(key) === minor)
+                      .map(key => (
+                        <option key={key} value={key}>
+                          {keyName(key)}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            </Field>
+            <Field label="Compasso">
+              <select
+                value={prefs.meter}
+                onChange={e => change({ meter: e.target.value as 'auto' | Meter }, true)}
+              >
+                <option value="auto">Do nível</option>
+                {Object.keys(meters).map(meter => (
+                  <option key={meter}>{meter}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Tamanho">
+              <select value={prefs.bars} onChange={e => change({ bars: Number(e.target.value) }, true)}>
+                <option value={0}>Do nível ({spec.bars} compassos)</option>
+                {barChoices.map(bars => (
+                  <option key={bars} value={bars}>
+                    {bars} compassos
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {tempo && (
+              <NumberField
+                label={`Andamento (${beat === 6 ? 'semínimas pontuadas' : 'semínimas'}/min)`}
+                value={bpm}
+                min={bpmRange[0]}
+                max={bpmRange[1]}
+                onChange={value => change({ bpm: value })}
+              />
+            )}
+          </>
+        )}
+      </div>
+      {tempo && (
+        <div className="reading-toggles">
+          <label>
+            <input
+              type="checkbox"
+              checked={prefs.metronome}
+              onChange={e => change({ metronome: e.target.checked })}
+            />
+            Metrônomo durante {study ? 'o estudo' : 'a leitura'} (desligado, ele só conta a entrada)
+          </label>
+          {!study && (
+            <label>
+              <input
+                type="checkbox"
+                checked={prefs.ahead}
+                onChange={e => change({ ahead: e.target.checked })}
+              />
+              Ler à frente: as notas somem quando o tempo chega nelas
+            </label>
+          )}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">{fromBook ? 'PEÇA POR PEÇA' : 'UMA PARTITURA NOVA A CADA VEZ'}</span>
-          <h1>Leitura à primeira vista</h1>
-          <p>Olhe antes, toque e siga em frente.</p>
+      {!study && (
+        <div className="page-heading">
+          <div>
+            <span className="eyebrow">{fromBook ? 'PEÇA POR PEÇA' : 'UMA PARTITURA NOVA A CADA VEZ'}</span>
+            <h1>Leitura à primeira vista</h1>
+            <p>Olhe antes, toque e siga em frente.</p>
+          </div>
+          <button className="btn secondary" onClick={() => setHelp(true)}>
+            <CircleHelp size={17} />
+            Como treinar
+          </button>
         </div>
-        <button className="btn secondary" onClick={() => setHelp(true)}>
-          <CircleHelp size={17} />
-          Como treinar
-        </button>
-      </div>
+      )}
 
-      <fieldset className="panel reading-setup" disabled={busy}>
+      <fieldset className={`panel reading-setup ${study ? 'is-study' : ''}`} disabled={busy}>
         <legend className="sr-only">Exercício</legend>
-        <div className="hand-switch reading-source" role="group" aria-label="De onde vem a partitura">
-          {(
-            [
-              ['generated', 'Gerada pelo app'],
-              ['book', 'De um livro'],
-            ] as const
-          ).map(([id, text]) => (
-            <button
-              key={id}
-              type="button"
-              className={prefs.source === id ? 'active' : ''}
-              aria-pressed={prefs.source === id}
-              onClick={() => prefs.source !== id && change({ source: id }, true)}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-        {fromBook ? (
+        {!study && (
+          <div className="hand-switch reading-source" role="group" aria-label="De onde vem a partitura">
+            {(
+              [
+                ['generated', 'Gerada pelo app'],
+                ['book', 'De um livro'],
+              ] as const
+            ).map(([id, text]) => (
+              <button
+                key={id}
+                type="button"
+                className={prefs.source === id ? 'active' : ''}
+                aria-pressed={prefs.source === id}
+                onClick={() => prefs.source !== id && change({ source: id }, true)}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        )}
+        {study && piece ? (
+          <StudyPicker
+            book={study.book}
+            piece={piece}
+            problem={problem}
+            progress={progress}
+            onOpen={study.onOpen}
+            onRemove={study.onRemove}
+          />
+        ) : fromBook ? (
           books && (
             <BookPicker
               books={books}
@@ -613,103 +791,14 @@ export default function SightReading({ notify }: { notify: Notify }) {
           }
         />
         {byMidi && <MidiPanel midi={midi} />}
-        <details className="reading-custom">
-          <summary>Personalizar exercício{custom && ' · alterado'}</summary>
-          <div className="reading-fields">
-            <Field label="Mãos">
-              <select
-                value={fromBook && !oneHand ? 'auto' : prefs.hands}
-                onChange={e => change({ hands: e.target.value as ReadingPrefs['hands'] }, true)}
-              >
-                <option value="auto">{fromBook ? 'As duas' : 'Do nível'}</option>
-                <option value="right">Direita</option>
-                <option value="left">Esquerda</option>
-                {!fromBook && <option value="both">As duas</option>}
-              </select>
-            </Field>
-            {fromBook && tempo && (
-              <Field label="Andamento">
-                <select value={prefs.bookTempo} onChange={e => change({ bookTempo: Number(e.target.value) })}>
-                  {bookTempos.map(part => (
-                    <option key={part} value={part}>
-                      {part === 100 ? 'O do livro' : `${part}% do livro`}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            )}
-            {!fromBook && (
-              <>
-                <Field label="Tonalidade">
-                  <select value={prefs.key} onChange={e => change({ key: e.target.value }, true)}>
-                    <option value="auto">Do nível</option>
-                    {[false, true].map(minor => (
-                      <optgroup key={String(minor)} label={minor ? 'Menores' : 'Maiores'}>
-                        {allKeys
-                          .filter(key => isMinorKey(key) === minor)
-                          .map(key => (
-                            <option key={key} value={key}>
-                              {keyName(key)}
-                            </option>
-                          ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Compasso">
-                  <select
-                    value={prefs.meter}
-                    onChange={e => change({ meter: e.target.value as 'auto' | Meter }, true)}
-                  >
-                    <option value="auto">Do nível</option>
-                    {Object.keys(meters).map(meter => (
-                      <option key={meter}>{meter}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Tamanho">
-                  <select value={prefs.bars} onChange={e => change({ bars: Number(e.target.value) }, true)}>
-                    <option value={0}>Do nível ({spec.bars} compassos)</option>
-                    {barChoices.map(bars => (
-                      <option key={bars} value={bars}>
-                        {bars} compassos
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                {tempo && (
-                  <NumberField
-                    label={`Andamento (${beat === 6 ? 'semínimas pontuadas' : 'semínimas'}/min)`}
-                    value={bpm}
-                    min={bpmRange[0]}
-                    max={bpmRange[1]}
-                    onChange={value => change({ bpm: value })}
-                  />
-                )}
-              </>
-            )}
-          </div>
-          {tempo && (
-            <div className="reading-toggles">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={prefs.metronome}
-                  onChange={e => change({ metronome: e.target.checked })}
-                />
-                Metrônomo durante a leitura (desligado, ele só conta a entrada)
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={prefs.ahead}
-                  onChange={e => change({ ahead: e.target.checked })}
-                />
-                Ler à frente: as notas somem quando o tempo chega nelas
-              </label>
-            </div>
-          )}
-        </details>
+        {study ? (
+          <div className="reading-custom">{fields}</div>
+        ) : (
+          <details className="reading-custom">
+            <summary>Personalizar exercício{custom && ' · alterado'}</summary>
+            {fields}
+          </details>
+        )}
       </fieldset>
 
       {(!fromBook || printed) && (
@@ -726,11 +815,15 @@ export default function SightReading({ notify }: { notify: Notify }) {
                 {busy ? (
                   <Square size={15} />
                 ) : phase === 'done' ? (
-                  <SkipForward size={17} />
+                  study ? (
+                    <RotateCcw size={16} />
+                  ) : (
+                    <SkipForward size={17} />
+                  )
                 ) : (
                   <Play size={17} />
                 )}
-                {busy ? 'Parar' : phase === 'done' ? followingText : 'Começar'}
+                {busy ? 'Parar' : phase !== 'done' ? 'Começar' : study ? 'Repetir' : followingText}
               </button>
               {phase === 'ready' && !printed && (
                 <button type="button" className="btn secondary" onClick={() => open(prefs)}>
@@ -764,10 +857,18 @@ export default function SightReading({ notify }: { notify: Notify }) {
               )}
               {phase === 'done' && (
                 <>
-                  <button type="button" className="btn secondary" onClick={repeat}>
-                    <RotateCcw size={16} />
-                    Repetir
-                  </button>
+                  {!study && (
+                    <button type="button" className="btn secondary" onClick={repeat}>
+                      <RotateCcw size={16} />
+                      Repetir
+                    </button>
+                  )}
+                  {study && !lastPiece && (
+                    <button type="button" className="btn secondary" onClick={following}>
+                      <SkipForward size={16} />
+                      {followingText}
+                    </button>
+                  )}
                   <button type="button" className="btn secondary" aria-pressed={listening} onClick={listen}>
                     {listening ? <Square size={15} /> : <Volume2 size={17} />}
                     {listening ? 'Parar som' : 'Ouvir'}
@@ -785,8 +886,10 @@ export default function SightReading({ notify }: { notify: Notify }) {
                 : message ||
                   (phase === 'ready'
                     ? turn > 1
-                      ? `${turn}ª vez ${printed ? 'nesta peça' : 'neste exercício'}.`
-                      : 'Antes de tocar: armadura, compasso, posição das mãos e o trecho mais difícil.'
+                      ? `${turn}ª vez ${study ? 'neste estudo' : printed ? 'nesta peça' : 'neste exercício'}.`
+                      : study
+                        ? 'Antes de tocar: dedilhado, posição das mãos e um andamento em que tudo saia igual.'
+                        : 'Antes de tocar: armadura, compasso, posição das mãos e o trecho mais difícil.'
                     : phase === 'done' && !outcome
                       ? 'Como foi?'
                       : '')}
@@ -805,14 +908,17 @@ export default function SightReading({ notify }: { notify: Notify }) {
               </h2>
               <p className="hint">
                 {book && tempoText(book, printed.printed.number)}
-                {tempo && ` · aqui ${bpm} BPM`}
+                {tempo &&
+                  (beat === printed.printed.beat
+                    ? ` · aqui ${bpm} BPM`
+                    : ` · aqui ${figures[beat === 6 ? 'q.' : beat === 4 ? 'q' : 'e']} = ${pulseBpm}`)}
                 {printed.printed.measures.some(m => m.repeatTo) && ' · toque direto, sem as repetições'}
               </p>
             </div>
           )}
           <ScoreSheet
             exercise={exercise}
-            label={`Exercício de leitura: ${describe(exercise)}`}
+            label={`${study ? 'Estudo' : 'Exercício de leitura'}: ${describe(exercise)}`}
             statuses={marks.statuses}
             extras={phase === 'done' ? marks.extras : null}
             cursor={cursor}
@@ -831,17 +937,21 @@ export default function SightReading({ notify }: { notify: Notify }) {
               }}
             />
           )}
-          {phase === 'done' && outcome && <Outcome {...outcome} exercise={exercise} tempo={tempo} />}
+          {phase === 'done' && outcome && (
+            <Outcome {...outcome} exercise={exercise} tempo={tempo} study={!!study} />
+          )}
           {selfDone && <SelfRating key={`${seed}.${attempt}`} exercise={exercise} onRate={rate} />}
         </section>
       )}
 
-      <ReadingProgress
-        readings={readings}
-        level={fromBook ? null : prefs.level}
-        busy={busy}
-        onLevel={level => change({ level, bpm: null }, true)}
-      />
+      {!study && (
+        <ReadingProgress
+          readings={readings}
+          level={fromBook ? null : prefs.level}
+          busy={busy}
+          onLevel={level => change({ level, bpm: null }, true)}
+        />
+      )}
       {help && <Help onClose={() => setHelp(false)} />}
     </>
   );
@@ -928,12 +1038,14 @@ function Outcome({
   exercise,
   attempt,
   tempo,
+  study,
 }: {
   result: ReadingResult;
   insight: string;
   exercise: Exercise;
   attempt: number;
   tempo: boolean;
+  study: boolean;
 }) {
   const rows = (
     [
@@ -948,7 +1060,7 @@ function Outcome({
     <div className="reading-outcome">
       <p className="reading-score-number">
         <strong>{result.score}%</strong>
-        <span>{attempt === 1 ? 'à primeira vista' : `na ${attempt}ª vez`}</span>
+        <span>{attempt === 1 && !study ? 'à primeira vista' : `na ${attempt}ª vez`}</span>
       </p>
       <div className="grow">
         <ul className="reading-counts">
