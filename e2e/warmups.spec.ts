@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { countRows, drag, expectPainted, fixture, mainHeading, mainNav, scoreOverlay } from './helpers';
-import { plugPiano, press } from './piano';
+import { plugPiano, press, pressAt } from './piano';
 
 /** A one-page scale book with printed titles, like the books the app splits by their text. */
 async function scaleBook() {
@@ -51,6 +51,12 @@ test('a scale book is split by its titles, and a scale goes straight to practice
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Sol maior');
   await expectPainted(page.getByRole('img', { name: 'Partitura: Sol maior' }));
 
+  // The same scale on the page that the app writes, where the piano checks it, and back.
+  await page.getByRole('button', { name: 'Conferir no piano' }).click();
+  await expect(page).toHaveURL(/#\/aquecimento\/escalas\/G-major$/);
+  await expect(page.locator('.reading-paper[data-drawn="true"] .vf-notehead')).toHaveCount(58);
+  await page.getByRole('tab', { name: /Minhas escalas/ }).click();
+
   await page.getByRole('button', { name: 'Praticar Sol maior' }).click();
   await expect(page).toHaveURL(/#\/praticar\//);
   const target = page.getByLabel('O que vamos estudar?');
@@ -93,10 +99,17 @@ test('a book of études is split by page, then refined by hand', async ({ page }
   await page.getByRole('button', { name: 'Concluir' }).click();
   await expect(page.locator('.exercise-chips .key-chip strong')).toHaveText(['Nº 1', 'Estudo em Dó', 'Nº 2']);
 
+  // The scale of the app that was open before is still there once the collection is gone.
+  await page.getByRole('tab', { name: /^Escalas/ }).click();
+  await page.getByRole('button', { name: /^Lá maior/ }).click();
+  await page.getByRole('tab', { name: /Czerny op\. 599/ }).click();
+  await page.getByRole('button', { name: 'Nº 1', exact: true }).click();
   await page.getByRole('button', { name: 'Excluir coleção' }).click();
   const confirm = page.getByRole('dialog', { name: 'Excluir coleção?' });
   await confirm.getByRole('button', { name: 'Excluir coleção' }).click();
-  await expect(page.getByText('Seu aquecimento começa aqui')).toBeVisible();
+  // The scales of the app are always there.
+  await expect(page.getByRole('tab')).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Lá maior' })).toBeVisible();
 });
 
 /** Written for this test. */
@@ -134,7 +147,7 @@ test('a technique book is a tab of the warm-ups, and the piano checks its studie
   await expect(page.getByText('“Caderno” é um livro de leitura e está em Leitura.')).toBeVisible();
   await add(technique);
   await expect(page.getByRole('tab', { name: /Técnica de teste/ })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab')).toHaveCount(1);
+  await expect(page.getByRole('tab')).toHaveCount(2);
   await expect(page.getByRole('heading', { name: '1 · Presto' })).toBeVisible();
   await expect(page.getByText('Estudo nº 1: ainda não tocado')).toBeVisible();
   // Eleven notes, the rest and the whole note of the left hand, and the small grace note.
@@ -166,7 +179,7 @@ test('a technique book is a tab of the warm-ups, and the piano checks its studie
   // A slow half note is counted in quarters.
   await page.getByRole('button', { name: /^Estudo nº 1, Presto, melhor 100%/ }).click();
   await page.getByRole('button', { name: 'Com metrônomo' }).click();
-  await page.getByLabel('Andamento').selectOption('40');
+  await page.getByRole('combobox', { name: 'Andamento' }).selectOption('40');
   await expect(page.getByText('Presto, mínima = 100 · aqui ♩ = 80')).toBeVisible();
 
   // Reading does not count it, and does not list the book.
@@ -178,11 +191,125 @@ test('a technique book is a tab of the warm-ups, and the piano checks its studie
   await expect(page.locator('.reading-book select')).toHaveCount(1);
 
   await mainNav(page).getByRole('button', { name: 'Aquecimento' }).click();
+  await page.getByRole('tab', { name: /Técnica de teste/ }).click();
   await page.getByRole('button', { name: 'Excluir livro' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Excluir livro' }).click();
-  await expect(page.getByText('Seu aquecimento começa aqui')).toBeVisible();
+  // The scales of the app are always there.
+  await expect(page.getByRole('tab')).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Dó maior' })).toBeVisible();
   expect(await countRows(page)).toMatchObject({ readings: 1, readingBooks: 1 });
   expect(errors).toEqual([]);
+});
+
+test('the scales of the app are checked by the piano, note by note', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await plugPiano(page);
+  await page.goto('/#/aquecimento');
+  await expect(page.getByRole('tab', { name: /Escalas/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'Dó maior' })).toBeVisible();
+  // The form keeps the key when it has it.
+  await page.getByRole('button', { name: /^Fá♯ maior, 6♯/ }).click();
+  await page.getByRole('button', { name: 'Menor melódica' }).click();
+  await expect(page.getByRole('heading', { name: 'Fá♯ menor melódica' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/aquecimento\/escalas\/F%23-melodic-minor$/);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Fá♯ menor melódica' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Menor harmônica' }).click();
+  await page.getByRole('button', { name: /^Sol♯ menor harmônica/ }).click();
+  await page.getByLabel('Extensão').selectOption('1');
+  const paper = page.locator('.reading-paper[data-drawn="true"]');
+  await expect(paper.locator('.vf-notehead')).toHaveCount(30);
+  // The leading note goes up from a sharp: one double sharp for each hand and direction.
+  await expect(paper.locator('text', { hasText: '\uE263' })).toHaveCount(4);
+  await page.getByText('Dedo em todas as notas').click();
+
+  const score = page.getByRole('region', { name: 'Partitura', exact: true });
+  await page.getByRole('button', { name: 'Conectar piano' }).click();
+  await score.getByRole('button', { name: 'Começar' }).click();
+  await expect(page.locator('fieldset.reading-setup[disabled]')).toBeVisible();
+  await press(page, 80);
+  await expect(page.getByText('Sol♯ é a nota certa, mas em outra oitava.')).toBeVisible();
+  const up = [56, 58, 59, 61, 63, 64, 67, 68];
+  for (const midi of [...up, ...up.slice(0, -1).reverse()]) {
+    await press(page, midi);
+    await press(page, midi - 12);
+  }
+  // Only the first note of each hand was corrected.
+  await expect(page.locator('.reading-outcome')).toContainText('93%');
+  await expect(page.locator('.reading-outcome')).toContainText('28 notas certas de primeira');
+  await expect(page.getByText(/Sol♯ menor harmônica: 1 vez · última hoje · melhor 93%/)).toBeVisible();
+
+  // Two octaves are another exercise, with its own results; the next scale follows the circle of fifths.
+  await score.getByRole('button', { name: 'Próxima escala' }).click();
+  await expect(page.getByRole('heading', { name: 'Ré♯ menor harmônica' })).toBeVisible();
+  await page.getByRole('button', { name: /^Sol♯ menor harmônica, 5♯, melhor 93%/ }).click();
+  await page.getByLabel('Extensão').selectOption('2');
+  await expect(page.getByText('Sol♯ menor harmônica: ainda não tocada')).toBeVisible();
+  await page.getByRole('button', { name: 'Com metrônomo' }).click();
+  const tempo = page.getByLabel('Andamento (♩ por minuto)');
+  await expect(tempo).toHaveValue('60');
+  // Another way to write the same scale keeps the tempo just chosen.
+  await tempo.fill('72');
+  await page.getByLabel('Distância entre as mãos').selectOption('2');
+  await expect(tempo).toHaveValue('72');
+  await page.getByRole('button', { name: 'Sortear' }).click();
+  await expect(page.getByRole('heading', { name: 'Sol♯ menor harmônica' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /menor harmônica$/ })).toBeVisible();
+
+  await mainNav(page).getByRole('button', { name: 'Evolução' }).click();
+  await expect(page.getByText('Aquecimento · Escalas').first()).toBeVisible();
+  expect(await countRows(page)).toMatchObject({ readings: 1 });
+  expect(errors).toEqual([]);
+});
+
+test('the tempo and the evenness of a scale are measured, compared and kept', async ({ page }) => {
+  await plugPiano(page);
+  await page.goto('/#/aquecimento/escalas/C-major');
+  await page.getByRole('combobox', { name: /^Mãos/ }).selectOption('right');
+  await page.getByRole('button', { name: 'Conectar piano' }).click();
+  const score = page.getByRole('region', { name: 'Partitura', exact: true }),
+    outcome = page.locator('.reading-outcome'),
+    before = page.getByRole('region', { name: 'Andamentos guardados' });
+  await expect(before).toHaveCount(0);
+
+  const up = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84];
+  const notes = [...up, ...up.slice(0, -1).reverse()];
+  /** Eighth notes at a tempo, with a stop of a second before one of them. */
+  const play = async (button: string, bpm: number, stop = Infinity) => {
+    await expect(async () => {
+      // As above: the button waits a moment after the end.
+      await score.getByRole('button', { name: button }).click({ timeout: 1000 });
+      await expect(page.locator('fieldset.reading-setup[disabled]')).toBeVisible({ timeout: 300 });
+    }).toPass();
+    await pressAt(
+      page,
+      notes.map((midi, i) => ({ midi, at: (i * 30_000) / bpm + (i >= stop ? 1000 : 0) })),
+    );
+    await expect(outcome).toContainText('29 notas certas de primeira');
+  };
+  await play('Começar', 60, 9);
+  await expect(outcome).toContainText('♩ ≈ 60 BPM · muito regular');
+  await expect(outcome).toContainText('Você parou uma vez, antes de Mi, no compasso 2.');
+  await expect(outcome).toContainText('Antes de acelerar, iguale o tempo entre elas.');
+  await expect(outcome).not.toContainText('Da última vez');
+
+  await play('Repetir', 72);
+  await expect(outcome).toContainText('♩ ≈ 72 BPM · muito regular');
+  await expect(outcome).toContainText('Seguro e regular. Suba um pouco o andamento.');
+  await expect(outcome).toContainText(
+    'Da última vez: 60 BPM, variação de 0% · 1 parada. Agora foi mais rápido e mais regular.',
+  );
+
+  await page.reload();
+  await expect(before.getByRole('listitem')).toHaveCount(2);
+  await expect(before.getByRole('listitem').first()).toContainText('♩ ≈ 72');
+  await expect(before.getByRole('listitem').last()).toContainText('mão direita · no meu tempo · 100%');
+  // Another scale has its own list.
+  await page.getByRole('button', { name: /^Sol maior/ }).click();
+  await expect(page.getByRole('heading', { name: 'Sol maior' })).toBeVisible();
+  await expect(before).toHaveCount(0);
 });
 
 test('without a metronome number in the book, each study keeps the tempo of the student', async ({

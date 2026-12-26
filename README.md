@@ -76,13 +76,26 @@ Na barra lateral (no celular, no cabeçalho), **Iniciar estudo** liga um relógi
 
 ## Aquecimento
 
-Em **Aquecimento**, importe PDFs de escalas ou de estudos (Czerny, Hanon…). Cada arquivo vira uma coleção, e cada escala ou estudo, um exercício com o mesmo metrônomo, histórico, revisão e gráfico de andamento dos trechos.
+### Escalas conferidas nota a nota
+
+A primeira aba do **Aquecimento** traz 57 escalas escritas pelo próprio app, sem precisar de arquivo: 12 maiores e 15 menores nas formas natural, harmônica e melódica, com o dedilhado usual. Escolha a forma e a tonalidade, e toque: funciona como a Leitura, com o piano MIDI, com o teclado na tela ou por sua própria avaliação.
+
+- **Mãos**, juntas ou uma de cada vez; **Extensão** de uma ou duas oitavas; **Distância entre as mãos** de uma ou duas oitavas.
+- O dedilhado aparece nas pontas e nas passagens do polegar. **Dedo em todas as notas** mostra os outros.
+- **Com metrônomo**, o andamento começa em ♩ = 60 e, depois, no último que você usou naquela escala. Embaixo dos botões fica o mais rápido em que as duas mãos chegaram a 90%.
+- Cada botão mostra a armadura, o melhor resultado e um ponto nas tocadas nos últimos dois dias. Uma e duas oitavas têm resultados separados. **Sortear** prefere as tocadas há mais tempo.
+- O app avisa quando a nota está certa em outra oitava e quando os erros se juntam nas passagens do polegar.
+- Com o piano MIDI, o resultado traz o **andamento** em que você tocou e a **regularidade** entre as notas; veja [Andamento e regularidade](#andamento-e-regularidade).
+
+### Escalas e estudos em PDF
+
+Importe também PDFs de escalas ou de estudos (Czerny, Hanon…). Cada arquivo vira uma coleção, e cada escala ou estudo, um exercício com o mesmo metrônomo, histórico, revisão e gráfico de andamento dos trechos.
 
 - **Livros de escalas conhecidos** são divididos automaticamente: as escalas maiores em duas oitavas da Piano Street (12 tonalidades) e as escalas menores em duas oitavas da eNovativePiano (15 tonalidades × natural, harmônica e melódica). O arquivo é reconhecido pela impressão digital ou pelo título, número e tamanho das páginas.
 - **PDFs com o nome de cada escala no texto** (“C Major”, “Ré menor melódica”…) também são divididos sozinhos.
 - **Outros arquivos**: escolha um exercício por página ou marque cada exercício na partitura em **Organizar exercícios**, com a ferramenta **Trecho**. Nomes e ordem podem ser ajustados na lista.
 
-Para escalas, escolha a forma (maior, natural, harmônica, melódica) e a tonalidade, organizadas pelo ciclo de quintas; **Sortear** prefere as praticadas há mais tempo. **Praticar** abre o exercício em Praticar, com quatro compassos e o clique de colcheias. Em **Hoje**, o plano começa com um aquecimento curto (5 min): uma revisão vencida ou, senão, o próximo exercício do rodízio. Os PDFs ficam só no seu dispositivo (e nos seus backups); eles não fazem parte do projeto.
+Para escalas, escolha a forma (maior, natural, harmônica, melódica) e a tonalidade, organizadas pelo ciclo de quintas; **Sortear** prefere as praticadas há mais tempo. **Praticar** abre o exercício em Praticar, com quatro compassos e o clique de colcheias; **Conferir no piano** abre a mesma escala na aba Escalas. Em **Hoje**, o plano começa com um aquecimento curto (5 min): uma revisão vencida ou, senão, o próximo exercício do rodízio, que conta também o que você tocou na aba Escalas. Os PDFs ficam só no seu dispositivo (e nos seus backups); eles não fazem parte do projeto.
 
 ### Livros de técnica conferidos nota a nota
 
@@ -116,6 +129,15 @@ O piano MIDI funciona no Chrome, Edge e Firefox do computador e no Chrome do And
 
 A precisão considera só a primeira vez em cada exercício. Depois de três leituras, o app pode sugerir subir ou descer um nível. O tempo entra em Evolução, nas metas e nos desafios como uma sessão por período de leitura, e os resultados vão no backup.
 
+### Andamento e regularidade
+
+Com o piano MIDI, nas escalas, nos livros e nos exercícios de leitura, o resultado diz em que andamento você tocou, mesmo sem metrônomo, e quanto o tempo entre as notas variou, em média: até 5% é muito regular; até 10%, regular; até 18%, um pouco irregular; acima disso, irregular. São limites do app, não de um exame.
+
+- Uma frase aponta o que mais se destacou: uma parada e onde ela foi, a passagem do polegar de uma das mãos mais lenta que o resto, o andamento que subiu ou caiu, ou o compasso menos regular.
+- O tempo gasto procurando uma nota errada não entra na conta: ela já aparece como corrigida.
+- **Andamentos guardados** mostra as últimas vezes em cada escala ou peça de livro. A comparação é sempre com a última vez do mesmo jeito: as mesmas mãos, com ou sem metrônomo.
+- São precisas pelo menos oito notas certas depois da primeira. O teclado na tela não mede o andamento.
+
 ### Peças de um livro
 
 Em **De um livro**, a Leitura usa peças prontas em vez de gerar uma partitura. **Adicionar livro** recebe um arquivo `.json` no formato do Compasso; escolha a peça na lista ou avance com as setas. O app lembra a peça, mostra quantas você já leu e guarda o melhor resultado de cada uma. Em **Personalizar exercício**, estude uma mão só ou toque a uma parte do andamento do livro (de 20% a 100%). As repetições aparecem na partitura, mas a leitura vai direto do começo ao fim.
@@ -143,7 +165,7 @@ O arquivo tem este formato, com uma linha de texto por mão:
 }
 ```
 
-- **Nota:** letra, sinal impresso (`#`, `b` ou `n`) e oitava; `c4` é o Dó central. Acorde: `[c4,e4]`. Como no papel, o sinal vale até o fim do compasso e a armadura vale para o resto.
+- **Nota:** letra, sinal impresso (`#`, `b`, `n`, `##` ou `bb`) e oitava; `c4` é o Dó central. Acorde: `[c4,e4]`. Como no papel, o sinal vale até o fim do compasso e a armadura vale para o resto.
 - **Duração:** `w` semibreve, `h` mínima, `q` semínima (ou nada), `e` colcheia, `s` semicolcheia, `t` fusa; `.` pontua e `..` pontua duas vezes; `3`, `5`, `6` e `7` depois da figura formam quiálteras: `e3` é uma colcheia de tercina e `t5`, uma de cinco fusas no tempo de quatro. `r` é pausa, `R`, o compasso inteiro em pausa, e `x`, um silêncio que não aparece na partitura.
 - **Depois da duração, nesta ordem:** marcas (`>` acento, `^` marcato, `'` staccato, `v` staccatissimo, `_` tenuto, `!` fermata, `*` trinado), `~` ligadura de valor, `/1` dedo. `[c4~,e4]` liga só uma nota do acorde. `(` e `)` abrem e fecham a ligadura de frase; `{mf}` é dinâmica (`{più_f}`: o `_` vira espaço).
 - **Compassos:** `|`, `|:` e `:|`. `3/4` no começo de um compasso muda a fórmula; `key=f#,c#` muda a armadura e `key=` a cancela, sempre nas duas mãos.

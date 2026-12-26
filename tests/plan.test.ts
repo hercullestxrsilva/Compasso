@@ -311,6 +311,20 @@ describe('warm-up in the plan', () => {
     // No repertoire: the spare minutes do not stretch the warm-up.
     expect(plan.minutes).toBe(5);
   });
+  it('does not repeat a scale already played on the page of the app', () => {
+    const named = (id: string, order: number, tonic: string) =>
+      scale(id, order, { exercise: { order, tonic, mode: 'major' } });
+    const plan = buildDailyPlan({
+      segments: [named('do', 0, 'C'), named('sol', 1, 'G'), named('re', 2, 'D')],
+      sessions: [session('do', '2026-09-24T10:00:00')],
+      tasks: [],
+      pieces: [warmupPiece],
+      today,
+      budget: 30,
+      scalesPlayed: new Map([['G-major', '2026-09-25T10:00:00']]),
+    });
+    expect(plan.items[0].segment.id).toBe('re');
+  });
   it('leaves warm-ups out of the focus card', () => {
     const focus = pickFocus(
       [scale('do', 0), segment('a')],

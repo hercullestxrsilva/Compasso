@@ -35,6 +35,7 @@ import { Library, PieceForm } from './components/Library';
 import { ConfirmProvider, Modal, useTopModal, type Notify, type NotifyTone } from './components/common';
 import { TopbarActivity, TopbarStatus, activityHead, byUrgency } from './components/Topbar';
 import { db } from './db';
+import { SCALE_BOOK } from './warmups/scale-book';
 import { isWarmup } from './domain';
 import type { ActivityTarget } from './lessons/activities';
 import { getActivities, useActivities, type Activity } from './activity';
@@ -668,7 +669,9 @@ function Shell() {
     const piece = await db.pieces.get(route.pieceId);
     if (piece)
       return { id: piece.id, exists: true, title: piece.title, warmup: isWarmup(piece), book: false };
-    // Aquecimento also opens the technique books.
+    // Aquecimento also opens the scales of the app and the technique books.
+    if (route.pieceId === SCALE_BOOK)
+      return { id: SCALE_BOOK, exists: true, title: 'Escalas', warmup: true, book: true };
     const book = await db.readingBooks.get(route.pieceId);
     const study = book?.use === 'warmup';
     return {

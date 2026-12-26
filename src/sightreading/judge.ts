@@ -14,6 +14,8 @@ export interface Judge {
   readonly targets: Target[];
   readonly statuses: ReadonlyMap<string, NoteStatus>;
   readonly extras: readonly ExtraNote[];
+  /** When each note was played, in seconds; only the differences between them mean something. */
+  readonly played: ReadonlyMap<string, number>;
 }
 
 /** Keys that decorate a note, and the stretch of the page (in sixteenths) where they may be played. */
@@ -36,6 +38,7 @@ export class WaitJudge implements Judge {
   readonly targets: Target[];
   readonly statuses = new Map<string, NoteStatus>();
   readonly extras: ExtraNote[] = [];
+  readonly played = new Map<string, number>();
   private readonly moments: Target[][] = [];
   private readonly touched = new Set<string>();
   private readonly ornaments: Ornament[];
@@ -59,7 +62,8 @@ export class WaitJudge implements Judge {
   get tick() {
     return this.moments[this.at]?.[0].tick ?? null;
   }
-  press(midi: number): 'right' | 'wrong' | 'ignored' {
+  /** `heard`, in seconds from any start, does not change the answer: it only tells the pulse. */
+  press(midi: number, heard?: number): 'right' | 'wrong' | 'ignored' {
     if (this.done) return 'ignored';
     const moment = this.moments[this.at];
     // Where both hands meet on a key, pressing it once plays both notes.
@@ -73,7 +77,10 @@ export class WaitJudge implements Judge {
       this.help();
       return 'wrong';
     }
-    for (const { id } of played) this.statuses.set(id, this.touched.has(id) ? 'fixed' : 'right');
+    for (const { id } of played) {
+      this.statuses.set(id, this.touched.has(id) ? 'fixed' : 'right');
+      if (heard !== undefined) this.played.set(id, heard);
+    }
     if (!this.pending.length) this.at++;
     return 'right';
   }
@@ -94,6 +101,7 @@ export class TempoJudge implements Judge {
   readonly targets: Target[];
   readonly statuses = new Map<string, NoteStatus>();
   readonly extras: ExtraNote[] = [];
+  readonly played = new Map<string, number>();
   private readonly limits: { inTime: number; match: number };
   private readonly ornaments: Ornament[];
   constructor(
@@ -105,8 +113,11 @@ export class TempoJudge implements Judge {
     this.ornaments = ornamentsOf(exercise);
     this.limits = tolerance(beatSeconds);
   }
-  /** `time` in seconds from the first bar; negative during the count-in. */
-  press(midi: number, time: number): NoteStatus | 'wrong' | 'ignored' {
+  /**
+   * `time` in seconds from the first bar; negative during the count-in. The clock of the audio moves in steps:
+   * `heard`, from a finer one, tells how even the notes were.
+   */
+  press(midi: number, time: number, heard = time): NoteStatus | 'wrong' | 'ignored' {
     let best: Target | undefined,
       off = Infinity;
     for (const target of this.targets) {
@@ -138,7 +149,10 @@ export class TempoJudge implements Judge {
     const status = Math.abs(off) <= inTime ? 'right' : off < 0 ? 'early' : 'late';
     // Where both hands meet on a key, pressing it once plays both notes.
     for (const target of this.targets)
-      if (target.midi === midi && target.tick === best.tick) this.statuses.set(target.id, status);
+      if (target.midi === midi && target.tick === best.tick) {
+        this.statuses.set(target.id, status);
+        this.played.set(target.id, heard);
+      }
     return status;
   }
   /** Marks what can no longer be played. Returns true when something changed. */
@@ -183,12 +197,26 @@ export function resultOf(judge: Judge): ReadingResult {
   return { total, right, fixed, early, late, missed, extra, score };
 }
 
-const handNames: Record<ReadingHand, string> = { right: 'direita', left: 'esquerda' };
+export const handNames: Record<ReadingHand, string> = { right: 'direita', left: 'esquerda' };
+/** Notes reached by passing the thumb under the hand, or the hand over the thumb, where the page has both fingers. */
+export function turnsOf({ events }: Exercise) {
+  const turns = new Set<number>();
+  const last: Partial<Record<ReadingHand, number>> = {};
+  events.forEach(({ hand, pitches, finger, part }, i) => {
+    const from = events[last[hand] ?? -1];
+    last[hand] = i;
+    if (!finger || !from?.finger || part || from.part || pitches.length !== 1 || from.pitches.length !== 1)
+      return;
+    const rise = (midiOf(pitches[0]) - midiOf(from.pitches[0])) * (hand === 'right' ? 1 : -1);
+    if ((finger === 1 || from.finger === 1) && rise * (finger - from.finger) < 0) turns.add(i);
+  });
+  return turns;
+}
 /**
  * One sentence about what to look at next, from the clearest pattern in the mistakes. A technique study is meant
- * to be repeated, a reading exercise to be left behind.
+ * to be repeated, a reading exercise to be left behind. `even`: whether the notes kept the pulse, when measured.
  */
-export function insightOf(exercise: Exercise, judge: Judge, study = false): string {
+export function insightOf(exercise: Exercise, judge: Judge, study = false, even?: boolean): string {
   const result = resultOf(judge);
   const failed = judge.targets.filter(t =>
     ['missed', 'fixed'].includes(judge.statuses.get(t.id) ?? 'missed'),
@@ -209,6 +237,15 @@ export function insightOf(exercise: Exercise, judge: Judge, study = false): stri
   if (result.late >= 3 && result.late >= 2 * result.early && result.late >= played * 0.2)
     return `Você tende a atrasar: ${result.late} notas saíram depois do tempo. Leia um pouco à frente do que toca.`;
 
+  if (study) {
+    const turns = turnsOf(exercise);
+    for (const hand of exercise.hands) {
+      const mine = failed.filter(t => t.hand === hand),
+        turned = mine.filter(t => turns.has(t.event));
+      if (turned.length >= 2 && turned.length >= mine.length / 2)
+        return `Na mão ${handNames[hand]}, os erros vieram nas passagens do polegar. Repita devagar só as notas em volta delas.`;
+    }
+  }
   const byPitch = new Map<string, { name: string; hand: ReadingHand; times: number }>();
   for (const target of failed) {
     const pitch = pitchOf(target),
@@ -237,6 +274,10 @@ export function insightOf(exercise: Exercise, judge: Judge, study = false): stri
   if (leaps.length >= 2 && leaps.length >= failed.length / 2)
     return 'Os erros vieram nos saltos. Meça o intervalo com os olhos antes de mover a mão.';
   if (study) {
+    if (result.score >= 90 && even !== undefined)
+      return even
+        ? 'Seguro e regular. Suba um pouco o andamento.'
+        : 'As notas estão seguras. Antes de acelerar, iguale o tempo entre elas.';
     if (result.score >= 90)
       return 'Está seguro. Se o som saiu igual em todas as notas, suba um pouco o andamento.';
     if (result.score >= 70)

@@ -8,7 +8,7 @@ import { letterOf, letters, type Pitch } from './music';
  *
  *   {f} (c4h/1 d4~ | d4 e4 f#4>) r | [c4,e4]w :|
  *
- * Note: letter, sign as printed (# b n), octave (c4 = middle C). Length: w h q e s t (t = 32nd) and up to two
+ * Note: letter, sign as printed (# b n, ## bb), octave (c4 = middle C). Length: w h q e s t (t = 32nd) and up to two
  * dots; none = quarter; e3 = eighth of a triplet, and s5, s6 or s7 = five, six or seven sixteenths in the time of
  * four. r = rest, R = rest for the whole bar, x = silence that is not printed, [ ] = chord. Then, in this order:
  * marks (> accent, ^ marcato, ' staccato, v staccatissimo, _ tenuto, ! fermata, * trill), ~ tie to the next
@@ -76,7 +76,7 @@ const lengths: Record<string, number> = { w: 16, h: 8, q: 4, e: 2, s: 1, t: 0.5 
 const lengthOf = (figure: string, dots: string) => lengths[figure] * (2 - 0.5 ** dots.length);
 /** Figures the score can draw, in sixteenths. */
 const drawable = new Set([0.5, 1, 1.5, 2, 3, 3.5, 4, 6, 7, 8, 12, 14, 16, 24]);
-const signValue: Record<string, number> = { '#': 1, b: -1, n: 0 };
+const signValue: Record<string, number> = { '#': 1, b: -1, n: 0, '##': 2, bb: -2 };
 const marks: Record<string, Mark> = {
   '>': 'accent',
   '^': 'marcato',
@@ -92,10 +92,10 @@ const inTheTimeOf: Record<string, number> = { 3: 2, 5: 4, 6: 4, 7: 4 };
 /** Sums of thirds, fifths and sevenths without the crumbs of binary fractions, so both hands agree on every instant. */
 const snap = (ticks: number) => Math.round(ticks * 420) / 420;
 
-const notePattern = /^([a-g])([#bn]?)(\d)(~?)$/;
+const notePattern = /^([a-g])(##|bb|[#bn]?)(\d)(~?)$/;
 const figurePattern =
-  /^(\(?)(?:\[([^\]]+)\]|([a-g][#bn]?\d)|([rRx]))(?:([whqest])([3567]?))?(\.{0,2})([>^'v_!*]*)(~?)(?:\/([1-5]))?(\)?)$/;
-const gracePattern = /^&([a-g][#bn]?\d(?:,[a-g][#bn]?\d)*)$/;
+  /^(\(?)(?:\[([^\]]+)\]|([a-g](?:##|bb|[#bn]?)\d)|([rRx]))(?:([whqest])([3567]?))?(\.{0,2})([>^'v_!*]*)(~?)(?:\/([1-5]))?(\)?)$/;
+const gracePattern = /^&([a-g](?:##|bb|[#bn]?)\d(?:,[a-g](?:##|bb|[#bn]?)\d)*)$/;
 const signPattern = '[a-g][#b]';
 const keyPattern = new RegExp(`^key=((?:${signPattern}(?:,${signPattern})*)?)$`);
 

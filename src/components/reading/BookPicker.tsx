@@ -14,6 +14,9 @@ export const figures: Record<string, string> = {
   h: 'mínima',
   'h.': 'mínima pontuada',
 };
+/** The figure that lasts so many sixteenths. */
+export const figureOf = (ticks: number) =>
+  figures[{ 2: 'e', 4: 'q', 6: 'q.', 8: 'h', 12: 'h.' }[ticks] ?? ''] ?? 'semicolcheia';
 /** "♩ = 96", as the book asks; empty when it says nothing. */
 export function tempoText(book: Book, number: string) {
   const tempo = book.pieces.find(p => p.number === number)?.tempo;

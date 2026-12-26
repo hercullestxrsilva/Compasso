@@ -22,6 +22,7 @@ import { localDay, formatDate, hands, uid, type Session, isWarmup } from '../dom
 import { Badge, Empty, Field, Modal, errorText, type Notify } from './common';
 import { pieceTone } from './Library';
 import { buildDailyPlan, dueReviews, pickFocus, planToRoutine, reasonText } from '../practice/plan';
+import { SCALE_BOOK, scalesPlayed } from '../warmups/scale-book';
 import {
   goalProgress,
   lastDays,
@@ -116,6 +117,7 @@ export default function Dashboard({
   const sessions = useLiveQuery(() => db.sessions.toArray()) ?? [];
   const lessons = useLiveQuery(() => db.lessons.orderBy('date').reverse().limit(3).toArray()) ?? [];
   const tasks = useLiveQuery(() => db.tasks.toArray()) ?? [];
+  const readings = useLiveQuery(() => db.readings.filter(r => r.book === SCALE_BOOK).toArray());
   const [budget, setBudget] = useState(() => {
     const stored = Number(readStored(BUDGET_KEY));
     return budgets.includes(stored) ? stored : 30;
@@ -129,7 +131,15 @@ export default function Dashboard({
       segments.filter(s => !warmupIds.has(s.pieceId)),
       today,
     );
-  const plan = buildDailyPlan({ segments, sessions, tasks, pieces: allPieces, today, budget });
+  const plan = buildDailyPlan({
+    segments,
+    sessions,
+    tasks,
+    pieces: allPieces,
+    today,
+    budget,
+    scalesPlayed: scalesPlayed(readings ?? []),
+  });
   const routineItems = planToRoutine(plan.items);
   // Saving the same plan twice would only duplicate the routine; the button re-enables when the plan changes.
   const planKey = `${today}:${JSON.stringify(routineItems)}`;

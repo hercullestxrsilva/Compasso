@@ -1,4 +1,5 @@
 import type { Piece, RoutineItem, Segment, Session, Task } from '../domain';
+import { scaleId } from '../warmups/scale-book';
 import { addDays, dayOf, daysBetween, plural } from './stats';
 
 export type PlanReason =
@@ -35,6 +36,8 @@ export interface PlanInput {
   today: string;
   /** Minutes available today. */
   budget: number;
+  /** When each scale was last played on the page the app writes, by its id. */
+  scalesPlayed?: ReadonlyMap<string, string>;
 }
 
 /** Base minutes per kind of item; items are cut to what is left of the budget. */
@@ -124,10 +127,17 @@ export function buildDailyPlan({
   pieces,
   today,
   budget,
+  scalesPlayed,
 }: PlanInput): DailyPlan {
   const byId = new Map(all.map(s => [s.id, s]));
   const pieceById = new Map(pieces.map(p => [p.id, p]));
   const last = lastPracticeBySegment(sessions);
+  // A scale is the same one in the student's PDF and on the page the app writes.
+  for (const { id, exercise } of all) {
+    if (!exercise?.tonic || !exercise.mode) continue;
+    const played = scalesPlayed?.get(scaleId({ tonic: exercise.tonic, mode: exercise.mode }));
+    if (played && played > (last.get(id) ?? '')) last.set(id, played);
+  }
   const candidates = new Map<string, { segment: Segment; reasons: PlanReason[] }>();
   const add = (segment: Segment, reason: PlanReason) => {
     const existing = candidates.get(segment.id);

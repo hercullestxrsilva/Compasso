@@ -7,6 +7,7 @@ import {
   FilePlus2,
   FileText,
   LayoutList,
+  ListChecks,
   Pencil,
   Play,
   Shuffle,
@@ -26,6 +27,16 @@ import {
 import { segmentStats, plural, relativeDay, type SegmentStats } from '../segment-stats';
 import { titleFromFileName } from '../score-view';
 import type { Book } from '../sightreading/book';
+import {
+  loadScaleChoices,
+  SCALE_BOOK,
+  saveScaleChoices,
+  scaleBook,
+  scaleId,
+  scaleNumber,
+  scaleOfNumber,
+  scales,
+} from '../warmups/scale-book';
 import { removeBook } from '../sightreading/books';
 import { inspectFile, pageExercises, type Inspection } from '../warmups/detect';
 import {
@@ -141,10 +152,10 @@ export default function Warmups({
       .toArray(),
   );
   const chosen = collections.find(c => c.id === collectionId);
-  const book = chosen
-    ? undefined
-    : (books?.find(b => b.id === collectionId) ?? (collections.length ? undefined : books?.[0]));
-  const active = book ? undefined : (chosen ?? collections[0]);
+  const book = chosen ? undefined : books?.find(b => b.id === collectionId);
+  const active = chosen;
+  // The scales of the app come first: the usual start of a warm-up.
+  const onScales = !book && !active;
   const activeId = active?.id;
   const exercisesQuery = useLiveQuery(
     () => (activeId ? db.segments.where('pieceId').equals(activeId).toArray() : []),
@@ -180,14 +191,17 @@ export default function Warmups({
     );
   const tabIds = useId();
   useEffect(() => setEditing(false), [activeId]);
-  const bookId = book?.id,
-    studyNumber = book ? (exerciseId ?? rememberedExercise(book.id)) : undefined;
+  const bookId = onScales ? SCALE_BOOK : book?.id,
+    // The address may still have the exercise of a collection that was just deleted.
+    named = onScales && !scaleOfNumber(exerciseId ?? '') ? undefined : exerciseId,
+    studyNumber = bookId ? (named ?? rememberedExercise(bookId)) : undefined;
   useEffect(() => {
     if (bookId && studyNumber) rememberExercise(bookId, studyNumber);
   }, [bookId, studyNumber]);
 
   if (piecesQuery === undefined || books === undefined) return null;
   const tabs = [
+    { id: SCALE_BOOK, title: 'Escalas', count: scales.length },
     ...collections.map(c => ({ id: c.id, title: c.title, count: summaries.get(c.id)?.count })),
     ...books.map(b => ({ id: b.id, title: b.title, count: b.pieces.length })),
   ];
@@ -278,150 +292,137 @@ export default function Warmups({
           </button>
         </div>
       </div>
-      {!tabs.length ? (
-        <section className="panel">
-          <Empty
-            title="Seu aquecimento começa aqui"
-            text="Importe um PDF de escalas ou de estudos (Czerny, Hanon…). Livros de escalas conhecidos, ou com o nome de cada escala no texto, são divididos sozinhos; nos outros, você marca cada exercício na partitura. Um livro já transcrito para o Compasso entra por “Adicionar livro”, e o piano MIDI confere cada nota."
-            action={
-              <button className="btn" onClick={() => setImporting(true)}>
-                <FilePlus2 size={17} />
-                Importar PDF
-              </button>
-            }
+      <div
+        className="tabs warmup-tabs"
+        role="tablist"
+        aria-label="Coleções de aquecimento"
+        onKeyDown={onTabListKeyDown}
+      >
+        {tabs.map(({ id, title, count }) => (
+          <button
+            key={id}
+            id={`${tabIds}-${id}`}
+            type="button"
+            role="tab"
+            aria-selected={id === openId}
+            aria-controls={`${tabIds}-panel`}
+            tabIndex={id === openId ? 0 : -1}
+            className={id === openId ? 'active' : ''}
+            onClick={() => onSelect(id)}
+          >
+            {title}
+            <span>{count ?? '…'}</span>
+          </button>
+        ))}
+      </div>
+      {onScales && (
+        <section
+          id={`${tabIds}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${tabIds}-${SCALE_BOOK}`}
+          className="warmup-panel"
+        >
+          <Scales number={studyNumber} onOpen={id => onSelect(SCALE_BOOK, id)} notify={notify} />
+          {tabs.length === 1 && (
+            <p className="hint">
+              Tem um livro de técnica? “Importar PDF” divide sozinho os livros de escalas conhecidos e deixa
+              você marcar os exercícios dos outros. “Adicionar livro” recebe um livro já transcrito para o
+              Compasso, com cada nota conferida pelo piano.
+            </p>
+          )}
+        </section>
+      )}
+      {book && (
+        <section
+          id={`${tabIds}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${tabIds}-${book.id}`}
+          className="warmup-panel"
+        >
+          <SightReading
+            key={book.id}
+            study={{
+              book,
+              number: studyNumber,
+              onOpen: number => onSelect(book.id, number),
+              onRemove: () => void removeStudies(book),
+            }}
+            notify={notify}
           />
         </section>
-      ) : (
-        <>
-          <div
-            className="tabs warmup-tabs"
-            role="tablist"
-            aria-label="Coleções de aquecimento"
-            onKeyDown={onTabListKeyDown}
-          >
-            {tabs.map(({ id, title, count }) => (
-              <button
-                key={id}
-                id={`${tabIds}-${id}`}
-                type="button"
-                role="tab"
-                aria-selected={id === openId}
-                aria-controls={`${tabIds}-panel`}
-                tabIndex={id === openId ? 0 : -1}
-                className={id === openId ? 'active' : ''}
-                onClick={() => onSelect(id)}
-              >
-                {title}
-                <span>{count ?? '…'}</span>
-              </button>
-            ))}
-          </div>
-          {book && (
-            <section
-              id={`${tabIds}-panel`}
-              role="tabpanel"
-              aria-labelledby={`${tabIds}-${book.id}`}
-              className="warmup-panel"
-            >
-              <SightReading
-                key={book.id}
-                study={{
-                  book,
-                  number: studyNumber,
-                  onOpen: number => onSelect(book.id, number),
-                  onRemove: () => void removeStudies(book),
-                }}
-                notify={notify}
-              />
-            </section>
-          )}
-          {active && (
-            <section
-              id={`${tabIds}-panel`}
-              role="tabpanel"
-              aria-labelledby={`${tabIds}-${active.id}`}
-              className="warmup-panel"
-            >
-              {editing && score ? (
-                <CollectionEditor
+      )}
+      {active && (
+        <section
+          id={`${tabIds}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${tabIds}-${active.id}`}
+          className="warmup-panel"
+        >
+          {editing && score ? (
+            <CollectionEditor
+              collection={active}
+              scoreId={score.id}
+              asset={asset}
+              exercises={exercises}
+              onDone={() => setEditing(false)}
+              notify={notify}
+            />
+          ) : (
+            <div className="warmup-layout">
+              <div className="panel warmup-picker">
+                {isScales ? (
+                  <ScalePicker exercises={exercises} selected={selected} stats={stats} onChoose={choose} />
+                ) : (
+                  <ExerciseChips exercises={exercises} selected={selected} stats={stats} onChoose={choose} />
+                )}
+                <div className="warmup-collection-actions">
+                  <button className="link-btn" onClick={() => setEditing(true)} disabled={!score}>
+                    <LayoutList size={15} />
+                    Organizar exercícios
+                  </button>
+                  <button
+                    className="link-btn"
+                    onClick={() => setRenaming({ kind: 'collection', id: active.id, title: active.title })}
+                  >
+                    <Pencil size={15} />
+                    Renomear coleção
+                  </button>
+                  <button className="link-btn danger-link" onClick={() => void removeCollection(active)}>
+                    <Trash2 size={15} />
+                    Excluir coleção
+                  </button>
+                </div>
+              </div>
+              {selected ? (
+                <ExerciseCard
                   collection={active}
-                  scoreId={score.id}
+                  exercise={selected}
                   asset={asset}
-                  exercises={exercises}
-                  onDone={() => setEditing(false)}
-                  notify={notify}
+                  stats={stats.get(selected.id)}
+                  canShuffle={exercises.length > 1}
+                  onPractice={() => onPractice(selected.id)}
+                  onShuffle={shuffle}
+                  onCheck={id => onSelect(SCALE_BOOK, id)}
+                  onRename={() => setRenaming({ kind: 'exercise', id: selected.id, title: selected.title })}
+                  onDelete={() => void removeExercise(selected)}
                 />
               ) : (
-                <div className="warmup-layout">
-                  <div className="panel warmup-picker">
-                    {isScales ? (
-                      <ScalePicker
-                        exercises={exercises}
-                        selected={selected}
-                        stats={stats}
-                        onChoose={choose}
-                      />
-                    ) : (
-                      <ExerciseChips
-                        exercises={exercises}
-                        selected={selected}
-                        stats={stats}
-                        onChoose={choose}
-                      />
-                    )}
-                    <div className="warmup-collection-actions">
-                      <button className="link-btn" onClick={() => setEditing(true)} disabled={!score}>
-                        <LayoutList size={15} />
+                <section className="panel">
+                  <Empty
+                    title="Nenhum exercício ainda"
+                    text="Marque cada exercício na partitura ou comece com um exercício por página."
+                    action={
+                      <button className="btn" onClick={() => setEditing(true)} disabled={!score}>
+                        <LayoutList size={17} />
                         Organizar exercícios
                       </button>
-                      <button
-                        className="link-btn"
-                        onClick={() =>
-                          setRenaming({ kind: 'collection', id: active.id, title: active.title })
-                        }
-                      >
-                        <Pencil size={15} />
-                        Renomear coleção
-                      </button>
-                      <button className="link-btn danger-link" onClick={() => void removeCollection(active)}>
-                        <Trash2 size={15} />
-                        Excluir coleção
-                      </button>
-                    </div>
-                  </div>
-                  {selected ? (
-                    <ExerciseCard
-                      collection={active}
-                      exercise={selected}
-                      asset={asset}
-                      stats={stats.get(selected.id)}
-                      canShuffle={exercises.length > 1}
-                      onPractice={() => onPractice(selected.id)}
-                      onShuffle={shuffle}
-                      onRename={() =>
-                        setRenaming({ kind: 'exercise', id: selected.id, title: selected.title })
-                      }
-                      onDelete={() => void removeExercise(selected)}
-                    />
-                  ) : (
-                    <section className="panel">
-                      <Empty
-                        title="Nenhum exercício ainda"
-                        text="Marque cada exercício na partitura ou comece com um exercício por página."
-                        action={
-                          <button className="btn" onClick={() => setEditing(true)} disabled={!score}>
-                            <LayoutList size={17} />
-                            Organizar exercícios
-                          </button>
-                        }
-                      />
-                    </section>
-                  )}
-                </div>
+                    }
+                  />
+                </section>
               )}
-            </section>
+            </div>
           )}
-        </>
+        </section>
       )}
       {importing && (
         <ImportDialog
@@ -485,6 +486,42 @@ export default function Warmups({
         </Modal>
       )}
     </>
+  );
+}
+
+/** The scales written by the app, with the desk of the technique books. */
+function Scales({
+  number = '',
+  onOpen,
+  notify,
+}: {
+  /** The scale in the address: its form and key. */
+  number?: string;
+  onOpen: (id: string) => void;
+  notify: Notify;
+}) {
+  const [choices, setChoices] = useState(loadScaleChoices);
+  const book = useMemo(() => scaleBook(choices), [choices]);
+  return (
+    <SightReading
+      study={{
+        book,
+        number: scaleNumber(number, choices.octaves),
+        onOpen: next => {
+          const scale = scaleOfNumber(next);
+          if (scale) onOpen(scaleId(scale));
+        },
+        scales: {
+          choices,
+          onChange: patch => {
+            const next = { ...choices, ...patch };
+            setChoices(next);
+            saveScaleChoices(next);
+          },
+        },
+      }}
+      notify={notify}
+    />
   );
 }
 
@@ -622,6 +659,7 @@ function ExerciseCard({
   canShuffle,
   onPractice,
   onShuffle,
+  onCheck,
   onRename,
   onDelete,
 }: {
@@ -632,12 +670,15 @@ function ExerciseCard({
   canShuffle: boolean;
   onPractice: () => void;
   onShuffle: () => void;
+  /** Opens the same scale where the piano checks it. */
+  onCheck: (id: string) => void;
   onRename: () => void;
   onDelete: () => void;
 }) {
   const titleId = useId();
   const scale = scaleOf(exercise);
   const region = exercise.regions[0];
+  const written = scale && scaleOfNumber(scaleId(scale));
   const meta = [
     scale ? signatureLabel(keySignature(scale.tonic, scale.mode)) : '',
     exercise.goal,
@@ -656,6 +697,12 @@ function ExerciseCard({
             <Play size={17} fill="currentColor" />
             Praticar
           </button>
+          {written && (
+            <button className="btn secondary" onClick={() => onCheck(scaleId(written))}>
+              <ListChecks size={17} />
+              Conferir no piano
+            </button>
+          )}
           {canShuffle && (
             <button className="btn secondary" onClick={onShuffle}>
               <Shuffle size={17} />

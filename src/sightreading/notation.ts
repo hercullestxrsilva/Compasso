@@ -154,7 +154,7 @@ function outerRoom(event: ReadingEvent) {
   return room;
 }
 
-const signOf = (alter: number) => (alter > 0 ? '#' : alter < 0 ? 'b' : '');
+const signOf = (alter: number) => (alter > 0 ? '#' : 'b').repeat(Math.abs(alter));
 /** Where a pitch is written: under an 8va line, an octave below its sound. */
 const placeOf = (event: ReadingEvent, step: number) => step - 7 * (event.octave ?? 0);
 /** Room of a small note with its stem and of the sign of a trill. */

@@ -7,15 +7,16 @@ import { figures, pieceNumber } from './BookPicker';
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Played in the last two days, so the rotation of the week is easy to follow. */
-const recent = (progress?: PieceProgress) => !!progress && Date.now() - Date.parse(progress.lastAt) < 2 * DAY;
+export const recent = (progress?: PieceProgress) =>
+  !!progress && Date.now() - Date.parse(progress.lastAt) < 2 * DAY;
 
 /** What the metronome counts when the book gives no number. */
 export const countedFigure = ({ tempo, meter }: BookPiece) =>
   figures[tempo?.figure ?? ({ 2: 'h', 4: 'q', 8: 'e' }[meter.split('/')[1]] || '')] ?? 'semicolcheia';
 
 /** "5 vezes · última ontem · melhor 97% · seguro até 60% do andamento" */
-function history(piece: BookPiece, progress?: PieceProgress) {
-  if (!progress) return 'ainda não tocado';
+export function history(piece: BookPiece, progress?: PieceProgress, never = 'ainda não tocado') {
+  if (!progress) return never;
   const { times, lastAt, best, sureBpm } = progress;
   const parts = [plural(times, 'vez', 'vezes'), `última ${relativeDay(lastAt, localDay())}`];
   if (best !== undefined) parts.push(`melhor ${best}%`);
@@ -43,7 +44,7 @@ export default function StudyPicker({
   problem: string;
   progress: ReadonlyMap<string, PieceProgress>;
   onOpen: (number: string) => void;
-  onRemove: () => void;
+  onRemove?: () => void;
 }) {
   return (
     <div className="study-picker">
@@ -79,10 +80,12 @@ export default function StudyPicker({
         <p className="hint">
           Estudo {pieceNumber(piece.number)}: {history(piece, progress.get(piece.number))}
         </p>
-        <button type="button" className="link-btn danger-link" onClick={onRemove}>
-          <Trash2 size={15} />
-          Excluir livro
-        </button>
+        {onRemove && (
+          <button type="button" className="link-btn danger-link" onClick={onRemove}>
+            <Trash2 size={15} />
+            Excluir livro
+          </button>
+        )}
       </div>
     </div>
   );

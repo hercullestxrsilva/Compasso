@@ -37,6 +37,10 @@ export const readingSchema = z.looseObject({
   late: count.optional(),
   missed: count.optional(),
   extra: count.optional(),
+  /** Tempo that was played, in the figure of the piece, and how even it was (see timing.ts). */
+  playedBpm: z.number().min(1).max(2000).optional(),
+  variation: z.number().min(0).max(1000).optional(),
+  pauses: count.optional(),
 });
 type Loose = z.infer<typeof readingSchema>;
 /** The fields above, without the open index of a loose row. */
@@ -84,6 +88,16 @@ export function bookProgress(readings: Reading[], book: string) {
   }
   return pieces;
 }
+
+export type MeasuredReading = Reading & { playedBpm: number; variation: number };
+/** The times a piece was played with a tempo that the app could measure, newest first. */
+export const measuredOf = (readings: Reading[], piece: string) =>
+  readings
+    .filter(
+      (r): r is MeasuredReading =>
+        r.piece === piece && r.playedBpm !== undefined && r.variation !== undefined,
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
 export const ADVICE_AFTER = 3;
 /**

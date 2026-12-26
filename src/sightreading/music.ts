@@ -40,7 +40,7 @@ export function signatureAlter(key: string, step: number) {
   return 6 - at < -count ? -1 : 0;
 }
 
-const signs: Record<number, string> = { [-1]: '♭', 0: '', 1: '♯' };
+const signs: Record<number, string> = { [-2]: '♭♭', [-1]: '♭', 0: '', 1: '♯', 2: '♯♯' };
 /** "Fá♯", as the note is written. */
 export const pitchName = ({ step, alter }: Pitch) =>
   tonicName(letters[letterOf(step)]) + (signs[alter] ?? '');
