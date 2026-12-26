@@ -5,6 +5,7 @@ import { countRows, mainHeading, mainNav } from './helpers';
 async function plugPiano(page: Page, answer: 'ready' | 'denied' | 'empty' = 'ready') {
   await page.addInitScript(answer => {
     type Input = { name: string; state: string; onmidimessage: ((e: unknown) => void) | null };
+    const pressed = new Map<number, number>();
     const input: Input = { name: 'Piano de teste', state: 'connected', onmidimessage: null };
     const access = {
       inputs: new Map(answer === 'empty' ? [] : [['1', input]]),
@@ -13,8 +14,11 @@ async function plugPiano(page: Page, answer: 'ready' | 'denied' | 'empty' = 'rea
     Object.assign(window, {
       piano: {
         press: (midi: number) => {
+          // No hand repeats a key in less than 25 ms, and the app takes that for an echo of the piano.
+          const time = Math.max(performance.now(), (pressed.get(midi) ?? -Infinity) + 30);
+          pressed.set(midi, time);
           const send = (data: number[]) =>
-            input.onmidimessage?.({ data: new Uint8Array(data), timeStamp: performance.now() });
+            input.onmidimessage?.({ data: new Uint8Array(data), timeStamp: time });
           send([0x90, midi, 80]);
           send([0x80, midi, 0]);
         },
@@ -194,4 +198,106 @@ test('the reading page fits a phone', async ({ page }) => {
     await expect(page.locator('.reading-paper[data-drawn="true"]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }
+});
+
+/** Written for this test. */
+const notebook = {
+  format: 'compasso-leitura',
+  version: 1,
+  title: 'Caderno de teste',
+  pieces: [
+    {
+      number: '1',
+      title: 'Subida',
+      meter: '4/4',
+      signature: ['c#'],
+      tempo: { text: 'Andante', figure: 'q', bpm: 200 },
+      right: '{mf} (c4/1 d4 e4h) | 3/4 f4h.> | 4/4 c4w :|',
+      left: 'c3w/5 | 3/4 R | 4/4 [e3,g3]w :|',
+    },
+    { number: '2', title: 'Descida', meter: '3/4', right: 'g4 | f4 e4 d4 | c4h', left: 'r | R | c3h' },
+  ],
+};
+/** The figures on the page: rests are drawn as note heads too. */
+const drawn = (page: Page) => page.locator('.reading-paper[data-drawn="true"] .vf-notehead');
+const addBook = (page: Page, content: string) =>
+  page
+    .getByLabel('Arquivo do livro')
+    .setInputFiles({ name: 'livro.json', mimeType: 'application/json', buffer: Buffer.from(content) });
+
+test('reads the pieces of a book, one after the other', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await plugPiano(page);
+  await openReading(page);
+  await page.getByRole('button', { name: 'De um livro' }).click();
+  await expect(page.getByText('Leia as peças de um livro, uma a uma.')).toBeVisible();
+  await expect(stage(page)).toHaveCount(0);
+  await addBook(page, '{"oi":1}');
+  await expect(page.getByText('Este arquivo não é um livro de leitura do Compasso.')).toBeVisible();
+  await addBook(page, JSON.stringify(notebook));
+  await expect(page.getByRole('heading', { name: '1 · Subida' })).toBeVisible();
+  await expect(page.getByText('Andante, ♩ = 200')).toBeVisible();
+  await expect(drawn(page)).toHaveCount(9);
+
+  await page.getByRole('button', { name: 'Conectar piano' }).click();
+  await stage(page).getByRole('button', { name: 'Começar' }).click();
+  await expect(page.locator('.reading-piece select')).toBeDisabled();
+  // C is sharp in the key signature.
+  await press(page, 60);
+  await expect(page.getByText('Você tocou Dó. Olhe a nota de novo.')).toBeVisible();
+  for (const midi of [61, 49, 62, 64, 65, 61, 52, 55]) await press(page, midi);
+  await expect(page.locator('.reading-outcome')).toContainText('75%');
+  await expect(page.getByText('1 de 2 peças lidas.')).toBeVisible();
+  await expect(page.locator('.reading-history li')).toContainText('nº 1 · Subida');
+
+  // The same piece again is no longer first sight, even on another visit.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '1 · Subida' })).toBeVisible();
+  await expect(page.getByText('2ª vez nesta peça.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Próxima peça' }).click();
+  await expect(page.getByRole('heading', { name: '2 · Descida' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Próxima peça' })).toBeDisabled();
+  await page.getByText('Personalizar exercício').click();
+  await page.getByRole('combobox', { name: 'Mãos' }).selectOption('left');
+  await expect(drawn(page)).toHaveCount(3);
+
+  await page.getByRole('button', { name: 'Remover livro' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remover livro' }).click();
+  await expect(page.getByText('Leia as peças de um livro, uma a uma.')).toBeVisible();
+  expect(await countRows(page)).toMatchObject({ readings: 1, sessions: 1, readingBooks: 0 });
+  await page.getByRole('button', { name: 'Gerada pelo app' }).click();
+  await expect(page.locator('.reading-level select')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a piece that changes meter is read with the metronome, at a part of its tempo', async ({ page }) => {
+  await plugPiano(page);
+  await openReading(page);
+  await page.getByRole('button', { name: 'De um livro' }).click();
+  await addBook(page, JSON.stringify(notebook));
+  await page.getByRole('button', { name: 'Com metrônomo' }).click();
+  await page.getByText('Personalizar exercício').click();
+  await page.getByLabel('Andamento').selectOption({ label: '80% do livro' });
+  await expect(page.getByText('aqui 160 BPM')).toBeVisible();
+  await expect(page.getByText('toque direto, sem as repetições')).toBeVisible();
+  const from = Date.now();
+  await stage(page).getByRole('button', { name: 'Começar' }).click();
+  await expect(page.locator('.reading-outcome')).toContainText('8 não tocadas', { timeout: 20_000 });
+  // 4 beats of count-in and 11 of music, at 160 BPM.
+  expect(Date.now() - from).toBeGreaterThan(5000);
+  await expect(page.locator('.reading-history li')).toContainText('160 BPM');
+});
+
+test('a book fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReading(page);
+  const fits = async () =>
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.getByRole('button', { name: 'De um livro' }).click();
+  await fits();
+  await addBook(page, JSON.stringify(notebook));
+  await expect(drawn(page)).toHaveCount(9);
+  await fits();
 });

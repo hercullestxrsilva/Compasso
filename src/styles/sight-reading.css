@@ -17,6 +17,61 @@
 .reading-level select {
   width: 100%;
 }
+.reading-source {
+  grid-column: 1 / -1;
+  width: fit-content;
+}
+.reading-source button {
+  white-space: nowrap;
+}
+.reading-book {
+  min-width: 0;
+}
+.reading-book .field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.reading-book select {
+  width: 100%;
+}
+.reading-book > .field + .reading-piece {
+  margin-top: var(--space-3);
+}
+.reading-piece {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+.reading-book-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.reading-problem {
+  margin: var(--space-2) 0 0;
+  color: var(--danger-ink);
+  font-size: var(--fs-sm);
+}
+.reading-book-start {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.reading-book-start > svg {
+  flex: none;
+  color: var(--accent);
+}
+.reading-book-start p {
+  flex: 1 1 320px;
+  margin: 0;
+}
 .reading-choice {
   min-width: 0;
 }
@@ -113,6 +168,20 @@
   line-height: 1;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
+}
+.reading-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.reading-title h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+.reading-title .hint {
+  margin: 0;
 }
 /* The page is white in both themes, so its colours do not follow the theme either. */
 .reading-paper {

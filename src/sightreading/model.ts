@@ -8,10 +8,15 @@ export const readingSchema = z.looseObject({
   /** The practice session that holds its time. */
   sessionId: z.string().max(100).optional(),
   createdAt: z.string().max(50),
-  level: z.number().int().min(1).max(MAX_LEVEL),
-  key: z.string().max(4),
+  /** Level and key of a generated exercise. */
+  level: z.number().int().min(1).max(MAX_LEVEL).optional(),
+  key: z.string().max(4).optional(),
+  /** Or the book, the number and the title of the piece that was read. */
+  book: z.string().min(1).max(100).optional(),
+  piece: z.string().min(1).max(20).optional(),
+  title: z.string().max(200).optional(),
   meter: z.string().max(5),
-  bars: z.number().int().min(1).max(64),
+  bars: z.number().int().min(1).max(1000),
   hands: z.enum(['left', 'right', 'both']),
   mode: z.enum(['wait', 'tempo']),
   input: z.enum(['midi', 'screen', 'self']),
@@ -38,6 +43,29 @@ export type Reading = { [K in keyof Loose as string extends K ? never : K]: Loos
 /** A self-evaluation on the same scale, so it also guides the level. */
 const ratingScore = { difficult: 50, improving: 75, comfortable: 95 } as const;
 export const readingScore = (r: Reading) => r.score ?? (r.rating ? ratingScore[r.rating] : undefined);
+
+export interface PieceProgress {
+  times: number;
+  /** Result of the reading at first sight, and the best one since. */
+  first?: number;
+  best?: number;
+}
+/** What the student did with each piece of a book, by its number. Readings in any order. */
+export function bookProgress(readings: Reading[], book: string) {
+  const pieces = new Map<string, PieceProgress>();
+  for (const reading of readings) {
+    if (reading.book !== book || !reading.piece) continue;
+    const piece = pieces.get(reading.piece) ?? { times: 0 },
+      score = readingScore(reading);
+    piece.times++;
+    if (score !== undefined) {
+      piece.best = Math.max(piece.best ?? 0, score);
+      if (reading.attempt === 1) piece.first = score;
+    }
+    pieces.set(reading.piece, piece);
+  }
+  return pieces;
+}
 
 export const ADVICE_AFTER = 3;
 /**

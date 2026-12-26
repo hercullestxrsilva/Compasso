@@ -107,6 +107,40 @@ O piano MIDI funciona no Chrome, Edge e Firefox do computador e no Chrome do And
 
 A precisão considera só a primeira vez em cada exercício. Depois de três leituras, o app pode sugerir subir ou descer um nível. O tempo entra em Evolução, nas metas e nos desafios como uma sessão por período de leitura, e os resultados vão no backup.
 
+### Peças de um livro
+
+Em **De um livro**, a Leitura usa peças prontas em vez de gerar uma partitura. **Adicionar livro** recebe um arquivo `.json` no formato do Compasso; escolha a peça na lista ou avance com as setas. O app lembra a peça, mostra quantas você já leu e guarda o melhor resultado de cada uma. Em **Personalizar exercício**, estude uma mão só ou toque a uma parte do andamento do livro (de 40% a 100%). As repetições aparecem na partitura, mas a leitura vai direto do começo ao fim.
+
+O app não lê notas de um PDF ou de uma foto: alguém precisa transcrever o livro antes. O livro fica só no aparelho e no backup. Livros com direitos autorais são para uso pessoal; a pasta `livros/` do projeto está fora do Git por isso.
+
+O arquivo tem este formato, com uma linha de texto por mão:
+
+```json
+{
+  "format": "compasso-leitura",
+  "version": 1,
+  "title": "Meu caderno",
+  "pieces": [
+    {
+      "number": "1",
+      "title": "Subida",
+      "meter": "4/4",
+      "signature": ["f#"],
+      "tempo": { "text": "Andante", "figure": "q", "bpm": 96 },
+      "right": "{p} (d4/1 e4 f4h) | g4h. r | [d4,a4]w",
+      "left": "d3w/5 | R | d3w"
+    }
+  ]
+}
+```
+
+- **Nota:** letra, sinal impresso (`#`, `b` ou `n`) e oitava; `c4` é o Dó central. Acorde: `[c4,e4]`.
+- **Duração:** `w` semibreve, `h` mínima, `q` semínima (ou nada), `e` colcheia, `s` semicolcheia; `.` pontua. `r` é pausa e `R`, o compasso inteiro em pausa.
+- **Depois da duração, nesta ordem:** `>` acento, `~` ligadura de valor, `/1` dedo. `(` e `)` abrem e fecham a ligadura de frase; `{mf}` é dinâmica.
+- **Compassos:** `|`, `|:` e `:|`. `3/4` no começo de um compasso muda a fórmula. `"leftClef": "treble"` põe a mão esquerda em clave de Sol.
+
+Um erro no texto é recusado com a peça, a mão e o compasso onde está.
+
 ## Uso offline e iPad
 
 O build inclui manifesto, ícones, fontes locais e service worker. Abra online e aguarde a indicação **“Aplicativo preparado para abrir offline neste navegador”** em Preferências. Partituras importadas, anotações e histórico ficam em IndexedDB; o cache guarda os arquivos do aplicativo. IA e nuvem exigem conexão.

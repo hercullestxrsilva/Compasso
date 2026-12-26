@@ -838,6 +838,7 @@ function RestoreSummary({
     items.push([summary.challengeCheckins, 'registro de desafio', 'registros de desafio']);
   if (summary.readings)
     items.push([summary.readings, 'leitura à primeira vista', 'leituras à primeira vista']);
+  if (summary.readingBooks) items.push([summary.readingBooks, 'livro de leitura', 'livros de leitura']);
   const detail = current ? describeLibrary(current) : '';
   return (
     // Focus starts on the summary, not on the destructive button, so a stray Enter erases nothing.

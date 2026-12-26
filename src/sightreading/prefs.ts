@@ -12,6 +12,12 @@ export interface ReadingPrefs extends ReadingOptions {
   metronome: boolean;
   /** Notes disappear as the beat reaches them. */
   ahead: boolean;
+  /** Where the page comes from; with a book, which one and the number of the piece. */
+  source: 'generated' | 'book';
+  book: string;
+  piece: string;
+  /** Tempo of a piece, in % of what the book asks for. */
+  bookTempo: number;
 }
 export const defaultPrefs: ReadingPrefs = {
   level: 1,
@@ -24,9 +30,16 @@ export const defaultPrefs: ReadingPrefs = {
   bpm: null,
   metronome: true,
   ahead: false,
+  source: 'generated',
+  book: '',
+  piece: '',
+  bookTempo: 70,
 };
 export const barChoices = [4, 8, 12] as const;
 export const bpmRange = [30, 160] as const;
+export const bookTempos = [40, 50, 60, 70, 80, 90, 100] as const;
+/** For the pieces with no metronome mark. */
+export const PLAIN_BPM = 80;
 
 /** In 6/8 the pulse is a dotted quarter, which holds more notes: it starts slower. */
 export const levelBpm = (level: number, meter: Meter) =>
@@ -47,6 +60,7 @@ export function parsePrefs(raw: string | null, defaults = defaultPrefs): Reading
   const among = (values: readonly unknown[]) => (value: unknown) => values.includes(value);
   const within = (min: number, max: number) => (value: unknown) =>
     Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+  const text = (value: unknown) => typeof value === 'string' && value.length <= 100;
   return {
     level: one('level', within(1, MAX_LEVEL)),
     hands: one('hands', among(['auto', 'right', 'left', 'both'])),
@@ -58,6 +72,10 @@ export function parsePrefs(raw: string | null, defaults = defaultPrefs): Reading
     bpm: one('bpm', value => value === null || within(...bpmRange)(value)),
     metronome: one('metronome', among([true, false])),
     ahead: one('ahead', among([true, false])),
+    source: one('source', among(['generated', 'book'])),
+    book: one('book', text),
+    piece: one('piece', text),
+    bookTempo: one('bookTempo', among(bookTempos)),
   };
 }
 export function loadPrefs(defaults?: ReadingPrefs) {

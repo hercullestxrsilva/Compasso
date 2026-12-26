@@ -7,6 +7,8 @@ import { keySignature, tonicName } from '../warmups/scales';
 export interface Pitch {
   step: number;
   alter: number;
+  /** Printed with its sign, even where the staff did not need it (only in the pieces of a book). */
+  sign?: boolean;
 }
 export const letters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
 const semitones = [0, 2, 4, 5, 7, 9, 11];

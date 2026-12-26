@@ -30,17 +30,51 @@ export interface ReadingEvent {
   tied?: boolean;
   /** Suggested finger, only on the first note of a five-finger position. */
   finger?: number;
+  /** Marks of a printed piece; 'both' ends one slur and starts the next. */
+  slur?: 'start' | 'end' | 'both';
+  accent?: boolean;
+  dynamic?: string;
 }
-export interface Exercise {
-  level: number;
-  key: string;
-  meter: Meter;
+/** A bar of a printed piece. */
+export interface Measure {
+  tick: number;
+  ticks: number;
+  meter: string;
+  /** Repeat signs around it. They are shown, not followed: the second time is no longer at first sight. */
+  repeatFrom?: boolean;
+  repeatTo?: boolean;
+}
+/** What a piece of a book has and a generated exercise does not. */
+export interface Printed {
+  number: string;
+  title: string;
+  /** Letters with a sign beside the clef; the octave has no meaning. */
+  signature: Pitch[];
+  clefs: Record<ReadingHand, 'treble' | 'bass'>;
+  measures: Measure[];
+  /** Length of the pulse of the metronome mark, in sixteenths. */
+  beat: number;
+  tempo?: { text?: string; bpm: number };
+}
+interface Page {
+  /** Meter of the first bar. */
+  meter: string;
   bars: number;
   /** Staves shown, from top to bottom. */
   hands: ReadingHand[];
-  /** Each hand's figures in order; they always fill every bar. */
+  /** Each hand's figures in order; they fill every bar, except a pickup and the bar that completes it. */
   events: ReadingEvent[];
 }
+export interface GeneratedExercise extends Page {
+  level: number;
+  key: string;
+  meter: Meter;
+  printed?: undefined;
+}
+export interface PrintedExercise extends Page {
+  printed: Printed;
+}
+export type Exercise = GeneratedExercise | PrintedExercise;
 
 type Rng = () => number;
 /** mulberry32: the same seed always gives the same exercise. */
@@ -144,7 +178,7 @@ interface Slot {
   strong: boolean;
 }
 
-export function generateExercise(options: ReadingOptions, seed: number): Exercise {
+export function generateExercise(options: ReadingOptions, seed: number): GeneratedExercise {
   const rng = randomFrom(seed);
   const level = levelSpec(options.level);
   const key = options.key === 'auto' ? pick(rng, level.keys) : options.key;

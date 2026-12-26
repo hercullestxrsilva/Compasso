@@ -7,12 +7,17 @@ export const SESSION_TITLE = 'Leitura à primeira vista';
 /** Exercises closer than this belong to the same sitting, and to one session in Evolução. */
 const SITTING_MS = 15 * 60 * 1000;
 /** The summary the app writes; a note edited by the student is left alone. */
-const autoNote = /^Nível \d+ · \d+ exercícios?(, \d+% em média)?$/;
+const autoNote = /^(Nível \d+ · \d+ exercícios?|\d+ peças? de livro)(, \d+% em média)?$/;
 
-function sittingNote(readings: Reading[], level: number) {
+/** Named after the last exercise: its level, or the pieces of a book. */
+function sittingNote(readings: Reading[]) {
+  const { level } = readings[0];
   const scores = readings.map(readingScore).filter(score => score !== undefined);
   const mean = scores.length ? Math.round(scores.reduce((sum, n) => sum + n, 0) / scores.length) : null;
-  return `Nível ${level} · ${plural(readings.length, 'exercício', 'exercícios')}${mean === null ? '' : `, ${mean}% em média`}`;
+  const what = level
+    ? `Nível ${level} · ${plural(readings.length, 'exercício', 'exercícios')}`
+    : `${plural(readings.length, 'peça', 'peças')} de livro`;
+  return `${what}${mean === null ? '' : `, ${mean}% em média`}`;
 }
 
 /**
@@ -65,7 +70,7 @@ export async function recordReading(
       completedRepetitions: readings.length,
       note:
         readings.length && (!session.note || autoNote.test(session.note))
-          ? sittingNote(readings, readings[0].level)
+          ? sittingNote(readings)
           : session.note,
     });
   });

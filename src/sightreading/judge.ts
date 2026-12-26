@@ -1,6 +1,7 @@
 import type { Exercise, ReadingHand, Target } from './generator';
 import { targetsOf } from './generator';
-import { midiOf, pitchName, signatureAlter } from './music';
+import { midiOf, pitchName } from './music';
+import { clefAlter } from './page';
 
 /** right: first try, in time. fixed: right after a wrong key (or a hint). early/late: right key, off the beat. */
 export type NoteStatus = 'right' | 'fixed' | 'early' | 'late' | 'missed';
@@ -44,15 +45,16 @@ export class WaitJudge implements Judge {
   press(midi: number): 'right' | 'wrong' | 'ignored' {
     if (this.done) return 'ignored';
     const moment = this.moments[this.at];
-    const target = this.pending.find(t => t.midi === midi);
-    if (!target) {
+    // Where both hands meet on a key, pressing it once plays both notes.
+    const played = this.pending.filter(t => t.midi === midi);
+    if (!played.length) {
       // Playing again a key that this chord already has does no harm.
       if (moment.some(t => t.midi === midi)) return 'ignored';
       this.extras.push({ midi, tick: moment[0].tick });
       this.help();
       return 'wrong';
     }
-    this.statuses.set(target.id, this.touched.has(target.id) ? 'fixed' : 'right');
+    for (const { id } of played) this.statuses.set(id, this.touched.has(id) ? 'fixed' : 'right');
     if (!this.pending.length) this.at++;
     return 'right';
   }
@@ -101,7 +103,9 @@ export class TempoJudge implements Judge {
       return 'wrong';
     }
     const status = Math.abs(off) <= this.limits.inTime ? 'right' : off < 0 ? 'early' : 'late';
-    this.statuses.set(best.id, status);
+    // Where both hands meet on a key, pressing it once plays both notes.
+    for (const target of this.targets)
+      if (target.midi === midi && target.tick === best.tick) this.statuses.set(target.id, status);
     return status;
   }
   /** Marks what can no longer be played. Returns true when something changed. */
@@ -158,7 +162,7 @@ export function insightOf(exercise: Exercise, judge: Judge): string {
   // A white key played where the key signature asks for a sharp or a flat.
   for (const target of failed) {
     const pitch = pitchOf(target);
-    if (!pitch.alter || pitch.alter !== signatureAlter(exercise.key, pitch.step)) continue;
+    if (!pitch.alter || pitch.alter !== clefAlter(exercise, pitch.step)) continue;
     const plain = midiOf({ ...pitch, alter: 0 });
     if (judge.extras.some(e => e.midi === plain && Math.abs(e.tick - target.tick) <= 2))
       return `Confira a armadura antes de começar: aqui todo ${pitchName({ ...pitch, alter: 0 })} é ${pitchName(pitch)}.`;
@@ -197,6 +201,8 @@ export function insightOf(exercise: Exercise, judge: Judge): string {
   if (leaps.length >= 2 && leaps.length >= failed.length / 2)
     return 'Os erros vieram nos saltos. Meça o intervalo com os olhos antes de mover a mão.';
   if (result.score >= 90) return 'Leitura segura. Mantenha o pulso e os olhos à frente.';
-  if (result.score >= 70) return 'Bom caminho. Veja as marcas na partitura e siga para um exercício novo.';
+  if (result.score >= 70)
+    return `Bom caminho. Veja as marcas na partitura e siga para ${exercise.printed ? 'a próxima peça' : 'um exercício novo'}.`;
+  if (exercise.printed) return 'Tente mais devagar, ou uma mão de cada vez: ler com folga também é treino.';
   return 'Tente mais devagar, ou volte um nível: ler com folga também é treino.';
 }

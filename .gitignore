@@ -9,4 +9,6 @@ playwright-report/
 test-results/
 .runtime/
 public/pdfjs/
+# Livros de leitura transcritos: podem ter direitos autorais e ficam só neste computador.
+/livros/
 .claude/worktrees/
