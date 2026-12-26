@@ -1,5 +1,12 @@
 # Estado da implementação · 25/12/2026
 
+## Importar pasta de partituras
+
+- **Repertório → Importar pasta** (`src/score-folder.ts`, `ScoreFolder.tsx`): percorre a pasta e as subpastas, oito por vez, e transforma cada PDF em peça. A pasta e os arquivos já oferecidos ficam em `handles`, só neste dispositivo e fora do backup.
+- Repetidos são reconhecidos por nome e tamanho; só arquivos de mesmo tamanho e nome diferente são lidos para comparar, porque ler pode significar baixar da nuvem.
+- O conteúdo é conferido antes de gravar (assinatura `%PDF-`, até 100 MB). Uma falha não interrompe as outras e o arquivo volta a ser oferecido depois.
+- Verificado com uma pasta real do Google Drive para computador (Edge, Windows): listagem completa e importação de dois arquivos.
+
 ## Leitura à primeira vista
 
 - Nova tela **Leitura** (`#/leitura`): gerador próprio com semente (`src/sightreading/generator.ts`), dez níveis (`levels.ts`), notação em SVG com VexFlow 5 (MIT; fonte Bravura, SIL OFL) carregada só nessa tela, conferência das notas (`judge.ts`) e entrada Web MIDI (`midi.ts`).

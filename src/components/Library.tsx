@@ -1,12 +1,27 @@
-import { useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, Search, ArrowUpRight, MoreHorizontal, BookOpen, FileMusic, Trash2 } from 'lucide-react';
+import {
+  Plus,
+  Search,
+  ArrowUpRight,
+  MoreHorizontal,
+  BookOpen,
+  FileMusic,
+  FolderInput,
+  FolderSearch,
+  Trash2,
+} from 'lucide-react';
 import { db, removePiece, storeAsset } from '../db';
 import { matchesSearch, statuses, uid, now, type Piece, type PieceStatus, isWarmup } from '../domain';
 import { DOCUMENT_ACCEPT, prepareDocuments, usePasteFiles } from '../files';
+import { folderAllowed, hasFolderPicker } from '../folders';
+import { folderError, pickScoreFolder, SCORE_FOLDER } from '../score-folder';
+import type { ScoreSource } from './ScoreFolder';
 import { Modal, Field, Empty, ErrorBox, Badge, errorText, useConfirm, type Notify } from './common';
 import { forgetHistory } from '../annotation-history';
 import { forgetPieceView, titleFromFileName } from '../score-view';
+
+const ScoreFolder = lazy(() => import('./ScoreFolder'));
 
 /** Cover tone (0–3) from the piece id: the same piece keeps its colour whatever the filter, order or screen. */
 export function pieceTone(id: string) {
@@ -196,6 +211,41 @@ export function Library({ onOpen, notify }: { onOpen: (id: string) => void; noti
       notify(`Não foi possível excluir a peça. ${errorText(e)}`, 'error');
     }
   };
+  // A folder of scores (Google Drive for desktop included). Where the browser cannot open folders (iPad,
+  // Safari, Firefox), several PDFs are picked at once instead.
+  const savedFolder = useLiveQuery(() => db.handles.get(SCORE_FOLDER));
+  const [source, setSource] = useState<ScoreSource | null>(null);
+  const [round, setRound] = useState(0);
+  const pdfInput = useRef<HTMLInputElement>(null);
+  const openSource = (next: ScoreSource) => {
+    setSource(next);
+    setRound(n => n + 1);
+  };
+  const chooseFolder = async () => {
+    if (!hasFolderPicker()) return pdfInput.current?.click();
+    try {
+      const handle = await pickScoreFolder();
+      if (!handle) return;
+      const same = !!savedFolder && (await handle.isSameEntry(savedFolder.handle));
+      openSource({ name: handle.name, handle, seen: same ? savedFolder.seen : [] });
+    } catch (e) {
+      notify(`Não foi possível abrir a pasta. ${errorText(e)}`, 'error');
+    }
+  };
+  const searchFolder = async (folder: NonNullable<typeof savedFolder>) => {
+    try {
+      if (await folderAllowed(folder.handle, 'read')) return openSource(folder);
+      notify(`O navegador não permitiu ler a pasta “${folder.name}”.`, 'error');
+    } catch (e) {
+      notify(folderError(e, folder.name), 'error');
+    }
+  };
+  const importButton = (
+    <button className="btn secondary" onClick={() => void chooseFolder()}>
+      <FolderInput size={18} />
+      {hasFolderPicker() ? 'Importar pasta' : 'Importar PDFs'}
+    </button>
+  );
   const filtered = pieces.filter(
     p =>
       (filter === 'all' || p.status === filter) &&
@@ -209,10 +259,37 @@ export function Library({ onOpen, notify }: { onOpen: (id: string) => void; noti
           <h1>Repertório</h1>
           <p>Da primeira leitura à próxima interpretação.</p>
         </div>
-        <button className="btn" onClick={() => setForm('new')}>
-          <Plus size={18} />
-          Adicionar peça
-        </button>
+        <div className="row wrap">
+          {savedFolder ? (
+            <button
+              className="btn secondary"
+              title={`Procura partituras novas na pasta “${savedFolder.name}”`}
+              onClick={() => void searchFolder(savedFolder)}
+            >
+              <FolderSearch size={18} />
+              Buscar novas
+            </button>
+          ) : (
+            importButton
+          )}
+          <button className="btn" onClick={() => setForm('new')}>
+            <Plus size={18} />
+            Adicionar peça
+          </button>
+        </div>
+        <input
+          ref={pdfInput}
+          type="file"
+          accept="application/pdf"
+          multiple
+          hidden
+          aria-label="PDFs para importar"
+          onChange={e => {
+            const files = [...(e.target.files ?? [])];
+            e.target.value = '';
+            if (files.length) openSource({ name: '', files });
+          }}
+        />
       </div>
       <div className="toolbar">
         <div className="tabs" role="group" aria-label="Estado das peças">
@@ -292,7 +369,9 @@ export function Library({ onOpen, notify }: { onOpen: (id: string) => void; noti
           text={
             pieces.length
               ? 'Tente outra busca ou filtro.'
-              : 'Adicione uma peça e sua partitura para começar a organizar o estudo.'
+              : hasFolderPicker()
+                ? 'Adicione uma peça e sua partitura, ou importe uma pasta inteira de PDFs, inclusive do Google Drive.'
+                : 'Adicione uma peça e sua partitura, ou importe vários PDFs de uma vez.'
           }
           action={
             !pieces.length && (
@@ -303,6 +382,20 @@ export function Library({ onOpen, notify }: { onOpen: (id: string) => void; noti
             )
           }
         />
+      )}
+      {source && (
+        <Suspense fallback={null}>
+          <ScoreFolder
+            key={round}
+            source={source}
+            onClose={() => setSource(null)}
+            onRetry={() =>
+              void (source.handle && searchFolder({ ...source, id: SCORE_FOLDER, handle: source.handle }))
+            }
+            onChooseOther={() => void chooseFolder()}
+            notify={notify}
+          />
+        </Suspense>
       )}
       {form && (
         <PieceForm

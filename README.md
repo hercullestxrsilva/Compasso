@@ -84,6 +84,17 @@ Em **Aquecimento**, importe PDFs de escalas ou de estudos (Czerny, Hanon…). Ca
 
 Para escalas, escolha a forma (maior, natural, harmônica, melódica) e a tonalidade, organizadas pelo ciclo de quintas; **Sortear** prefere as praticadas há mais tempo. **Praticar** abre o exercício em Praticar, com quatro compassos e o clique de colcheias. Em **Hoje**, o plano começa com um aquecimento curto (5 min): uma revisão vencida ou, senão, o próximo exercício do rodízio. Os PDFs ficam só no seu dispositivo (e nos seus backups); eles não fazem parte do projeto.
 
+## Importar uma pasta de partituras
+
+Em **Repertório → Importar pasta**, escolha uma pasta do computador. O Compasso lista os PDFs dela e das subpastas; desmarque o que não quiser, corrija nome e compositor se precisar e importe. Cada PDF vira uma peça.
+
+- **Google Drive:** instale o Google Drive para computador e deixe-o aberto. Ele aparece como uma unidade (por exemplo, `G:`); escolha uma pasta dentro de **Meu Drive**. Na primeira vez, a busca pode demorar. OneDrive e outras nuvens com pasta no computador funcionam do mesmo jeito.
+- **Nome e compositor** vêm do nome do arquivo: `Chopin - Noturno op. 9.pdf` ou `Noturno op. 9 - Chopin.pdf`. Sem um compositor reconhecido no nome, vale o nome da subpasta; se também não houver, o campo fica vazio.
+- **Buscar novas** aparece depois da primeira importação e marca só o que chegou desde então. Arquivos já importados não se repetem, mesmo renomeados. Os que você deixou de fora continuam na lista, desmarcados.
+- As partituras são copiadas para o app e abrem sem internet. Mudar ou apagar um arquivo na pasta não altera a cópia nem as anotações, e o Compasso nunca altera a pasta.
+
+A escolha de pasta funciona no Chrome e no Edge do computador. No iPad, no Safari e no Firefox, o botão vira **Importar PDFs** e permite escolher vários arquivos de uma vez.
+
 ## Leitura à primeira vista
 
 Em **Leitura**, o app escreve uma partitura nova a cada exercício. São dez níveis, de uma mão em cinco dedos até as duas mãos com síncopes, acidentes, notas duplas e todos os tons do app. Em **Personalizar exercício**, escolha mãos, tonalidade, compasso, tamanho e andamento.

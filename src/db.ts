@@ -16,6 +16,13 @@ import type {
   Routine,
   Capture,
 } from './domain';
+export interface SavedFolder {
+  id: string;
+  handle: FileSystemDirectoryHandle;
+  name: string;
+  /** Folder of scores: files already offered to the student, imported or not (path inside the folder). */
+  seen?: string[];
+}
 class PianoDB extends Dexie {
   pieces!: Table<Piece>;
   assets!: Table<Asset>;
@@ -36,7 +43,7 @@ class PianoDB extends Dexie {
   captures!: Table<Capture>;
   captureChunks!: Table<{ id: string; captureId: string; index: number; blob: Blob }>;
   /** Device-only handles, e.g. the folder chosen for videos. Not part of backups. */
-  handles!: Table<{ id: string; handle: FileSystemDirectoryHandle; name: string }>;
+  handles!: Table<SavedFolder>;
   constructor() {
     super('compasso-piano');
     this.version(1).stores({

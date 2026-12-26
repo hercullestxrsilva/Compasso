@@ -1,4 +1,5 @@
 import { db } from '../db';
+import { folderAllowed, hasFolderPicker, pickFolder } from '../folders';
 
 export type VideoQuality = '720' | '1080';
 
@@ -64,22 +65,9 @@ export function cameraError(error: unknown): string {
 
 // ---------- Saving straight to a folder (File System Access: Chrome and Edge on computers) ----------
 
-type Permissioned = FileSystemDirectoryHandle & {
-  queryPermission?: (d: { mode: 'readwrite' }) => Promise<PermissionState>;
-  requestPermission?: (d: { mode: 'readwrite' }) => Promise<PermissionState>;
-};
-type PickerWindow = Window & {
-  showDirectoryPicker?: (o: {
-    id?: string;
-    mode?: 'readwrite';
-    startIn?: string;
-  }) => Promise<FileSystemDirectoryHandle>;
-};
-
 /** Safari, iPadOS and Firefox cannot write into a folder: their videos stay in the app, ready to download. */
 export const canPickFolder = () =>
-  typeof window !== 'undefined' &&
-  typeof (window as PickerWindow).showDirectoryPicker === 'function' &&
+  hasFolderPicker() &&
   typeof FileSystemFileHandle !== 'undefined' &&
   'createWritable' in FileSystemFileHandle.prototype;
 
@@ -87,18 +75,9 @@ const FOLDER_KEY = 'video-folder';
 
 /** Asks for a folder; null when the student cancels. The choice is remembered on this device. */
 export async function pickVideoFolder(): Promise<FileSystemDirectoryHandle | null> {
-  try {
-    const handle = await (window as PickerWindow).showDirectoryPicker!({
-      id: 'compasso-videos',
-      mode: 'readwrite',
-      startIn: 'videos',
-    });
-    await db.handles.put({ id: FOLDER_KEY, handle, name: handle.name });
-    return handle;
-  } catch (error) {
-    if ((error as { name?: string })?.name === 'AbortError') return null;
-    throw error;
-  }
+  const handle = await pickFolder({ id: 'compasso-videos', mode: 'readwrite', startIn: 'videos' });
+  if (handle) await db.handles.put({ id: FOLDER_KEY, handle, name: handle.name });
+  return handle;
 }
 
 export async function savedVideoFolder(): Promise<FileSystemDirectoryHandle | null> {
@@ -109,10 +88,5 @@ export async function savedVideoFolder(): Promise<FileSystemDirectoryHandle | nu
   }
 }
 
-/** Browsers ask again after a restart: call it from the click that starts the recording. */
-export async function canWrite(handle: FileSystemDirectoryHandle) {
-  const h = handle as Permissioned;
-  if (!h.queryPermission || !h.requestPermission) return true;
-  if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
-  return (await h.requestPermission({ mode: 'readwrite' })) === 'granted';
-}
+/** Call it from the click that starts the recording: the browser may ask for the permission again. */
+export const canWrite = (handle: FileSystemDirectoryHandle) => folderAllowed(handle, 'readwrite');
