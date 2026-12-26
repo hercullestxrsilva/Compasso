@@ -28,17 +28,17 @@ const modeName = (mode: ScaleMode) =>
 /** The scales written by the app: the form, then the key by its signature. */
 export default function ScaleStudies({
   piece,
-  octaves,
+  choices,
   progress,
   onOpen,
 }: {
   piece: BookPiece;
-  octaves: ScaleChoices['octaves'];
+  choices: ScaleChoices;
   progress: ReadonlyMap<string, PieceProgress>;
   onOpen: (number: string) => void;
 }) {
   const current = scaleOfNumber(piece.number) ?? scales[0];
-  const numberOf = (scale: Scale) => scaleNumber(scaleId(scale), octaves);
+  const numberOf = (scale: Scale) => scaleNumber(scaleId(scale), choices);
   const inMode = scales.filter(s => s.mode === current.mode);
   const pickMode = (mode: ScaleMode) => {
     const list = scales.filter(s => s.mode === mode);

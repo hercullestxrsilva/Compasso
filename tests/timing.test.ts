@@ -9,7 +9,9 @@ import { defaultScaleChoices, scaleBook, scaleNumber } from '../src/warmups/scal
 
 const scale = (number: string, octaves: 1 | 2 = 2) => {
   const book = scaleBook({ ...defaultScaleChoices, octaves });
-  return exerciseOf(book.pieces.find(p => p.number === scaleNumber(number, octaves))!);
+  return exerciseOf(
+    book.pieces.find(p => p.number === scaleNumber(number, { octaves, pattern: 'octaves' }))!,
+  );
 };
 const QUARTER = 4;
 /** Seconds of a sixteenth, at a tempo in quarters. */

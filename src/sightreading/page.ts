@@ -41,7 +41,7 @@ export function pulseOf(exercise: Exercise, counted?: number) {
     beats: ticks / beat,
     ticks,
     /** False when the meter changes: the first beat of a bar can no longer be counted from the start. */
-    regular: ticks % bar === 0 && measures.every(m => m.tick % bar === 0),
+    regular: ticks % bar === 0 && measures.every(m => (m.tick - (m.into ?? 0)) % bar === 0),
   };
 }
 

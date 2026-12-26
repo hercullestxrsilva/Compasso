@@ -506,7 +506,7 @@ function Scales({
     <SightReading
       study={{
         book,
-        number: scaleNumber(number, choices.octaves),
+        number: scaleNumber(number, choices),
         onOpen: next => {
           const scale = scaleOfNumber(next);
           if (scale) onOpen(scaleId(scale));

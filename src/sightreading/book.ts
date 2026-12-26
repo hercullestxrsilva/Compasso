@@ -14,7 +14,7 @@ import { letterOf, letters, type Pitch } from './music';
  * marks (> accent, ^ marcato, ' staccato, v staccatissimo, _ tenuto, ! fermata, * trill), ~ tie to the next
  * figure, /1 finger. In a chord, [c4~,e4] ties one note only. ( ) = slur. &c5 before a figure = small grace note.
  * {p} = dynamics.
- * Bars: | |: :| — and 3/2 at the start of a bar changes the meter, key=f#,c# the key signature (key= cancels it).
+ * Bars: | |: :| — with |1 and :|2 for the endings of the first and the second time — and 3/2 at the start of a bar changes the meter, key=f#,c# the key signature (key= cancels it).
  * @g and @f change the clef from there on; @8 starts an 8va line and @0 ends it, with the notes written as
  * printed, an octave below the sound. a // b = two parts on the same staff in this bar, the upper one first.
  * As on paper, a sign holds until the end of the bar and the key signature applies to the rest.
@@ -122,6 +122,7 @@ interface Bar {
   events: BarEvent[];
   repeatFrom: boolean;
   repeatTo: boolean;
+  ending?: 1 | 2;
   signature?: Pitch[];
   clefs: { tick: number; clef: Clef }[];
 }
@@ -141,7 +142,9 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
     small: Written[] = [],
     /** Octaves of the 8va line now and at the start of the bar, where the second part takes it up. */
     octave = 0,
-    barOctave = 0;
+    barOctave = 0,
+    /** Set while the bars belong to the first time. */
+    firstTime: 1 | undefined;
   const newBar = (): Bar => ({ meter, ticks: 0, events: [], repeatFrom: false, repeatTo: false, clefs: [] });
   let bar = newBar();
   /** The one or two parts of the staff. What is held at the end of a bar goes on in the next one. */
@@ -225,10 +228,20 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
       bar.repeatFrom = true;
       continue;
     }
-    if (token === ':|') {
+    if (token === '|1') {
+      close();
+      if (firstTime) fail('falta a casa da 2ª vez, “:|2”, antes de outra da 1ª');
+      firstTime = bar.ending = 1;
+      continue;
+    }
+    if (token === ':|' || token === ':|2') {
       if (!bar.events.length) fail('repetição sem notas antes dela');
+      if (token === ':|2' && !firstTime) fail('“:|2” precisa da casa da 1ª vez, “|1”, antes dela');
+      if (token === ':|' && firstTime) fail('a casa da 1ª vez, “|1”, termina com “:|2”');
       bar.repeatTo = true;
       close();
+      if (firstTime) bar.ending = 2;
+      firstTime = undefined;
       continue;
     }
     if (token === '//') {
@@ -316,6 +329,7 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
     small = [];
   }
   close();
+  if (firstTime) fail('a casa da 1ª vez, “|1”, termina com “:|2”', bars.length);
   if (pending.length) fail('a última nota tem uma ligadura sem continuação', bars.length);
   if (parts.some(p => p.slurred)) fail('uma ligadura ficou aberta', bars.length);
   return bars;
@@ -338,6 +352,18 @@ export function exerciseOf(piece: BookPiece): PrintedExercise {
   const measures: Measure[] = [];
   const clefChanges: PrintedExercise['printed']['clefChanges'] = [];
   const events: Record<ReadingHand, ReadingEvent[]> = { right: [], left: [] };
+  /** A repeat sign inside the bar: ":| |:" between two parts that together have its length. */
+  const isDivided = (i: number) => {
+    const bar = right[i],
+      next = right[i + 1];
+    return (
+      !!next &&
+      (bar.repeatTo || left[i].repeatTo) &&
+      (next.repeatFrom || left[i + 1].repeatFrom) &&
+      bar.meter === next.meter &&
+      bar.ticks + next.ticks === meterTicks(bar.meter)
+    );
+  };
   let tick = 0;
   right.forEach((bar, i) => {
     const other = left[i],
@@ -348,21 +374,26 @@ export function exerciseOf(piece: BookPiece): PrintedExercise {
     if (bar.meter !== other.meter) fail('as mãos têm fórmulas de compasso diferentes');
     if (JSON.stringify(bar.signature) !== JSON.stringify(other.signature))
       fail('as mãos têm armaduras diferentes');
+    if (bar.ending !== other.ending) fail('as mãos têm casas de repetição diferentes');
     if (bar.ticks !== other.ticks) fail('as mãos não têm a mesma duração');
     const first = i === 0,
       last = i === right.length - 1;
     // Only the pickup and the last bar may be incomplete; a closing note may hold for longer.
-    if (bar.ticks < full && !first && !last) fail('faltam tempos');
+    const divided = isDivided(i),
+      into = i && isDivided(i - 1) ? right[i - 1].ticks : 0;
+    if (bar.ticks < full && !first && !last && !divided && !into) fail('faltam tempos');
     if (bar.ticks > full && !(last && bar.ticks % full === 0)) fail('sobram tempos');
-    const ticks = Math.max(full, bar.ticks),
-      pickup = first && bar.ticks < full ? full - bar.ticks : 0;
-    if (ticks % pulse) fail('a figura do andamento não divide o compasso');
+    const ticks = divided || into ? bar.ticks : Math.max(full, bar.ticks),
+      pickup = first && !divided && bar.ticks < full ? full - bar.ticks : 0;
+    if (Math.max(full, ticks) % pulse) fail('a figura do andamento não divide o compasso');
     measures.push({
       tick,
       ticks,
       meter: bar.meter,
       ...((bar.repeatFrom || other.repeatFrom) && { repeatFrom: true }),
       ...((bar.repeatTo || other.repeatTo) && { repeatTo: true }),
+      ...(into && { into }),
+      ...(bar.ending && { ending: bar.ending }),
       ...(bar.signature && { signature: bar.signature }),
     });
     for (const hand of ['right', 'left'] as const) {
@@ -376,7 +407,7 @@ export function exerciseOf(piece: BookPiece): PrintedExercise {
   });
   return {
     meter: piece.meter,
-    bars: measures.length,
+    bars: measures.filter(m => !m.into).length,
     hands: ['right', 'left'],
     events: [...events.right, ...events.left],
     printed: {

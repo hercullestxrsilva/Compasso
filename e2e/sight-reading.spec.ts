@@ -278,6 +278,91 @@ test('two parts on a staff, triplets, a new clef and a new key signature are dra
   expect(errors).toEqual([]);
 });
 
+test('the endings of a repetition, the marks and the words of a piece stay clear of the rest', async ({
+  page,
+}) => {
+  await openReading(page);
+  await page.getByRole('button', { name: 'De um livro' }).click();
+  const piece = {
+    number: '1',
+    title: 'Casas',
+    meter: '2/4',
+    right: '|: g4q a4 |1 b4h :|2 g4q {Da_capo_al_Fine} c5q',
+    // Alone, the C has its stem up; the chords turn it, and the dot has to follow.
+    left: "|: c3e'/5 [g3,c4]e' c3e'/5 [g3,c4]e' |1 c3h :|2 c3h",
+  };
+  await addBook(page, JSON.stringify({ ...notebook, pieces: [piece] }));
+  await expect(page.getByText('toque direto, sem as repetições: a casa 1 e depois a 2')).toBeVisible();
+  const paper = page.locator('.reading-paper[data-drawn="true"]');
+  await expect(paper.locator('.reading-score text', { hasText: /^[12]\.$/ })).toHaveText(['1.', '2.']);
+
+  const { words, edge, gaps } = await paper.evaluate(element => {
+    const texts = [...element.querySelectorAll<SVGTextElement>('.reading-score text')];
+    const place = (text: SVGTextElement) =>
+      new DOMPoint(+text.getAttribute('x')!, +text.getAttribute('y')!).matrixTransform(text.getScreenCTM()!);
+    // The dots of a staccato in the SMuFL fonts.
+    const dots = texts.filter(text => /\uE1E7/.test(text.textContent)).map(place);
+    const fingers = [...element.querySelectorAll<SVGTextElement>('.reading-overlay .finger')].map(place);
+    return {
+      words: texts.find(text => text.textContent === 'Da capo al Fine')!.getBoundingClientRect().right,
+      edge: element.getBoundingClientRect().right,
+      gaps: fingers.map(finger =>
+        Math.min(
+          ...dots.filter(dot => Math.abs(dot.x - finger.x) < 12).map(dot => Math.abs(dot.y - finger.y)),
+        ),
+      ),
+    };
+  });
+  expect(words).toBeLessThan(edge);
+  expect(gaps).toHaveLength(2);
+  for (const gap of gaps) expect(gap).toBeGreaterThan(15);
+  expect(Math.max(...gaps)).toBeLessThan(Infinity);
+});
+
+test('two voices on the same key share one sign', async ({ page }) => {
+  await openReading(page);
+  await page.getByRole('button', { name: 'De um livro' }).click();
+  const piece = {
+    number: '1',
+    title: 'Sinal comum',
+    meter: '2/4',
+    // The flat belongs to both voices; the sharp of the lower voice is under another note.
+    right: 'bb4q a4q // bb4e f4e f#4e d4e | g4h',
+    left: 'c3h | c3h',
+  };
+  await addBook(page, JSON.stringify({ ...notebook, pieces: [piece] }));
+  const paper = page.locator('.reading-paper[data-drawn="true"]');
+  await expect(paper.locator('.reading-score text', { hasText: '\uE260' })).toHaveCount(1);
+  await expect(paper.locator('.reading-score text', { hasText: '\uE262' })).toHaveCount(1);
+});
+
+test('a clef inside the bar stays clear of the note before it', async ({ page }) => {
+  await openReading(page);
+  await page.getByRole('button', { name: 'De um livro' }).click();
+  const piece = {
+    number: '1',
+    title: 'Clave no meio',
+    meter: '2/4',
+    // The dots of the left hand fall together with the note that has the clef.
+    right: 'g4t a4t b4t c5t b4t c5t b4t g4t @f e3t g3t b3t c4t b3t c4t b3t g3t | c3h',
+    left: 'c3q c3e.. c3t | c3h',
+  };
+  await addBook(page, JSON.stringify({ ...notebook, pieces: [piece] }));
+  const paper = page.locator('.reading-paper[data-drawn="true"]');
+  const room = await paper.evaluate(element => {
+    const box = (e: Element) => e.getBoundingClientRect();
+    const heads = [...element.querySelectorAll('.vf-notehead')].map(box).sort((a, b) => a.left - b.left);
+    // The only bass clef that comes after a note: the others open the lines.
+    const [clef] = [...element.querySelectorAll('.reading-score text')]
+      .filter(t => t.textContent === '\uE062')
+      .map(box)
+      .filter(c => c.left > heads[0].right);
+    const before = heads.filter(h => h.left < clef.left).pop()!;
+    return clef.left - before.right;
+  });
+  expect(room).toBeGreaterThan(0);
+});
+
 test('a book fits a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openReading(page);

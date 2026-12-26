@@ -312,6 +312,57 @@ test('the tempo and the evenness of a scale are measured, compared and kept', as
   await expect(before).toHaveCount(0);
 });
 
+test('a scale can be played in thirds, in sixths, in double thirds and in contrary motion', async ({
+  page,
+}) => {
+  await plugPiano(page);
+  await page.goto('/#/aquecimento/escalas/C-major');
+  const variation = page.getByRole('combobox', { name: 'Variação' }),
+    distance = page.getByLabel('Distância entre as mãos'),
+    fingers = page.getByLabel(/^Dedo em todas as notas/),
+    heads = page.locator('.reading-paper[data-drawn="true"] .vf-notehead'),
+    score = page.getByRole('region', { name: 'Partitura', exact: true });
+  await page.getByRole('combobox', { name: 'Extensão' }).selectOption('1');
+  await expect(distance).toBeVisible();
+
+  await variation.selectOption({ label: 'Terças duplas' });
+  await expect(page.getByRole('heading', { name: 'Dó maior em terças duplas' })).toBeVisible();
+  await expect(heads).toHaveCount(60);
+  await expect(fingers).toHaveCount(0);
+  await expect(page.getByText('Cada mão toca duas notas por vez. Sem dedilhado')).toBeVisible();
+
+  await variation.selectOption({ label: 'Em sextas' });
+  await expect(page.getByRole('heading', { name: 'Dó maior em sextas' })).toBeVisible();
+  await expect(heads).toHaveCount(30);
+  await expect(distance).toHaveCount(0);
+  await expect(fingers).toBeVisible();
+
+  await variation.selectOption({ label: 'Movimento contrário' });
+  await expect(page.getByRole('heading', { name: 'Dó maior em movimento contrário' })).toBeVisible();
+  await page.getByRole('button', { name: 'Conectar piano' }).click();
+  await score.getByRole('button', { name: 'Começar' }).click();
+  await expect(page.locator('fieldset.reading-setup[disabled]')).toBeVisible();
+  const up = [60, 62, 64, 65, 67, 69, 71, 72],
+    down = [60, 59, 57, 55, 53, 52, 50, 48];
+  const there = up.map((right, i) => [right, down[i]]);
+  for (const [right, left] of [...there, ...there.slice(0, -1).reverse()]) {
+    await press(page, right);
+    // Both hands leave the same key, and come back to it: once is enough for the two notes.
+    if (left !== right) await press(page, left);
+  }
+  await expect(page.locator('.reading-outcome')).toContainText('100%');
+  await expect(page.locator('.reading-outcome')).toContainText('30 notas certas de primeira');
+
+  // The variation stays for the next key and the next day, and each one has its own results.
+  await page.reload();
+  await expect(page.getByText(/^Dó maior em movimento contrário: 1 vez/)).toBeVisible();
+  await page.getByRole('button', { name: /^Sol maior/ }).click();
+  await expect(page.getByRole('heading', { name: 'Sol maior em movimento contrário' })).toBeVisible();
+  await page.getByRole('button', { name: /^Dó maior/ }).click();
+  await variation.selectOption({ label: 'Em oitavas' });
+  await expect(page.getByText('Dó maior: ainda não tocada')).toBeVisible();
+});
+
 test('without a metronome number in the book, each study keeps the tempo of the student', async ({
   page,
 }) => {
@@ -359,6 +410,63 @@ test('without a metronome number in the book, each study keeps the tempo of the 
   await expect(paper.locator('text', { hasText: 'dim.' })).toHaveCount(1);
   await page.getByRole('button', { name: /^Estudo nº 1, Vivace/ }).click();
   await expect(page.getByLabel('Andamento (♩. por minuto)')).toHaveValue('200');
+});
+
+test('a pickup shares its line, also after a repeat sign that divides the bar', async ({ page }) => {
+  await page.goto('/#/aquecimento');
+  const run = (notes: number) => Array.from({ length: notes }, (_, i) => `${'cdefgab'[i % 7]}5t`).join(' ');
+  await page.getByLabel('Arquivo do livro').setInputFiles({
+    name: 'livro.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        ...technique,
+        pieces: [
+          {
+            number: '1',
+            title: 'Fusas',
+            meter: '6/8',
+            right: `${run(4)} | ${run(24)} | ${run(20)} :| |: ${run(4)} | ${run(24)}`,
+            left: 're | R | c3q. c3q :| |: re | R',
+          },
+          {
+            number: '2',
+            title: 'Vozes',
+            meter: '3/2',
+            right: 'c5h d5h e5h | d5h c5q rq :| |: e5q f5q | c5w.',
+            left: 'c3w. | b2h c3q rq :| |: @g g4q f4q | e4w.',
+          },
+        ],
+      }),
+    ),
+  });
+  const paper = page.locator('.reading-paper[data-drawn="true"]');
+  await expect(paper.locator('.vf-notehead')).toHaveCount(82);
+  // Every run starts on the same key: on the same line, their first notes have the same height.
+  const [pickup, first, end, afterSign] = await paper.evaluate(el => {
+    const notes = [...el.querySelectorAll('.vf-stavenote')].map(note => note.getBoundingClientRect());
+    // In each bar the right hand comes first, and then one or two figures of the left hand.
+    return [0, 4 + 1, 4 + 1 + 24 + 1, 4 + 1 + 24 + 1 + 20 + 2].map(n => ({
+      x: notes[n].left,
+      y: Math.round(notes[n].bottom),
+    }));
+  });
+  expect(Math.abs(first.y - pickup.y)).toBeLessThan(30);
+  expect(first.x).toBeGreaterThan(pickup.x);
+  expect(end.y - first.y).toBeGreaterThan(100);
+  expect(Math.abs(afterSign.y - end.y)).toBeLessThan(30);
+  expect(afterSign.x).toBeGreaterThan(end.x);
+
+  // Few notes before the sign: the rest does not stick to the last one.
+  await page.getByRole('button', { name: /^Estudo nº 2, Vozes/ }).click();
+  await expect(page.getByRole('heading', { name: '2 · Vozes' })).toBeVisible();
+  await expect(paper.locator('.vf-notehead')).toHaveCount(16);
+  const gap = await paper.evaluate(el => {
+    const notes = [...el.querySelectorAll('.vf-stavenote')].map(note => note.getBoundingClientRect());
+    // The first bar has four figures, and the second one starts with a half note, a quarter note and a rest.
+    return notes[6].left - notes[5].right;
+  });
+  expect(gap).toBeGreaterThan(8);
 });
 
 test('a technique book fits a phone', async ({ page }) => {

@@ -81,9 +81,10 @@ Na barra lateral (no celular, no cabeçalho), **Iniciar estudo** liga um relógi
 A primeira aba do **Aquecimento** traz 57 escalas escritas pelo próprio app, sem precisar de arquivo: 12 maiores e 15 menores nas formas natural, harmônica e melódica, com o dedilhado usual. Escolha a forma e a tonalidade, e toque: funciona como a Leitura, com o piano MIDI, com o teclado na tela ou por sua própria avaliação.
 
 - **Mãos**, juntas ou uma de cada vez; **Extensão** de uma ou duas oitavas; **Distância entre as mãos** de uma ou duas oitavas.
-- O dedilhado aparece nas pontas e nas passagens do polegar. **Dedo em todas as notas** mostra os outros.
+- **Variação**: em oitavas; em terças (a esquerda na tônica, a direita uma terça e uma oitava acima); em sextas (a direita na tônica, a esquerda uma sexta abaixo); terças duplas (duas notas em cada mão); movimento contrário (as mãos saem da mesma tecla, abrem e voltam). Na menor melódica em movimento contrário, cada mão segue o próprio sentido: sobe com o 6º e o 7º graus elevados e desce natural.
+- O dedilhado aparece nas pontas e nas passagens do polegar. **Dedo em todas as notas** mostra os outros. As terças duplas vêm sem dedilhado.
 - **Com metrônomo**, o andamento começa em ♩ = 60 e, depois, no último que você usou naquela escala. Embaixo dos botões fica o mais rápido em que as duas mãos chegaram a 90%.
-- Cada botão mostra a armadura, o melhor resultado e um ponto nas tocadas nos últimos dois dias. Uma e duas oitavas têm resultados separados. **Sortear** prefere as tocadas há mais tempo.
+- Cada botão mostra a armadura, o melhor resultado e um ponto nas tocadas nos últimos dois dias. Cada extensão e cada variação têm resultados separados. **Sortear** prefere as tocadas há mais tempo.
 - O app avisa quando a nota está certa em outra oitava e quando os erros se juntam nas passagens do polegar.
 - Com o piano MIDI, o resultado traz o **andamento** em que você tocou e a **regularidade** entre as notas; veja [Andamento e regularidade](#andamento-e-regularidade).
 
@@ -168,7 +169,7 @@ O arquivo tem este formato, com uma linha de texto por mão:
 - **Nota:** letra, sinal impresso (`#`, `b`, `n`, `##` ou `bb`) e oitava; `c4` é o Dó central. Acorde: `[c4,e4]`. Como no papel, o sinal vale até o fim do compasso e a armadura vale para o resto.
 - **Duração:** `w` semibreve, `h` mínima, `q` semínima (ou nada), `e` colcheia, `s` semicolcheia, `t` fusa; `.` pontua e `..` pontua duas vezes; `3`, `5`, `6` e `7` depois da figura formam quiálteras: `e3` é uma colcheia de tercina e `t5`, uma de cinco fusas no tempo de quatro. `r` é pausa, `R`, o compasso inteiro em pausa, e `x`, um silêncio que não aparece na partitura.
 - **Depois da duração, nesta ordem:** marcas (`>` acento, `^` marcato, `'` staccato, `v` staccatissimo, `_` tenuto, `!` fermata, `*` trinado), `~` ligadura de valor, `/1` dedo. `[c4~,e4]` liga só uma nota do acorde. `(` e `)` abrem e fecham a ligadura de frase; `{mf}` é dinâmica (`{più_f}`: o `_` vira espaço).
-- **Compassos:** `|`, `|:` e `:|`. `3/4` no começo de um compasso muda a fórmula; `key=f#,c#` muda a armadura e `key=` a cancela, sempre nas duas mãos.
+- **Compassos:** `|`, `|:` e `:|`. Casas de 1ª e 2ª vez: `|1` antes da primeira e `:|2` entre as duas; como não há repetição, toca-se uma depois da outra. `:| |:` no meio de um compasso o divide em duas partes, que juntas têm a duração dele. `3/4` no começo de um compasso muda a fórmula; `key=f#,c#` muda a armadura e `key=` a cancela, sempre nas duas mãos.
 - **Claves:** `"leftClef": "treble"` começa a mão esquerda em clave de Sol (`"rightClef": "bass"`, a direita em clave de Fá). `@g` e `@f` mudam a clave no meio da peça.
 - **Linha de oitava:** `@8` começa o 8va e `@0` termina, com as notas escritas como no papel. **Apojatura:** `&c5 d5q`, ou `&c5,d5 e5q` para duas notas pequenas.
 - **Duas vozes na mesma pauta:** `g4w // c4h e4h`, a de cima primeiro, só nos compassos que precisam.

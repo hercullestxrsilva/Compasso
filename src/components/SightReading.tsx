@@ -65,7 +65,13 @@ import {
 } from '../sightreading/prefs';
 import { recordReading } from '../sightreading/store';
 import { timingOf, type Timing } from '../sightreading/timing';
-import { SCALE_BPM, type ScaleChoices } from '../warmups/scale-book';
+import {
+  hasDistance,
+  hasFingers,
+  SCALE_BPM,
+  type ScaleChoices,
+  type ScalePattern,
+} from '../warmups/scale-book';
 import { errorText, Field, Modal, type Notify } from './common';
 import NumberField from './practice/NumberField';
 import BookPicker, { figureOf, figures, pieceNumber, tempoText } from './reading/BookPicker';
@@ -134,6 +140,22 @@ const optionsOf = ({ level, hands, key, meter, bars }: ReadingPrefs): ReadingOpt
   meter,
   bars,
 });
+
+const patternText: Record<ScalePattern, string> = {
+  octaves: 'Em oitavas',
+  thirds: 'Em terças',
+  sixths: 'Em sextas',
+  'double-thirds': 'Terças duplas',
+  contrary: 'Movimento contrário',
+};
+/** What each hand does, where the name does not say it all. */
+const patternHint: Partial<Record<ScalePattern, string>> = {
+  thirds: 'A esquerda começa na tônica, e a direita, uma terça mais uma oitava acima.',
+  sixths: 'A direita começa na tônica, e a esquerda, uma sexta abaixo.',
+  'double-thirds':
+    'Cada mão toca duas notas por vez. Sem dedilhado: há mais de um usual; siga o do seu professor ou método.',
+  contrary: 'As duas mãos saem da mesma tecla, abrem e voltam.',
+};
 
 /** A technique book, open in Aquecimento. */
 export interface Study {
@@ -661,6 +683,18 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
         </Field>
         {scales && (
           <>
+            <Field label="Variação">
+              <select
+                value={scales.choices.pattern}
+                onChange={e => scales.onChange({ pattern: e.target.value as ScalePattern })}
+              >
+                {(Object.keys(patternText) as ScalePattern[]).map(pattern => (
+                  <option key={pattern} value={pattern}>
+                    {patternText[pattern]}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <Field label="Extensão">
               <select
                 value={scales.choices.octaves}
@@ -670,7 +704,7 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
                 <option value={2}>Duas oitavas</option>
               </select>
             </Field>
-            {!oneHand && (
+            {!oneHand && hasDistance(scales.choices.pattern) && (
               <Field label="Distância entre as mãos">
                 <select
                   value={scales.choices.apart}
@@ -754,9 +788,12 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
           </>
         )}
       </div>
+      {scales && patternHint[scales.choices.pattern] && (!oneHand || !hasFingers(scales.choices.pattern)) && (
+        <p className="hint">{patternHint[scales.choices.pattern]}</p>
+      )}
       {(tempo || scales) && (
         <div className="reading-toggles">
-          {scales && (
+          {scales && hasFingers(scales.choices.pattern) && (
             <label>
               <input
                 type="checkbox"
@@ -831,12 +868,7 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
           </div>
         )}
         {scales && piece ? (
-          <ScaleStudies
-            piece={piece}
-            octaves={scales.choices.octaves}
-            progress={progress}
-            onOpen={study.onOpen}
-          />
+          <ScaleStudies piece={piece} choices={scales.choices} progress={progress} onOpen={study.onOpen} />
         ) : study && piece ? (
           <StudyPicker
             book={study.book}
@@ -1033,7 +1065,9 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
                     (beat === printed.printed.beat
                       ? `aqui ${bpm} BPM`
                       : `aqui ${figures[beat === 6 ? 'q.' : beat === 4 ? 'q' : 'e']} = ${pulseBpm}`),
-                  printed.printed.measures.some(m => m.repeatTo) && 'toque direto, sem as repetições',
+                  printed.printed.measures.some(m => m.ending)
+                    ? 'toque direto, sem as repetições: a casa 1 e depois a 2'
+                    : printed.printed.measures.some(m => m.repeatTo) && 'toque direto, sem as repetições',
                 ]
                   .filter(Boolean)
                   .join(' · ')}

@@ -166,8 +166,8 @@ const writtenTicks = ({ ticks, tuplet }: ReadingEvent) =>
   tuplet ? (ticks * tuplet.notes) / tuplet.time : ticks;
 
 /** The figure in VexFlow. `others` are the notes of the other part of the staff, that a rest has to clear. */
-function staveNote(event: ReadingEvent, clef: Clef, barTicks: number, others: number[]) {
-  const wholeBar = !event.pitches.length && !event.hidden && event.ticks === barTicks;
+function staveNote(event: ReadingEvent, clef: Clef, whole: boolean, others: number[]) {
+  const wholeBar = !event.pitches.length && !event.hidden && whole;
   const [duration, dots] = wholeBar
     ? (['w', 0] as const)
     : durations[Math.round(writtenTicks(event) * 2) / 2];
@@ -280,6 +280,15 @@ function tupletsOf(events: ReadingEvent[]) {
 /** The number of a tuplet goes over the stems that go up and under the ones that go down. */
 const isOverStems = (notes: Note[]) => notes.some(note => note.getStemDirection() === Stem.UP);
 
+/** What is left of the groups of a bar after its first ticks, when a repeat sign divides it. */
+function groupsFrom(into: number, groups: Fraction[]) {
+  let end = 0;
+  return groups.flatMap(group => {
+    const size = (group.numerator * 16) / group.denominator;
+    end += size;
+    return end <= into ? [] : [end - size >= into ? group : new Fraction(end - into, 16)];
+  });
+}
 /** How eighths are joined in a bar of a book: by half bars when nothing is shorter or longer in them. */
 function beamGroups(events: ReadingEvent[], tick: number, meter: string) {
   const [numerator, denominator] = meter.split('/').map(Number);
@@ -318,7 +327,7 @@ export const fontsReady = () =>
 function drawMarks(
   context: RenderContext,
   exercise: Exercise,
-  { figures, bars, systems, scale }: ScoreLayout,
+  { figures, bars, systems, scale, width }: ScoreLayout,
   columns: ReadonlyMap<number, { x: number; system: number }>,
   numbers: TupletNumber[],
   reaches: Reach[],
@@ -447,9 +456,15 @@ function drawMarks(
   exercise.events.forEach((event, index) => {
     const column = columns.get(index);
     if (!event.dynamic || !column) return;
+    const signs = [...event.dynamic].map(c => dynamicSigns[c]),
+      text = signs.every(Boolean) ? signs.join('') : event.dynamic;
+    if (text !== event.dynamic) context.setFont('Bravura', 28);
+    else context.setFont('Georgia, serif', 13, 'normal', 'italic');
     const staff = staffOf(event.hand, column.system),
-      x1 = column.x / scale - 12,
-      x2 = x1 + 12 + event.dynamic.length * 7;
+      long = context.measureText(text).width,
+      // A text at the end of the line stops before the bar line, instead of leaving the page.
+      x1 = Math.min(column.x / scale - 12, width / scale - long - 20),
+      x2 = x1 + long;
     // What the sign has to clear: the figures of both parts and the finger written under the lower one.
     const near = [...figures].filter(
       ([, f]) =>
@@ -484,12 +499,16 @@ function drawMarks(
       x2,
       by: right ? y + 6 - staff.bottom : staff.top - y + 16,
     });
-    const signs = [...event.dynamic].map(c => dynamicSigns[c]);
-    if (signs.every(Boolean)) context.setFont('Bravura', 28);
-    else context.setFont('Georgia, serif', 13, 'normal', 'italic');
-    context.fillText(signs.every(Boolean) ? signs.join('') : event.dynamic, x1, y);
+    context.fillText(text, x1, y);
   });
   context.restore();
+}
+
+/** The top of a figure, with the finger that is written over it. */
+function topOf(event: ReadingEvent, figure: { top: number }, staffTop: number, scale: number) {
+  // The finger is over the staff, even when the note is not.
+  const finger = event.finger && goesAbove(event);
+  return finger ? Math.min(figure.top / scale, staffTop) - LABEL / scale : figure.top / scale;
 }
 
 /** The 8va lines: over the staff and over everything that is written on it. */
@@ -525,10 +544,7 @@ function drawOctaves(
         top,
         ...run.map(({ event, index }) => {
           const figure = figures.get(index);
-          if (!figure) return top;
-          // The finger is over the staff, even when the note is not.
-          const finger = event.finger && goesAbove(event);
-          return finger ? Math.min(figure.top / scale, top) - LABEL / scale : figure.top / scale;
+          return figure ? topOf(event, figure, top, scale) : top;
         }),
         ...reaches
           .filter(r => r.hand === hand && r.above && r.system === system && r.x1 < x2 && r.x2 > x1)
@@ -553,6 +569,53 @@ function drawOctaves(
       reaches.push({ hand, above: true, system, x1, x2, by: top - y + 14 });
     }
   }
+}
+
+/** The brackets of the first and the second time: over the upper staff and over everything that is written on it. */
+function drawEndings(
+  context: RenderContext,
+  { hands: [hand], events, printed }: Exercise,
+  { figures, systems, bars, scale }: ScoreLayout,
+  reaches: Reach[],
+) {
+  const { measures } = printed!;
+  measures.forEach(({ ending }, first) => {
+    if (!ending) return;
+    // The second one stays open: the page does not say where it ends.
+    const last = ending === 1 ? measures.findIndex((m, i) => i >= first && m.repeatTo) : first;
+    for (let from = first, to = first; from <= last; from = to = to + 1) {
+      const { system } = bars[from];
+      while (to < last && bars[to + 1].system === system) to++;
+      const top = systems[system].top / scale,
+        x1 = bars[from].x / scale + 1,
+        x2 = bars[to].end / scale - 3;
+      const y =
+        Math.min(
+          top,
+          ...[...figures]
+            .filter(([, f]) => f.hand === hand && f.system === system)
+            .filter(([, f]) => f.x / scale > x1 && f.x / scale < x2)
+            .map(([index, figure]) => topOf(events[index], figure, top, scale)),
+          ...reaches
+            .filter(r => r.hand === hand && r.above && r.system === system && r.x1 < x2 && r.x2 > x1)
+            .map(r => top - r.by),
+        ) - 18;
+      context.save();
+      context.setLineWidth(1);
+      context.beginPath();
+      if (from === first) {
+        context.moveTo(x1, y + 14);
+        context.lineTo(x1, y);
+      } else context.moveTo(x1, y);
+      context.lineTo(x2, y);
+      if (ending === 1 && to === last) context.lineTo(x2, y + 14);
+      context.stroke();
+      context.setFont('Georgia, serif', 12);
+      if (from === first) context.fillText(`${ending}.`, x1 + 5, y + 13);
+      context.restore();
+      reaches.push({ hand, above: true, system, x1, x2, by: top - y + 4 });
+    }
+  });
 }
 
 /** Notes, one after the other, that make a bar crowded. */
@@ -593,6 +656,18 @@ function roomsFor(exercise: Exercise, { systems, figures, scale }: ScoreLayout, 
   });
 }
 
+/** Moves the notes of a bar apart, in the same proportion, until they fill the room. */
+function spreadOut(formatter: Formatter, room: number) {
+  const { list = [], map = {} } = formatter.getTickContexts() ?? {};
+  const columns = list.map(tick => map[tick]),
+    first = columns[0],
+    last = columns[columns.length - 1];
+  if (columns.length < 2) return;
+  const from = first.getX(),
+    stretch = (room - last.getWidth() - from) / (last.getX() - from);
+  if (stretch > 1) for (const column of columns) column.setX(from + (column.getX() - from) * stretch);
+}
+
 /**
  * Draws the exercise as SVG in `host`, breaking the lines to fit `width` CSS pixels. A printed piece may need more
  * room between its staves than usual; that is only known once it is drawn, and then it is drawn again.
@@ -621,7 +696,11 @@ export function drawScore(
     return clef !== clefAt(exercise, hand, next.tick - 0.1) ? clef : null;
   };
 
-  const bars = measures.map(({ tick, ticks: barTicks, meter }, bar) => {
+  /** Whether a rest with this length has the whole bar for itself; half of a divided bar is not one. */
+  const isWhole = (bar: number, length: number) =>
+    length === measures[bar].ticks && !measures[bar].into && !measures[bar + 1]?.into;
+
+  const bars = measures.map(({ tick, ticks: barTicks, meter, into = 0 }, bar) => {
     const formatter = new Formatter();
     const [numerator, denominator] = meter.split('/').map(Number);
     const parts = hands.flatMap((hand, row) => {
@@ -637,9 +716,7 @@ export function drawScore(
               ? o.event.pitches.map(p => placeOf(o.event, p.step))
               : [],
           );
-          const note = staveNote(event, clefAt(exercise, hand, event.tick), barTicks, others);
-          if (note instanceof StaveNote) addMarks(event, note);
-          return note;
+          return staveNote(event, clefAt(exercise, hand, event.tick), isWhole(bar, event.ticks), others);
         });
         const tuplets = tupletsOf(events.map(e => e.event)).map(
           group =>
@@ -647,6 +724,8 @@ export function drawScore(
               numNotes: group.notes,
               notesOccupied: group.time,
               bracketed: true,
+              // Books write 6 and not 6:4.
+              ratioed: false,
             }),
         );
         const voice = new Voice({ numBeats: numerator, beatValue: denominator })
@@ -661,8 +740,17 @@ export function drawScore(
             const note = notes[n];
             // The first sign goes beside the heads and the next ones farther out: from the right head to the left.
             for (let p = event.pitches.length - 1; p >= 0; p--) {
-              const { alter, sign } = event.pitches[p];
-              if (sign) note.addModifier(new Accidental(signOf(alter) || 'n'), p);
+              const { alter, sign, step } = event.pitches[p];
+              // Two voices on the same key share one sign: side by side, two flats read as a double flat.
+              const shared =
+                event.part === 'lower' &&
+                all.some(
+                  o =>
+                    o.event.part !== 'lower' &&
+                    o.event.tick === event.tick &&
+                    o.event.pitches.some(q => q.sign && q.step === step && q.alter === alter),
+                );
+              if (sign && !shared) note.addModifier(new Accidental(signOf(alter) || 'n'), p);
             }
             const change = exercise.printed!.clefChanges.find(
               c => c.hand === hand && c.tick === event.tick && c.tick > tick,
@@ -671,16 +759,18 @@ export function drawScore(
               note.addModifier(new NoteSubGroup([new ClefNote(change.clef, 'small')]), 0);
           });
       else Accidental.applyAccidentals([staff[0].voice], exercise.key);
-      formatter.joinVoices(staff.map(s => s.voice));
-      return staff.map(line => {
+      const beamed = staff.map(line => {
         const beams = Beam.generateBeams(
           line.notes,
           printed
             ? {
-                groups: beamGroups(
-                  line.events.map(e => e.event),
-                  tick,
-                  meter,
+                groups: groupsFrom(
+                  into,
+                  beamGroups(
+                    line.events.map(e => e.event),
+                    tick - into,
+                    meter,
+                  ),
                 ),
                 maintainStemDirections: line.events.some(e => e.event.part),
               }
@@ -691,14 +781,22 @@ export function drawScore(
           tuplet.setBracketed(!notes.every(note => note.hasBeam()));
           tuplet.setTupletLocation(isOverStems(notes) ? 1 : -1);
         }
+        // A beam may turn the stems, and the small marks go on the other side of them.
+        line.events.forEach(({ event }, n) => {
+          const note = line.notes[n];
+          if (note instanceof StaveNote) addMarks(event, note);
+        });
         return { ...line, beams };
       });
+      formatter.joinVoices(staff.map(s => s.voice));
+      return beamed;
     });
     const need = formatter.preCalculateMinTotalWidth(parts.map(p => p.voice));
     // Signs that take room inside the line: a new meter and the dots of a repetition.
     const signs =
       (bar && meterAt(bar) ? 26 : 0) +
       (measures[bar].repeatFrom ? 18 : 0) +
+      (measures[bar].repeatTo ? 12 : 0) +
       (bar && measures[bar].signature ? 12 * Math.max(1, measures[bar].signature!.length) + 8 : 0) +
       (hands.some(hand => endClef(hand, bar)) ? 24 : 0);
     // Two half notes alone in a bar need more air than their heads.
@@ -707,10 +805,17 @@ export function drawScore(
     const least = (formatter.getTickContexts()?.array ?? []).reduce((sum, c) => sum + c.getWidth(), 0);
     // VexFlow asks for about twice what a printed page gives to a long run of notes.
     const comfort = columns >= RUN ? Math.min(need * 1.1, least * 1.2) : need * 1.1;
+    // A pickup is written at the end of its bar.
+    const start = Math.min(...parts.flatMap(p => p.events.map(e => e.event.tick)));
+    const isPart = !!into || !!measures[bar + 1]?.into;
     return {
       formatter,
       parts,
-      need: Math.max(columns > 1 ? 92 : 62, comfort + 20) + signs,
+      /** One of the two parts of a bar divided by a repeat sign. */
+      isPart,
+      /** A pickup, at the start of the piece or after a repeat sign. */
+      isShort: tick + barTicks - start <= (numerator * 16) / denominator / 2,
+      need: Math.max(columns > 2 && isPart ? 116 : columns > 1 ? 92 : 62, comfort + 20) + signs,
       least: least + signs + Stave.defaultPadding + 6,
     };
   });
@@ -751,9 +856,9 @@ export function drawScore(
   /** Room for the clef and the signs of a line that starts with this bar. */
   const header = (bar: number) =>
     (headers[bar] ??= Math.max(...hands.map(hand => newStave(hand, bar, true, 0, 0, 500).getNoteStartX())));
-  /** How much of the line these bars fill, up to 1. */
-  const fill = (from: number, to: number, scale: number) =>
-    bars.slice(from, to).reduce((sum, b) => sum + b.need, 0) / (width / scale - 6 - left - header(from));
+  /** How much of the line these bars fill, up to 1: with the room that reads well, or with the least they take. */
+  const fill = (from: number, to: number, scale: number, room: 'need' | 'least' = 'need') =>
+    bars.slice(from, to).reduce((sum, b) => sum + b[room], 0) / (width / scale - 6 - left - header(from));
   /** First bar of each line, all of them with about the same number of bars; one a line when nothing else fits. */
   const evenLines = (scale: number) =>
     (printed ? [6, 5, 4, 3, 2] : [4, 2])
@@ -781,12 +886,21 @@ export function drawScore(
     for (let at = bars.length; at > 0; at = best[at].from) starts.unshift(best[at].from);
     return starts;
   };
+  /** A pickup alone in its line, stretched from side to side, goes with the bar after it when both can fit. */
+  const joinPickups = (starts: number[], scale: number) =>
+    starts.filter(
+      (from, i) =>
+        !i ||
+        !bars[from - 1].isShort ||
+        starts[i - 1] !== from - 1 ||
+        fill(from - 1, starts[i + 1] ?? bars.length, scale, 'least') > 1,
+    );
   /** Regular lines are easier to follow, unless a crowded bar would make all of them short. */
   const linesAt = (scale: number) => {
     const even = evenLines(scale);
     if (!printed) return even;
     const full = fullLines(scale);
-    return full.length < even.length * 0.8 ? full : even;
+    return joinPickups(full.length < even.length * 0.8 ? full : even, scale);
   };
   // Slightly smaller notes are better than one bar per line.
   const size = width < 520 ? 0.85 : width < 900 ? 1.05 : 1.25;
@@ -845,7 +959,7 @@ export function drawScore(
       to: band.to * scale,
     });
     let x = left;
-    line.forEach(({ formatter, parts, need }, i) => {
+    line.forEach(({ formatter, parts, need, isPart }, i) => {
       const bar = from + i,
         last = bar === bars.length - 1,
         { tick, ticks: barTicks, repeatFrom, repeatTo } = measures[bar];
@@ -882,14 +996,22 @@ export function drawScore(
             .setContext(context)
             .draw();
       }
+      const room = Math.min(...staves.map(stave => stave.getNoteEndX())) - noteX - Stave.defaultPadding;
       formatter.format(
         parts.map(p => p.voice),
-        Math.min(...staves.map(stave => stave.getNoteEndX())) - noteX - Stave.defaultPadding,
+        room,
       );
+      // VexFlow keeps for the end of the bar the room that its notes need when they are few.
+      if (isPart) spreadOut(formatter, room - 10);
       clearDots(parts);
       for (const part of parts) {
         // The beams set the length of the stems, and the marks over the stems are drawn with the notes.
-        for (const note of part.notes) note.setStave(staves[part.row]);
+        for (const note of part.notes) {
+          note.setStave(staves[part.row]);
+          // VexFlow also moves a clef inside the bar back by the dots after the note, those of the other hand included.
+          for (const clef of note.getModifiersByType(NoteSubGroup.CATEGORY))
+            clef.setSpacingFromNextModifier(note.getTickContext().getMetrics().modRightPx);
+        }
         for (const beam of part.beams) beam.postFormat();
         part.voice.draw(context, staves[part.row]);
         const staffTop = top + part.row * (STAFF + gap);
@@ -933,10 +1055,9 @@ export function drawScore(
           drawn.set(index, { note, system });
           const center = (note.getAbsoluteX() + note.getGlyphWidth() / 2) * scale;
           // The rest of a whole bar is centred, but what is written with it starts with the bar.
-          const centred = !event.pitches.length && event.ticks === barTicks;
+          const centred = !event.pitches.length && isWhole(bar, event.ticks);
           columns.set(index, { x: centred ? noteX * scale + 12 : center, system });
-          if (event.pitches.length || event.ticks !== barTicks)
-            layout.anchors.push({ tick: event.tick, x: center, system });
+          if (!centred) layout.anchors.push({ tick: event.tick, x: center, system });
           const figure = note.getSVGElement(),
             heads = figure?.querySelectorAll('.vf-notehead');
           // A clef drawn with the note (SMuFL clefs are U+E050 to U+E07F) does not take the colour of its result.
@@ -963,8 +1084,8 @@ export function drawScore(
               ys.push(note.getYs()[0] - (step - event.pitches[0].step) * 5 - GRACE_STEM);
             // Accents are outside the staff, and so is whatever is written next to them.
             const { above, below } = outerRoom(event);
-            // A dot or a dash goes beside the head, or outside with two parts.
-            const beside = Math.max(0, ...(event.marks ?? []).map(mark => besideHead[mark] ?? 0)),
+            // A dot or a dash goes beside the head, or outside with two parts; two of them, one over the other.
+            const beside = (event.marks ?? []).reduce((sum, mark) => sum + (besideHead[mark] ?? 0), 0),
               over = event.part ? goesAbove(event) : note.getStemDirection() === Stem.DOWN;
             // The number of a tuplet, for the note that is next to it.
             const beyond = groups
@@ -1024,6 +1145,7 @@ export function drawScore(
   if (printed) {
     drawMarks(context, exercise, layout, columns, numbers, reaches);
     drawOctaves(context, exercise, layout, columns, reaches);
+    drawEndings(context, exercise, layout, reaches);
     if (!rooms) {
       const needed = roomsFor(exercise, layout, reaches);
       if (needed.some(n => n.head > HEADROOM || n.gap > PRINTED_GAP || n.foot > FOOTROOM))

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { backupTables, makeBackupZip, openBackup } from '../src/backup';
 import { db } from '../src/db';
-import { BOOK_FORMAT, exerciseOf, parseBook, type BookPiece } from '../src/sightreading/book';
+import { BOOK_FORMAT, BookError, exerciseOf, parseBook, type BookPiece } from '../src/sightreading/book';
 import { importBook, removeBook } from '../src/sightreading/books';
 import { targetsOf } from '../src/sightreading/generator';
 import { insightOf, resultOf, TempoJudge, WaitJudge } from '../src/sightreading/judge';
@@ -103,6 +103,46 @@ describe('exerciseOf', () => {
     const exercise = exerciseOf(piece({ right: '|: {mf} c4w> :| d4w | e4w', left: '|: c3w :| R | R' }));
     expect(measuresOf(exercise)[0]).toMatchObject({ repeatFrom: true, repeatTo: true });
     expect(exercise.events[0]).toMatchObject({ marks: ['accent'], dynamic: 'mf' });
+  });
+
+  it('marks the endings of the first and the second time, which follow each other', () => {
+    const exercise = exerciseOf(piece({ right: '|: c4w |1 d4w :|2 e4w', left: '|: c3w |1 d3w :|2 e3w' }));
+    expect(measuresOf(exercise).map(m => [m.tick, m.ending, !!m.repeatTo])).toEqual([
+      [0, undefined, false],
+      [16, 1, true],
+      [32, 2, false],
+    ]);
+    const wrong = (right: string, left = right) =>
+      expect(() => exerciseOf(piece({ right, left }))).toThrow(BookError);
+    wrong('c4w |1 d4w :| e4w');
+    wrong('c4w | d4w :|2 e4w');
+    wrong('c4w |1 d4w | e4w');
+    wrong('c4w |1 d4w |1 e4w :|2 f4w');
+    wrong('c4w |1 d4w :|2 e4w', 'c3w | d3w :| e3w');
+  });
+
+  it('lets a repeat sign divide a bar, and the beat goes on through it', () => {
+    const exercise = exerciseOf(
+      piece({
+        right: 'c4q | c4h. :| |: d4q | e4w | c4h.',
+        left: 'rq | c3h. :| |: rq | c3w | c3h.',
+      }),
+    );
+    expect(measuresOf(exercise).map(m => [m.tick, m.ticks, m.into])).toEqual([
+      [0, 16, undefined],
+      [16, 12, undefined],
+      [28, 4, 12],
+      [32, 16, undefined],
+      [48, 16, undefined],
+    ]);
+    expect(exercise.bars).toBe(4);
+    expect(pulseOf(exercise)).toMatchObject({ perBar: 4, beats: 16, regular: true });
+    expect(exercise.events.filter(e => e.hand === 'right').map(e => e.tick)).toEqual([12, 16, 28, 32, 48]);
+    const wrong = (right: string) =>
+      expect(() => exerciseOf(piece({ right, left: right }))).toThrow(BookError);
+    wrong('c4w | c4h. :| d4q | e4w');
+    wrong('c4w | c4h. | d4q | e4w');
+    wrong('c4w | c4h. :| |: d4h | e4w');
   });
 
   it('reads triplets, and both hands meet after them', () => {

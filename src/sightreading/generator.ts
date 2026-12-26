@@ -58,6 +58,10 @@ export interface Measure {
   /** Repeat signs around it. They are shown, not followed: the second time is no longer at first sight. */
   repeatFrom?: boolean;
   repeatTo?: boolean;
+  /** Ticks of its bar already gone, for the second part of a bar that a repeat sign divides. */
+  into?: number;
+  /** Start of the bracket for the first or the second time; both are played, one after the other. */
+  ending?: 1 | 2;
   /** A new key signature from this bar on; empty when the signs are cancelled. */
   signature?: Pitch[];
 }
