@@ -1,0 +1,72 @@
+import { db } from '../db';
+import { defaultConfig, now, uid, type Session } from '../domain';
+import { plural } from '../practice/stats';
+import { readingScore, type Reading } from './model';
+
+export const SESSION_TITLE = 'Leitura à primeira vista';
+/** Exercises closer than this belong to the same sitting, and to one session in Evolução. */
+const SITTING_MS = 15 * 60 * 1000;
+/** The summary the app writes; a note edited by the student is left alone. */
+const autoNote = /^Nível \d+ · \d+ exercícios?(, \d+% em média)?$/;
+
+function sittingNote(readings: Reading[], level: number) {
+  const scores = readings.map(readingScore).filter(score => score !== undefined);
+  const mean = scores.length ? Math.round(scores.reduce((sum, n) => sum + n, 0) / scores.length) : null;
+  return `Nível ${level} · ${plural(readings.length, 'exercício', 'exercícios')}${mean === null ? '' : `, ${mean}% em média`}`;
+}
+
+/**
+ * Adds the time of an exercise to the practice history, so it counts for goals and challenges, and the result
+ * when it was finished. A sitting is a single session, however many exercises it has.
+ */
+export async function recordReading(
+  seconds: number,
+  startedAt: string,
+  hand: Session['hand'],
+  result?: Omit<Reading, 'id' | 'sessionId' | 'createdAt' | 'seconds'>,
+) {
+  if (seconds < 1 && !result) return;
+  await db.transaction('rw', [db.sessions, db.readings], async () => {
+    const endedAt = now();
+    const recent = await db.sessions
+      .where('startedAt')
+      .above(new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString())
+      .filter(
+        s =>
+          s.kind === 'free' &&
+          s.title === SESSION_TITLE &&
+          Date.parse(startedAt) - Date.parse(s.endedAt) < SITTING_MS,
+      )
+      .last();
+    const session: Session = recent ?? {
+      id: uid(),
+      kind: 'free',
+      title: SESSION_TITLE,
+      hand,
+      // Not a metronome cycle: no tempo is attributed to the session.
+      config: { ...defaultConfig, metronome: false, mode: 'seconds', repetitions: 1, seconds: 60 },
+      startedAt,
+      endedAt,
+      activeSeconds: 0,
+      completedRepetitions: 0,
+      note: '',
+      completed: true,
+    };
+    if (result)
+      await db.readings.add({ ...result, id: uid(), sessionId: session.id, createdAt: endedAt, seconds });
+    const readings = (await db.readings.orderBy('createdAt').reverse().limit(200).toArray()).filter(
+      r => r.sessionId === session.id,
+    );
+    await db.sessions.put({
+      ...session,
+      hand: session.hand === hand ? hand : 'both',
+      endedAt,
+      activeSeconds: session.activeSeconds + seconds,
+      completedRepetitions: readings.length,
+      note:
+        readings.length && (!session.note || autoNote.test(session.note))
+          ? sittingNote(readings, readings[0].level)
+          : session.note,
+    });
+  });
+}

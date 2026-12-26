@@ -725,3 +725,15 @@
   border-radius: var(--radius-md);
   background: #000;
 }
+.recent-piece {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.recent-piece h3 {
+  margin: var(--space-1) 0;
+}

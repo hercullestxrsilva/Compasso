@@ -25,10 +25,10 @@ export function TopbarActivity() {
   const show = () => {
     const control = recording
       ? document.querySelector<HTMLElement>('.recorder .btn.danger')
-      : document.querySelector<HTMLElement>('.practice-console .play-btn');
+      : document.querySelector<HTMLElement>('.practice-console .play-btn, .reading-main');
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     if (!control) return window.scrollTo({ top: 0, behavior });
-    (control.closest('.recorder, .practice-console') ?? control).scrollIntoView({
+    (control.closest('.recorder, .practice-console, .reading-stage') ?? control).scrollIntoView({
       block: 'center',
       behavior,
     });

@@ -1,0 +1,76 @@
+import type { ReadingOptions } from './generator';
+import { allKeys, levelSpec, meters, MAX_LEVEL, type Meter } from './levels';
+
+export interface ReadingPrefs extends ReadingOptions {
+  /** wait: the score waits for the right notes. tempo: count-in and metronome. */
+  mode: 'wait' | 'tempo';
+  /** Who checks the notes: the MIDI piano, the on-screen keyboard or the student. */
+  input: 'midi' | 'screen' | 'self';
+  /** null follows the level. */
+  bpm: number | null;
+  /** false = the metronome only counts in. */
+  metronome: boolean;
+  /** Notes disappear as the beat reaches them. */
+  ahead: boolean;
+}
+export const defaultPrefs: ReadingPrefs = {
+  level: 1,
+  hands: 'auto',
+  key: 'auto',
+  meter: 'auto',
+  bars: 0,
+  mode: 'wait',
+  input: 'midi',
+  bpm: null,
+  metronome: true,
+  ahead: false,
+};
+export const barChoices = [4, 8, 12] as const;
+export const bpmRange = [30, 160] as const;
+
+/** In 6/8 the pulse is a dotted quarter, which holds more notes: it starts slower. */
+export const levelBpm = (level: number, meter: Meter) =>
+  Math.round(levelSpec(level).bpm * (meters[meter].beat === 6 ? 0.8 : 1));
+
+const STORAGE_KEY = 'compasso.reading';
+/** Saved settings; anything unknown falls back to the default, one field at a time. */
+export function parsePrefs(raw: string | null, defaults = defaultPrefs): ReadingPrefs {
+  let saved: Partial<Record<keyof ReadingPrefs, unknown>> = {};
+  try {
+    const value: unknown = JSON.parse(raw ?? '{}');
+    if (value && typeof value === 'object') saved = value;
+  } catch {
+    /* Start from the defaults. */
+  }
+  const one = <K extends keyof ReadingPrefs>(field: K, ok: (value: unknown) => boolean) =>
+    (ok(saved[field]) ? saved[field] : defaults[field]) as ReadingPrefs[K];
+  const among = (values: readonly unknown[]) => (value: unknown) => values.includes(value);
+  const within = (min: number, max: number) => (value: unknown) =>
+    Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+  return {
+    level: one('level', within(1, MAX_LEVEL)),
+    hands: one('hands', among(['auto', 'right', 'left', 'both'])),
+    key: one('key', among(['auto', ...allKeys])),
+    meter: one('meter', among(['auto', ...Object.keys(meters)])),
+    bars: one('bars', among([0, ...barChoices])),
+    mode: one('mode', among(['wait', 'tempo'])),
+    input: one('input', among(['midi', 'screen', 'self'])),
+    bpm: one('bpm', value => value === null || within(...bpmRange)(value)),
+    metronome: one('metronome', among([true, false])),
+    ahead: one('ahead', among([true, false])),
+  };
+}
+export function loadPrefs(defaults?: ReadingPrefs) {
+  try {
+    return parsePrefs(localStorage.getItem(STORAGE_KEY), defaults);
+  } catch {
+    return parsePrefs(null, defaults);
+  }
+}
+export function savePrefs(prefs: ReadingPrefs) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    /* Storage can be disabled: the choices last until the app closes. */
+  }
+}

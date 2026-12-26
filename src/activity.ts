@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
  * Screens register it with setActivity; the app shell reads it to warn before leaving and to show a mini-bar.
  */
 export interface Activity {
+  timerOnly?: boolean;
   kind: 'recording' | 'practice';
   /** Short human label, e.g. "Gravação da aula" or "Prática · Entrada da mão esquerda". */
   label: string;

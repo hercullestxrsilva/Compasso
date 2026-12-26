@@ -129,6 +129,17 @@ As entidades extras entram quando a funcionalidade correspondente for construíd
 
 Uma tarefa pode ter atividades sugeridas pela IA, mas o aplicativo não deve transformar uma sugestão em anotação atribuída ao professor. Esse limite de autoria também vale para camadas e resumos exportados.
 
+## Leitura à primeira vista: referências (dezembro de 2026)
+
+| Referência                                                                                                                                                 | O que inspirou                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [Sight Reading Factory](https://www.sightreadingfactory.com/)                                                                                              | Exercícios sem fim por nível, repetir ou seguir, marcas de certa, errada e fora do tempo com cor e símbolo, compassos que desaparecem |
+| [Piano Marvel SASR](https://pianomarvel.com/feature/sasr)                                                                                                  | Medir a primeira leitura e acompanhar a evolução; modo em que a partitura espera o aluno                                              |
+| [SightReader](https://apps.apple.com/us/app/sightreader/id6777734489)                                                                                      | MIDI ou teclado na tela, e uma frase com o hábito a melhorar                                                                          |
+| [Lim et al., 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6884463/) e [Imai-Matsumura e Mutou, 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10153706/) | Distância entre olho e mão, base da opção “Ler à frente”                                                                              |
+
+Nenhum código desses produtos foi usado.
+
 ## O que deixar para depois
 
 Catálogo comercial de músicas, curso completo, ranking social, loja de recompensas e geração automática de exercícios ampliariam bastante o produto e têm menor aderência ao uso pessoal com professor definido aqui. Não são dependências para entregar valor.

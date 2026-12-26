@@ -8,6 +8,7 @@ interface Click {
   cancelledAt?: number;
 }
 const clicks: Click[] = [];
+const spoken: { at: number; buffer: AudioBuffer | null }[] = [];
 const contexts: FakeAudio[] = [];
 class FakeAudio {
   state = 'running';
@@ -30,6 +31,18 @@ class FakeAudio {
   }
   removeEventListener(_: string, fn: () => void) {
     this.listeners = this.listeners.filter(l => l !== fn);
+  }
+  createBufferSource() {
+    return {
+      buffer: null as AudioBuffer | null,
+      playbackRate: { value: 1 },
+      connect() {},
+      disconnect() {},
+      stop() {},
+      start(at: number) {
+        spoken.push({ at, buffer: this.buffer });
+      },
+    };
   }
   createOscillator() {
     let click: Click | undefined;
@@ -68,6 +81,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   time = 0;
   clicks.splice(0);
+  spoken.splice(0);
   contexts.splice(0);
 });
 function setup() {
@@ -334,4 +348,22 @@ describe('engine lifecycle', () => {
     expect(output.gain.value).toBe(1.5);
     await engine.destroy();
   });
+});
+
+it('schedules um e e through quatro e e and restarts on the next bar without extra clicks', async () => {
+  setup();
+  const samples = Array.from({ length: 5 }, () => ({ duration: 0.18 }) as AudioBuffer);
+  const engine = new PracticeEngine(
+    { ...defaultConfig, bpm: 80, loop: true, countInBars: 0, subdivision: 3 },
+    () => {},
+    { voice: async () => samples },
+  );
+  await engine.start();
+  advance(3);
+  expect(spoken.map(s => samples.indexOf(s.buffer!))).toEqual([1, 0, 0, 2, 0, 0, 3, 0, 0, 4, 0, 0, 1]);
+  spoken.forEach(({ at }, i) => expect(at).toBeCloseTo(0.08 + i * 0.25));
+  expect(clicks).toHaveLength(0);
+  await engine.destroy();
+  advance(1);
+  expect(spoken).toHaveLength(13);
 });

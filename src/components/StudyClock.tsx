@@ -141,10 +141,14 @@ function EndDialog({
   const confirm = useConfirm();
   const total = studySeconds(state);
   const pieces = useLiveQuery(() => db.pieces.toArray()) ?? [];
-  // Praticar records its own sessions: their time inside this clock is already in the history.
+  // Praticar and Leitura record their own sessions: their time inside this clock is already in the history.
+  // A sitting of Leitura may have started before the clock, hence the wider search; only the overlap counts.
   const counted =
     useLiveQuery(async () => {
-      const sessions = await db.sessions.where('startedAt').aboveOrEqual(state.startedAt).toArray();
+      const sessions = await db.sessions
+        .where('startedAt')
+        .aboveOrEqual(new Date(Date.parse(state.startedAt) - 12 * 60 * 60 * 1000).toISOString())
+        .toArray();
       return sessions.reduce(
         (sum, s) =>
           sum +

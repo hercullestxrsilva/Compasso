@@ -2903,3 +2903,21 @@ summary:active {
     transform: none;
   }
 }
+.audio-loop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  font-variant-numeric: tabular-nums;
+}
+.audio-loop select {
+  width: auto;
+  min-height: 40px;
+}
+.audio-loop .hint:empty {
+  display: none;
+}
+.audio-loop button {
+  min-height: 40px;
+}

@@ -3,7 +3,8 @@
  * the address survives a reload and Safari's swipe back. The home-screen app always relaunches at its start
  * address (no hash), so the shell also saves the last screen and reopens it from resumeRoute().
  */
-export type View = 'home' | 'library' | 'warmups' | 'practice' | 'lessons' | 'progress' | 'settings';
+export type View =
+  'home' | 'library' | 'warmups' | 'reading' | 'practice' | 'lessons' | 'progress' | 'settings';
 export type ProgressTab = 'history' | 'recordings' | 'review' | 'challenges';
 
 export interface Route {
@@ -24,6 +25,7 @@ const viewSlugs: Record<View, string> = {
   home: 'hoje',
   library: 'repertorio',
   warmups: 'aquecimento',
+  reading: 'leitura',
   practice: 'praticar',
   lessons: 'aulas',
   progress: 'evolucao',
@@ -39,6 +41,7 @@ export const viewTitles: Record<View, string> = {
   home: 'Hoje',
   library: 'Repertório',
   warmups: 'Aquecimento',
+  reading: 'Leitura à primeira vista',
   practice: 'Praticar',
   lessons: 'Aulas',
   progress: 'Evolução',

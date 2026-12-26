@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type { Challenge, Checkin } from './challenges/model';
+import type { Reading } from './sightreading/model';
 import type {
   Piece,
   Asset,
@@ -30,6 +31,8 @@ class PianoDB extends Dexie {
   routines!: Table<Routine>;
   challenges!: Table<Challenge>;
   challengeCheckins!: Table<Checkin>;
+  /** Results of Leitura à primeira vista; their time is in sessions. */
+  readings!: Table<Reading>;
   captures!: Table<Capture>;
   captureChunks!: Table<{ id: string; captureId: string; index: number; blob: Blob }>;
   /** Device-only handles, e.g. the folder chosen for videos. Not part of backups. */
@@ -53,6 +56,7 @@ class PianoDB extends Dexie {
     this.version(2).stores({ captures: 'id', captureChunks: 'id,captureId' });
     this.version(3).stores({ handles: 'id' });
     this.version(4).stores({ challenges: 'id,createdAt', challengeCheckins: 'id,challengeId,day' });
+    this.version(5).stores({ readings: 'id,createdAt' });
   }
 }
 export const db = new PianoDB();

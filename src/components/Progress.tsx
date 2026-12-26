@@ -1,3 +1,4 @@
+import AudioLoop from './AudioLoop';
 import {
   useCallback,
   useEffect,
@@ -71,6 +72,7 @@ function RecordingPlayer({
   audioRef?: RefObject<HTMLAudioElement | null>;
   onPlay?: () => void;
 }) {
+  const localAudio = useRef<HTMLAudioElement>(null);
   const asset = useLiveQuery(() => db.assets.get(assetId), [assetId]);
   const [url, setUrl] = useState(''),
     [playbackError, setPlaybackError] = useState('');
@@ -98,7 +100,7 @@ function RecordingPlayer({
   return url ? (
     <>
       <audio
-        ref={audioRef}
+        ref={audioRef ?? localAudio}
         controls
         src={url}
         preload="metadata"
@@ -117,6 +119,7 @@ function RecordingPlayer({
           setPlaybackError('Não foi possível reproduzir este arquivo. Tente criar uma cópia reproduzível.')
         }
       />
+      {!audioRef && <AudioLoop key={url} audio={localAudio} speed />}
       {playbackError && (
         <p className="recorder-warning" role="status">
           {playbackError}

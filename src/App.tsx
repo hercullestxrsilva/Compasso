@@ -1,3 +1,4 @@
+import FloatingMetronome from './components/FloatingMetronome';
 import {
   Component,
   Suspense,
@@ -15,6 +16,7 @@ import {
   LayoutDashboard,
   LibraryBig,
   Flame,
+  BookOpenText,
   AudioLines,
   Headphones,
   ChartNoAxesCombined,
@@ -60,13 +62,15 @@ const loadPieceDetail = () => import('./components/PieceDetail'),
   loadLessons = () => import('./components/Lessons'),
   loadProgress = () => import('./components/Progress'),
   loadSettings = () => import('./components/Settings'),
-  loadWarmups = () => import('./components/Warmups');
+  loadWarmups = () => import('./components/Warmups'),
+  loadSightReading = () => import('./components/SightReading');
 const PieceDetail = lazy(loadPieceDetail),
   Practice = lazy(loadPractice),
   Lessons = lazy(loadLessons),
   Progress = lazy(loadProgress),
   Settings = lazy(loadSettings),
-  Warmups = lazy(loadWarmups);
+  Warmups = lazy(loadWarmups),
+  SightReading = lazy(loadSightReading);
 
 // The theme chosen in Preferências applies before the first render.
 applyTheme();
@@ -75,6 +79,7 @@ const nav: readonly (readonly [View, string, typeof LayoutDashboard])[] = [
   ['home', 'Hoje', LayoutDashboard],
   ['library', 'Repertório', LibraryBig],
   ['warmups', 'Aquecimento', Flame],
+  ['reading', 'Leitura', BookOpenText],
   ['practice', 'Praticar', AudioLines],
   ['lessons', 'Aulas', Headphones],
   ['progress', 'Evolução', ChartNoAxesCombined],
@@ -729,6 +734,7 @@ function Shell() {
         loadPractice,
         loadPieceDetail,
         loadWarmups,
+        loadSightReading,
         loadLessons,
         loadProgress,
         loadSettings,
@@ -969,6 +975,7 @@ function Shell() {
                 notify={notify}
               />
             )}
+            {route.view === 'reading' && <SightReading notify={notify} />}
             {route.view === 'practice' && (
               <Practice selectedId={route.target ?? ''} onSelect={selectPractice} notify={notify} />
             )}
@@ -999,6 +1006,7 @@ function Shell() {
           <span>Seu estudo, uma nota de cada vez.</span>
         </footer>
       </main>
+      <FloatingMetronome />
       {adding && (
         <PieceForm
           onClose={() => setAdding(false)}

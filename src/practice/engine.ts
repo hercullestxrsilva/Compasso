@@ -12,6 +12,8 @@ import type { PracticeConfig } from '../domain';
 export interface EngineOptions {
   /** Shared AudioContext (e.g. one for a whole routine, so later steps start without a tap). Not closed by destroy(). */
   context?: AudioContext | null;
+  /** Index zero says "e", the other samples count the pulses. */
+  voice?: (context: AudioContext) => Promise<AudioBuffer[]>;
   /** Master volume; 1 is the default level. */
   volume?: number;
   /** Time source in seconds, used when the metronome is off (timer only). */
@@ -33,7 +35,9 @@ export class PracticeEngine {
   private onInterrupted?: () => void;
   private listening = false;
   private timer?: ReturnType<typeof setInterval>;
-  private nodes = new Set<OscillatorNode>();
+  private nodes = new Set<AudioScheduledSourceNode>();
+  private loadVoice?: EngineOptions['voice'];
+  private voice?: AudioBuffer[];
   private base = 0;
   private offset = 0;
   private scheduledUntil = 0;
@@ -58,6 +62,7 @@ export class PracticeEngine {
     this.onUpdate = update;
     this.context = options.context ?? null;
     this.ownsContext = !options.context;
+    this.loadVoice = options.voice;
     this.volume = options.volume ?? 1;
     this.clock = options.clock ?? (() => performance.now() / 1000);
     this.onInterrupted = options.onInterrupted;
@@ -102,6 +107,8 @@ export class PracticeEngine {
         this.ownsContext = true;
       }
       await this.context.resume();
+      if (generation !== this.generation || !this.context) return;
+      if (this.loadVoice && !this.voice) this.voice = await this.loadVoice(this.context);
       // Paused, ended or destroyed while the audio was waking up (this can take long on iPad): stay stopped.
       if (generation !== this.generation || !this.context) return;
       if (this.context.state !== 'running')
@@ -219,8 +226,17 @@ export class PracticeEngine {
               bar % (this.config.audibleBars + this.config.silentBars) >= this.config.audibleBars
             )
               continue;
+            const at = this.base + time - this.offset;
+            if (this.voice && !preparation) {
+              const number =
+                i % this.config.subdivision === 0
+                  ? ((i / this.config.subdivision) % round.beatsPerBar) + 1
+                  : 0;
+              this.speak(this.voice[number], at, step, number);
+              continue;
+            }
             this.click(
-              this.base + time - this.offset,
+              at,
               i % (round.beatsPerBar * this.config.subdivision) === 0,
               i % this.config.subdivision !== 0,
               preparation,
@@ -232,6 +248,25 @@ export class PracticeEngine {
     const complete = positionAt(this.rounds, elapsed).phase === 'complete';
     if (complete) this.pause();
     this.onUpdate(elapsed, complete);
+  }
+  private speak(buffer: AudioBuffer, time: number, step: number, number: number) {
+    const ctx = this.context!;
+    if (time < ctx.currentTime - 0.02) return;
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    // Leave a small gap between words, even when the tempo rises.
+    source.playbackRate.value = Math.max(1, buffer.duration / (step * 0.96));
+    gain.gain.value = number === 0 ? 0.35 : number === 1 ? 0.85 : 0.68;
+    source.connect(gain);
+    gain.connect(this.output ?? ctx.destination);
+    this.nodes.add(source);
+    source.onended = () => {
+      this.nodes.delete(source);
+      source.disconnect();
+      gain.disconnect();
+    };
+    source.start(Math.max(time, ctx.currentTime));
   }
   private click(time: number, accent: boolean, subdivision: boolean, preparation: boolean) {
     const ctx = this.context!;

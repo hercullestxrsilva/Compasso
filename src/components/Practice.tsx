@@ -1,3 +1,4 @@
+import { loadLastScore } from '../score-view';
 import {
   useCallback,
   useEffect,
@@ -152,7 +153,11 @@ export default function Practice({
   const scorePieceId = wholePiece?.id ?? '';
   const score = useLiveQuery(async () => {
     if (segment?.scoreId) return db.scores.get(segment.scoreId);
-    if (scorePieceId) return (await db.scores.where('pieceId').equals(scorePieceId).sortBy('createdAt'))[0];
+    if (scorePieceId) {
+      const versions = await db.scores.where('pieceId').equals(scorePieceId).sortBy('createdAt');
+      const last = loadLastScore(scorePieceId);
+      return versions.find(v => v.id === last) ?? versions[0];
+    }
     return undefined;
   }, [segment?.scoreId, scorePieceId]);
   const lastNextStep =
@@ -807,11 +812,12 @@ export default function Practice({
     else
       setActivity('practice', {
         kind: 'practice',
+        timerOnly: timer && !routineActive,
         label: activityLabel,
         detail: activityDetail,
         stop: () => latest.current?.stop(),
       });
-  }, [activityLabel, activityDetail]);
+  }, [activityLabel, activityDetail, timer, routineActive]);
 
   const silentNow =
     started && running && !preroll && position.phase === 'practice' && isSilentBar(config, position.bar);

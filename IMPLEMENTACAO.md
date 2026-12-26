@@ -1,4 +1,13 @@
-# Estado da implementação · 12/10/2026
+# Estado da implementação · 25/12/2026
+
+## Leitura à primeira vista
+
+- Nova tela **Leitura** (`#/leitura`): gerador próprio com semente (`src/sightreading/generator.ts`), dez níveis (`levels.ts`), notação em SVG com VexFlow 5 (MIT; fonte Bravura, SIL OFL) carregada só nessa tela, conferência das notas (`judge.ts`) e entrada Web MIDI (`midi.ts`).
+- A melodia segue um plano de acordes por compasso, com graus conjuntos predominantes, saltos que voltam, sensível elevada nos tons menores e final na tônica. As mãos nunca se cruzam: a direita fica do Dó central para cima.
+- Com metrônomo, o instante de cada tecla vem do relógio da mensagem MIDI e desconta a latência de saída do áudio. No tempo = até 18% do pulso (entre 80 e 160 ms). Fora do tempo, mas reconhecida = até 45% (entre 200 e 450 ms); vale meio ponto. São limites do app, não de um exame.
+- Migração local v5 (`readings`), incluída no backup; backups anteriores continuam aceitos. O tempo é gravado em uma sessão por período de leitura (intervalos menores que 15 min).
+- Os níveis são do Compasso e não equivalem a graus oficiais (ABRSM ou outros).
+- **Pendente de validação física:** piano MIDI real, por cabo e por Bluetooth. Os testes usam um piano simulado.
 
 ## Desafios de estudo inspirados no GymRats
 

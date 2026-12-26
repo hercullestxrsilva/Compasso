@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { strToU8 } from 'fflate';
 import { db } from './db';
 import { challengeSchema, checkinSchema } from './challenges/model';
+import { readingSchema } from './sightreading/model';
 import { configSchema, localDay, type Asset } from './domain';
 import { ZIP_MAX_BYTES, ZipError, ZipWriter, extractEntry, readZipDirectory, type ZipEntry } from './zip';
 
@@ -24,6 +25,7 @@ const hand = z.enum(['left', 'right', 'both']);
 const tablesSchema = z.object({
   challenges: z.array(challengeSchema).max(10000).optional(),
   challengeCheckins: z.array(checkinSchema).max(100000).optional(),
+  readings: z.array(readingSchema).max(100000).optional(),
   pieces: z
     .array(
       row({
@@ -256,6 +258,7 @@ export const backupTables = [
   'routines',
   'challenges',
   'challengeCheckins',
+  'readings',
   'assets',
 ] as const;
 export type BackupTable = (typeof backupTables)[number];
@@ -286,6 +289,7 @@ export interface BackupSummary {
   sessions: number;
   challenges: number;
   challengeCheckins: number;
+  readings: number;
 }
 interface RestoreData {
   createdAt: string;
@@ -330,6 +334,7 @@ function summarize(data: Omit<RestoreData, 'assets'> & { assets: { size: number 
     sessions: data.tables.sessions.length,
     challenges: data.tables.challenges?.length ?? 0,
     challengeCheckins: data.tables.challengeCheckins?.length ?? 0,
+    readings: data.tables.readings?.length ?? 0,
   };
   return summary;
 }
@@ -352,6 +357,7 @@ const rowLabels: Record<string, (r: Row) => string> = {
   routines: r => `a rotina ${quoted(r.title)}`,
   challenges: r => `o desafio ${quoted(r.title)}`,
   challengeCheckins: () => 'um registro de estudo do desafio',
+  readings: () => 'um resultado de leitura à primeira vista',
   assets: r => `o arquivo ${quoted(r.name)}`,
 };
 const fieldLabels: Record<string, string> = {

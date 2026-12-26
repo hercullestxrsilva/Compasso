@@ -38,6 +38,24 @@ const readQuality = (): VideoQuality => {
 /** Videos kept in the app stay below the size of any other stored file. */
 const APP_LIMIT = 100 * 1024 * 1024;
 
+/** Sets --video-lift to the panel's height from the window's bottom: the floating metronome sits above it. */
+function liftMetronome(panel: HTMLElement | null) {
+  if (!panel) return;
+  const root = document.documentElement;
+  const place = () =>
+    root.style.setProperty(
+      '--video-lift',
+      `${Math.ceil(window.innerHeight - panel.getBoundingClientRect().top)}px`,
+    );
+  place();
+  const observer = new ResizeObserver(place);
+  observer.observe(panel);
+  return () => {
+    observer.disconnect();
+    root.style.removeProperty('--video-lift');
+  };
+}
+
 /**
  * "Gravar vídeo": a camera and a microphone chosen among those on the system, a live preview, and the file
  * written straight into a folder of the computer (Chrome and Edge) or kept in the app, ready to download.
@@ -243,7 +261,7 @@ export default function VideoRecorder({
     const host =
       document.fullscreenElement ?? document.querySelector('.score-viewer.is-fullscreen') ?? document.body;
     return createPortal(
-      <div className="video-float" role="region" aria-label="Gravação de vídeo">
+      <div ref={liftMetronome} className="video-float" role="region" aria-label="Gravação de vídeo">
         {thumb && (
           <video
             className="video-float-preview"

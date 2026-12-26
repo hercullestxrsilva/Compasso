@@ -1,3 +1,4 @@
+import { pieceTarget } from '../practice/setup';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -135,6 +136,13 @@ export default function Dashboard({
   const [savedPlan, setSavedPlan] = useState('');
   const focus = pickFocus(segments, sessions, allPieces, today);
   const next = focus?.segment;
+  const latestPieceSession = sessions
+    .filter(s => s.kind === 'piece' && s.activeSeconds > 0 && pieces.some(p => p.id === s.pieceId))
+    .reduce<Session | undefined>(
+      (latest, s) => (!latest || latest.startedAt < s.startedAt ? s : latest),
+      undefined,
+    );
+  const recentPiece = pieces.find(p => p.id === latestPieceSession?.pieceId);
   const lastBpm = focus?.session ? reachedBpm(focus.session) : null;
   const overdue = focus?.source === 'review' ? reviews.find(r => r.segment.id === next?.id)?.daysOverdue : 0;
   const showPlan = () => {
@@ -273,6 +281,21 @@ export default function Dashboard({
               </span>
             </div>
           </section>
+          {recentPiece && latestPieceSession && (
+            <section className="panel recent-piece">
+              <div>
+                <span className="eyebrow">
+                  PEÇA INTEIRA · {relativeDay(latestPieceSession.startedAt, today)}
+                </span>
+                <h3>{recentPiece.title}</h3>
+                {latestPieceSession.nextStep?.trim() && <p className="hint">{latestPieceSession.nextStep}</p>}
+              </div>
+              <button className="btn secondary" onClick={() => onPractice(pieceTarget(recentPiece.id))}>
+                <Play size={16} />
+                Retomar peça
+              </button>
+            </section>
+          )}
           <section className="panel plan-panel" id="plano-de-hoje" aria-labelledby="plano-de-hoje-titulo">
             <div className="section-heading">
               <div>

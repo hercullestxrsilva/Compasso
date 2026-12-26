@@ -387,3 +387,15 @@ html:has(.topbar .activity-bar) {
     top: 64px;
   }
 }
+
+/* Laptop heights: the seven screens sit closer together, so the rest of the sidebar keeps its room. */
+@media (min-width: 1181px) and (max-height: 960px) and (pointer: fine) {
+  .app-shell .sidebar nav {
+    gap: 2px;
+  }
+}
+@media (min-width: 1181px) and (max-height: 860px) and (pointer: fine) {
+  .app-shell .sidebar nav {
+    gap: 0;
+  }
+}

@@ -21,3 +21,14 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator)
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(console.error);
   });
+
+// Keep only the Windows launcher's local server alive while its window is open.
+if (
+  import.meta.env.PROD &&
+  location.origin === 'http://127.0.0.1:4188' &&
+  new URLSearchParams(location.search).has('desktop')
+) {
+  const ping = () => void fetch('/api/status', { cache: 'no-store' }).catch(() => {});
+  ping();
+  window.setInterval(ping, 30000);
+}

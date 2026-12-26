@@ -2,14 +2,35 @@
 
 Aplicação web para organizar repertório, partituras anotadas, trechos difíceis, ciclos de prática com metrônomo e orientações das aulas. Interface em português, responsiva para computador e iPad de 12,9 polegadas. Versão inicial 0.1.
 
-O loop é um período de prática com metrônomo: você toca o trecho no piano. A aplicação não reproduz a música nem reconhece as notas tocadas.
+Os ciclos guiam a prática ao piano. O Compasso também reproduz gravações importadas e áudios de aulas. As partituras importadas não têm som nem conferência de notas; os exercícios de **Leitura** têm os dois.
+
+## Abrir pelo atalho no Windows
+
+Dê dois cliques em **Compasso** na Área de Trabalho. O atalho inicia o serviço em `127.0.0.1:4188` e abre uma janela do navegador padrão (modo aplicativo no Edge ou Chrome quando disponível). O serviço iniciado pelo atalho se encerra após cerca de dois minutos sem receber chamadas. Uma janela ativa faz uma chamada a cada 30 segundos. Se o computador suspender e algum recurso online parar, reabra o atalho.
+
+O acervo depende do endereço e do perfil do navegador. Se estiver vazio, abra o endereço anterior no perfil que usava e exporte o backup em **Preferências e dados**. Antes de restaurar, confira o destino e guarde também uma cópia de qualquer acervo que já exista nele.
+
+Para recriar o atalho após mover a pasta, remova o atalho antigo e execute na raiz do projeto, com Node.js 24 e dependências instaladas:
+
+```powershell
+npm run build
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\atalho.ps1
+```
+
+Depois de mudanças no código, execute `npm run build` e reabra a janela.
+
+## Ferramentas de estudo
+
+- **Metrônomo flutuante** — toque em ▶ no canto inferior direito. Arraste pelo BPM para mover. Toque no número para ajustar o andamento, os pulsos por compasso e o volume. O modo **Voz** fala “1 e e, 2 e e, 3 e e, 4 e e” em português, com três partes iguais por tempo. Escolha de uma a quatro partes ou mude para **Cliques**. A contagem funciona offline após o carregamento completo. Em **Bater tempo**, toque pelo menos duas vezes no ritmo desejado. O pulso acompanha a navegação e a partitura em tela cheia. Durante uma gravação de vídeo, ele fica acima do painel da câmera. Para ao ocultar a janela ou começar uma rotina ou prática com metrônomo próprio. Em **Só cronômetro** ele continua disponível.
+- **Repetição A–B** — nos áudios de Aulas e em Evolução → Minhas gravações, marque A no começo e B no fim da passagem, com pelo menos meio segundo de intervalo. Se estiver pausado, dê play. Ajuste a velocidade, desligue **Repetir A–B** para ouvir o restante ou use **Limpar** para desfazer as marcas. As marcas são temporárias.
+- **Retomar peça** — depois de salvar uma prática de peça inteira, use o cartão em Hoje para voltar à última peça e à versão da partitura escolhida no repertório.
 
 ## Executar no computador
 
 Requisito: Node.js 24 LTS e npm. No terminal, na pasta do projeto:
 
 ```powershell
-cd 'E:\APP Piano'
+cd 'D:\Projetos DEV\Compasso'
 npm ci
 npm run build
 npm start
@@ -62,6 +83,18 @@ Em **Aquecimento**, importe PDFs de escalas ou de estudos (Czerny, Hanon…). Ca
 - **Outros arquivos**: escolha um exercício por página ou marque cada exercício na partitura em **Organizar exercícios**, com a ferramenta **Trecho**. Nomes e ordem podem ser ajustados na lista.
 
 Para escalas, escolha a forma (maior, natural, harmônica, melódica) e a tonalidade, organizadas pelo ciclo de quintas; **Sortear** prefere as praticadas há mais tempo. **Praticar** abre o exercício em Praticar, com quatro compassos e o clique de colcheias. Em **Hoje**, o plano começa com um aquecimento curto (5 min): uma revisão vencida ou, senão, o próximo exercício do rodízio. Os PDFs ficam só no seu dispositivo (e nos seus backups); eles não fazem parte do projeto.
+
+## Leitura à primeira vista
+
+Em **Leitura**, o app escreve uma partitura nova a cada exercício. São dez níveis, de uma mão em cinco dedos até as duas mãos com síncopes, acidentes, notas duplas e todos os tons do app. Em **Personalizar exercício**, escolha mãos, tonalidade, compasso, tamanho e andamento.
+
+- **No meu tempo**: a partitura espera você acertar cada nota. **Dica** mostra a nota atual, que passa a contar como corrigida.
+- **Com metrônomo**: contagem de entrada e pulso que não espera. Cada nota sai certa, adiantada, atrasada ou não tocada. **Ler à frente** apaga as notas quando o tempo chega nelas.
+- **Conferir com**: **Piano MIDI** (cabo USB ou Bluetooth), **Teclado na tela** ou **Eu mesmo avalio**, para piano acústico. No fim, **Ouvir** toca o exercício.
+
+O piano MIDI funciona no Chrome, Edge e Firefox do computador e no Chrome do Android. O navegador pede permissão uma vez. O endereço precisa ser `http://127.0.0.1`, `http://localhost` ou `https`. O Safari e o iPad não oferecem acesso a MIDI; neles, use as outras duas opções.
+
+A precisão considera só a primeira vez em cada exercício. Depois de três leituras, o app pode sugerir subir ou descer um nível. O tempo entra em Evolução, nas metas e nos desafios como uma sessão por período de leitura, e os resultados vão no backup.
 
 ## Uso offline e iPad
 

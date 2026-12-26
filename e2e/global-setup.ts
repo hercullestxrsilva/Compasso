@@ -21,10 +21,13 @@ export default async function globalSetup(config: FullConfig) {
         'Progress',
         'Settings',
         'Warmups',
+        'SightReading',
         'ScoreViewer',
       ];
       await Promise.all(screens.map(name => import(/* @vite-ignore */ `/src/components/${name}.tsx`)));
-      // A path in a variable: resolved by the dev server in the page, not by TypeScript here.
+      // Paths in variables: resolved by the dev server in the page, not by TypeScript here.
+      const notation = '/src/sightreading/notation.ts';
+      await import(/* @vite-ignore */ notation);
       const render = '/src/pdf/render.ts';
       const { openPdf } = await import(/* @vite-ignore */ render);
       const pdf = await (await fetch('/tests/fixtures/partitura-teste.pdf')).blob();

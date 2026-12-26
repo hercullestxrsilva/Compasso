@@ -1,0 +1,997 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  CircleHelp,
+  Lightbulb,
+  Play,
+  RotateCcw,
+  Shuffle,
+  SkipForward,
+  Square,
+  Usb,
+  Volume2,
+} from 'lucide-react';
+import { setActivity } from '../activity';
+import { db } from '../db';
+import { defaultConfig, localDay, type Hand, type Rating } from '../domain';
+import { PracticeEngine } from '../practice/engine';
+import { dayOf, plural, ratingLabels, relativeDay } from '../practice/stats';
+import {
+  generateExercise,
+  newSeed,
+  targetsOf,
+  type Exercise,
+  type ReadingOptions,
+} from '../sightreading/generator';
+import {
+  insightOf,
+  resultOf,
+  TempoJudge,
+  WaitJudge,
+  type ExtraNote,
+  type NoteStatus,
+  type ReadingResult,
+} from '../sightreading/judge';
+import { allKeys, levels, levelSpec, meters, type Meter } from '../sightreading/levels';
+import { connectMidi, onMidiNote, reconnectMidi, useMidi, type MidiStatus } from '../sightreading/midi';
+import { levelAdvice, readingScore, recentMean, type Reading } from '../sightreading/model';
+import { isMinorKey, keyName, midiLabel, midiName, midiOf, pitchName } from '../sightreading/music';
+import { playExercise, playTone } from '../sightreading/player';
+import {
+  barChoices,
+  bpmRange,
+  defaultPrefs,
+  levelBpm,
+  loadPrefs,
+  savePrefs,
+  type ReadingPrefs,
+} from '../sightreading/prefs';
+import { recordReading } from '../sightreading/store';
+import { errorText, Field, Modal, type Notify } from './common';
+import NumberField from './practice/NumberField';
+import PianoKeys from './reading/PianoKeys';
+import ScoreSheet, { MarkIcon } from './reading/ScoreSheet';
+import '../styles/sight-reading.css';
+
+type Phase = 'ready' | 'starting' | 'running' | 'done';
+/** Looking at the page before playing counts as study, up to this long. */
+const LOOK_SECONDS = 60;
+/** A pause longer than this between two notes is not reading time. */
+const IDLE_SECONDS = 30;
+/** Right after the end, a click meant for "Parar" must not skip the result. */
+const END_GUARD_MS = 700;
+
+interface Run {
+  judge: WaitJudge | TempoJudge | null;
+  engine: PracticeEngine | null;
+  /** Seconds of the timeline where the first bar starts. */
+  origin: number;
+  startedAt: string;
+  /** Study time before the last key, and when that was (performance.now). */
+  seconds: number;
+  last: number;
+}
+interface Marks {
+  statuses: ReadonlyMap<string, NoteStatus>;
+  extras: readonly ExtraNote[];
+}
+const noMarks: Marks = { statuses: new Map(), extras: [] };
+const noKeys: ReadonlySet<number> = new Set();
+const list = new Intl.ListFormat('pt-BR');
+
+const handOf = (exercise: Exercise): Hand => (exercise.hands.length === 2 ? 'both' : exercise.hands[0]);
+const handText: Record<Hand, string> = {
+  right: 'mão direita',
+  left: 'mão esquerda',
+  both: 'duas mãos',
+};
+const describe = (exercise: Exercise) =>
+  `${keyName(exercise.key)}, ${exercise.meter}, ${exercise.bars} compassos, ${handText[handOf(exercise)]}`;
+
+function startPrefs() {
+  // Where the browser has no MIDI (iPad), the acoustic piano is the usual companion.
+  const midi = typeof navigator !== 'undefined' && 'requestMIDIAccess' in navigator;
+  return loadPrefs({ ...defaultPrefs, input: midi ? 'midi' : 'self' });
+}
+const optionsOf = ({ level, hands, key, meter, bars }: ReadingPrefs): ReadingOptions => ({
+  level,
+  hands,
+  key,
+  meter,
+  bars,
+});
+
+export default function SightReading({ notify }: { notify: Notify }) {
+  const [prefs, setPrefs] = useState(startPrefs);
+  const [page, setPage] = useState(() => {
+    const seed = newSeed();
+    return { seed, exercise: generateExercise(optionsOf(prefs), seed) };
+  });
+  const { exercise, seed } = page;
+  const [phase, setPhase] = useState<Phase>('ready'),
+    [attempt, setAttempt] = useState(1),
+    [marks, setMarks] = useState(noMarks),
+    [cursor, setCursor] = useState<number | null>(null),
+    [count, setCount] = useState<number | null>(null),
+    [message, setMessage] = useState(''),
+    [hinted, setHinted] = useState<ReadonlySet<string>>(new Set()),
+    [outcome, setOutcome] = useState<{ result: ReadingResult; insight: string } | null>(null),
+    [names, setNames] = useState(false),
+    [listening, setListening] = useState(false),
+    [help, setHelp] = useState(false);
+  const midi = useMidi();
+  const stage = useRef<HTMLElement>(null);
+  const run = useRef<Run | null>(null),
+    audio = useRef<AudioContext | null>(null),
+    stopListening = useRef<(() => void) | null>(null),
+    shownAt = useRef(0),
+    endedAt = useRef(0),
+    /** A finished exercise still waiting for the student's own evaluation. */
+    unrated = useRef<{ seconds: number; startedAt: string; hand: Hand } | null>(null);
+  const readings = useLiveQuery(() => db.readings.orderBy('createdAt').reverse().limit(400).toArray());
+
+  const { bar, beat, numerator, denominator } = meters[exercise.meter];
+  const bpm = prefs.bpm ?? levelBpm(prefs.level, exercise.meter);
+  const beatSeconds = 60 / bpm;
+  const busy = phase === 'starting' || phase === 'running';
+
+  const openAudio = () => {
+    if (!audio.current || audio.current.state === 'closed') audio.current = new AudioContext();
+    void audio.current.resume().catch(() => {});
+    return audio.current;
+  };
+  const fail = useCallback(
+    (error: unknown) => notify(`Não foi possível guardar a leitura. ${errorText(error)}`, 'error'),
+    [notify],
+  );
+  /** Keeps the time of an exercise left without an evaluation. */
+  const settle = useCallback(() => {
+    const pending = unrated.current;
+    unrated.current = null;
+    if (pending) recordReading(pending.seconds, pending.startedAt, pending.hand).catch(fail);
+  }, [fail]);
+
+  const clear = () => {
+    stopListening.current?.();
+    setMarks(noMarks);
+    setCursor(null);
+    setCount(null);
+    setMessage('');
+    setHinted(new Set());
+    setOutcome(null);
+    setNames(false);
+    setPhase('ready');
+    shownAt.current = performance.now();
+  };
+  const open = (next: ReadingPrefs) => {
+    settle();
+    const seed = newSeed();
+    setPage({ seed, exercise: generateExercise(optionsOf(next), seed) });
+    setAttempt(1);
+    clear();
+  };
+  const change = (patch: Partial<ReadingPrefs>, fresh = false) => {
+    const next = { ...prefs, ...patch };
+    setPrefs(next);
+    savePrefs(next);
+    // Another way of checking applies to the same page; other notes need a new one.
+    if (fresh) open(next);
+    else if (phase === 'done') repeat();
+  };
+  const repeat = () => {
+    settle();
+    setAttempt(n => n + 1);
+    clear();
+  };
+
+  const show = (current: Run) => {
+    const { judge } = current;
+    if (judge) setMarks({ statuses: new Map(judge.statuses), extras: [...judge.extras] });
+  };
+  const finish = (current: Run) => {
+    if (run.current !== current) return;
+    run.current = null;
+    endedAt.current = performance.now();
+    const { judge, engine, startedAt } = current;
+    const seconds = current.seconds + (engine ? engine.elapsed : 0);
+    void engine?.destroy();
+    setPhase('done');
+    setCursor(null);
+    setCount(null);
+    setHinted(new Set());
+    const hand = handOf(exercise);
+    if (!judge) {
+      unrated.current = { seconds, startedAt, hand };
+      setMessage('');
+      return;
+    }
+    if (judge instanceof TempoJudge) judge.finish();
+    show(current);
+    const result = resultOf(judge);
+    setOutcome({ result, insight: insightOf(exercise, judge) });
+    setMessage(`Fim: ${result.score}%.`);
+    recordReading(seconds, startedAt, hand, { ...summary(), ...result }).catch(fail);
+  };
+  const summary = () => ({
+    level: prefs.level,
+    key: exercise.key,
+    meter: exercise.meter,
+    bars: exercise.bars,
+    hands: handOf(exercise),
+    mode: prefs.mode,
+    input: prefs.input,
+    bpm: prefs.mode === 'tempo' ? bpm : undefined,
+    attempt,
+  });
+  const rate = (rating: Rating) => {
+    const pending = unrated.current;
+    unrated.current = null;
+    if (!pending) return;
+    recordReading(pending.seconds, pending.startedAt, pending.hand, { ...summary(), rating }).then(
+      () => setMessage('Avaliação guardada.'),
+      fail,
+    );
+  };
+  /** Ends early: the time counts, the result does not. */
+  const stop = async () => {
+    const current = run.current;
+    if (!current) return;
+    run.current = null;
+    const seconds = current.seconds + (current.engine ? current.engine.elapsed : idle(current));
+    void current.engine?.destroy();
+    // Notes already played were read: the next try is no longer at first sight.
+    if (!current.judge || current.judge.statuses.size) setAttempt(n => n + 1);
+    clear();
+    await recordReading(seconds, current.startedAt, handOf(exercise)).catch(fail);
+  };
+  const idle = (current: Run) => Math.min(IDLE_SECONDS, (performance.now() - current.last) / 1000);
+
+  const start = async () => {
+    settle();
+    stopListening.current?.();
+    if (prefs.input === 'midi') {
+      const { state, inputs } = midi.state === 'ready' ? midi : await connectMidi();
+      if (state !== 'ready' || !inputs.length) {
+        setMessage('Nenhum piano conectado. Ligue o cabo USB ou escolha outra forma de conferir.');
+        return;
+      }
+    }
+    const looked = Math.min(LOOK_SECONDS, (performance.now() - shownAt.current) / 1000);
+    const current: Run = {
+      judge: null,
+      engine: null,
+      origin: 0,
+      startedAt: new Date(Date.now() - looked * 1000).toISOString(),
+      seconds: looked,
+      last: performance.now(),
+    };
+    setMarks(noMarks);
+    setMessage('');
+    if (prefs.mode === 'wait') {
+      if (prefs.input !== 'self') {
+        current.judge = new WaitJudge(exercise);
+        setCursor(current.judge.tick);
+      }
+      if (prefs.input === 'screen') openAudio();
+      run.current = current;
+      setPhase('running');
+      return;
+    }
+    const beats = bar / beat;
+    if (prefs.input !== 'self') current.judge = new TempoJudge(exercise, beatSeconds / beat, beatSeconds);
+    const context = openAudio();
+    const engine = new PracticeEngine(
+      {
+        ...defaultConfig,
+        bpm,
+        numerator,
+        denominator,
+        beatUnit: beat === 6 ? 'dotted-quarter' : 'quarter',
+        bars: exercise.bars,
+        repetitions: 1,
+        restSeconds: 0,
+        countInBars: beats < 3 ? 2 : 1,
+      },
+      (elapsed, complete) => {
+        if (run.current !== current) return;
+        const time = elapsed - current.origin - (context.outputLatency || context.baseLatency || 0);
+        if (!prefs.metronome && time > -beatSeconds / 2) engine.setVolume(0);
+        if (time < 0) setCount((Math.floor(elapsed / beatSeconds) % beats) + 1);
+        else {
+          setCount(null);
+          setCursor(Math.floor(time / beatSeconds) * beat);
+          if (current.judge instanceof TempoJudge && current.judge.expire(time)) show(current);
+        }
+        if (complete) finish(current);
+      },
+      {
+        context,
+        onInterrupted: () => {
+          if (run.current !== current) return;
+          void stop();
+          notify('O áudio foi interrompido. Comece a leitura de novo.', 'info');
+        },
+      },
+    );
+    current.engine = engine;
+    current.origin = engine.rounds[0].practiceStart;
+    run.current = current;
+    setPhase('starting');
+    try {
+      await engine.start();
+      if (run.current === current) setPhase('running');
+    } catch (error) {
+      if (run.current !== current) return;
+      run.current = null;
+      void engine.destroy();
+      clear();
+      notify(errorText(error), 'error');
+    }
+  };
+
+  const press = (key: number, time: number) => {
+    const current = run.current;
+    if (!current?.judge) return;
+    if (current.judge instanceof WaitJudge) {
+      current.seconds += idle(current);
+      current.last = performance.now();
+      const answer = current.judge.press(key);
+      if (answer === 'ignored') return;
+      show(current);
+      setMessage(answer === 'wrong' ? `Você tocou ${midiName(key)}. Olhe a nota de novo.` : '');
+      setCursor(current.judge.tick);
+      if (answer === 'right') setHinted(new Set());
+      if (current.judge.done) finish(current);
+      return;
+    }
+    const { engine, origin } = current;
+    if (!engine?.running) return;
+    const latency = audio.current?.outputLatency || audio.current?.baseLatency || 0;
+    const delay = Math.max(0, (performance.now() - time) / 1000);
+    if (current.judge.press(key, engine.elapsed - origin - latency - delay) !== 'ignored') show(current);
+  };
+  const hint = () => {
+    const judge = run.current?.judge;
+    if (!(judge instanceof WaitJudge)) return;
+    judge.help();
+    const pending = judge.pending;
+    setHinted(new Set(pending.map(t => t.id)));
+    setMessage(
+      `Dica: ${list.format(pending.map(t => pitchName(exercise.events[t.event].pitches[t.pitch])))}. Conta como nota corrigida.`,
+    );
+  };
+  const listen = () => {
+    if (stopListening.current) return stopListening.current();
+    setListening(true);
+    stopListening.current = playExercise(
+      openAudio(),
+      exercise,
+      beatSeconds / beat,
+      exercise.bars * bar,
+      tick => {
+        setCursor(tick === null ? null : Math.floor(tick / 2) * 2);
+        if (tick !== null) return;
+        stopListening.current = null;
+        setListening(false);
+      },
+    );
+  };
+
+  // The MIDI listener, the leave guard and the clean-up always see the current render.
+  const latest = useRef({ press, stop, settle });
+  useEffect(() => {
+    latest.current = { press, stop, settle };
+  });
+  const byMidi = prefs.input === 'midi';
+  useEffect(() => {
+    if (!byMidi) return;
+    void reconnectMidi();
+    return onMidiNote((key, time) => latest.current.press(key, time));
+  }, [byMidi]);
+  useEffect(() => {
+    shownAt.current = performance.now();
+    return () => {
+      stopListening.current?.();
+      void latest.current.stop();
+      latest.current.settle();
+      setActivity('reading', null);
+      void audio.current?.close().catch(() => {});
+      audio.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!busy) return;
+    // The score comes into view before the first note, count-in included.
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    stage.current?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+  }, [busy]);
+  const tempo = prefs.mode === 'tempo';
+  useEffect(() => {
+    setActivity(
+      'reading',
+      busy
+        ? {
+            kind: 'practice',
+            // Without its own pulse, the floating metronome stays available.
+            timerOnly: !tempo,
+            label: `Leitura · Nível ${exercise.level}`,
+            stop: () => latest.current.stop(),
+          }
+        : null,
+    );
+  }, [busy, tempo, exercise.level]);
+  useEffect(() => {
+    if (!busy) return;
+    // Reading at the piano has no touch on the screen for minutes.
+    let lock: WakeLockSentinel | undefined,
+      over = false;
+    navigator.wakeLock?.request('screen').then(
+      sentinel => {
+        if (over) void sentinel.release();
+        else lock = sentinel;
+      },
+      () => {},
+    );
+    const hide = () => {
+      // A hidden page cannot keep the pulse.
+      if (!document.hidden || !tempo) return;
+      void latest.current.stop();
+      notify('A leitura parou porque o app saiu da tela.', 'info');
+    };
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      over = true;
+      void lock?.release().catch(() => {});
+      document.removeEventListener('visibilitychange', hide);
+    };
+  }, [busy, tempo, notify]);
+
+  const main = () => {
+    if (busy) return void stop();
+    if (phase === 'ready') return void start();
+    if (performance.now() - endedAt.current > END_GUARD_MS) open(prefs);
+  };
+  const range = useMemo(() => {
+    const keys = exercise.events.flatMap(e => e.pitches.map(midiOf));
+    return [Math.min(...keys), Math.max(...keys)] as const;
+  }, [exercise]);
+  const hintKeys = useMemo(
+    () =>
+      hinted.size
+        ? new Set(
+            targetsOf(exercise)
+              .filter(t => hinted.has(t.id))
+              .map(t => t.midi),
+          )
+        : noKeys,
+    [exercise, hinted],
+  );
+  const spec = levelSpec(prefs.level);
+  const custom = prefs.hands !== 'auto' || prefs.key !== 'auto' || prefs.meter !== 'auto' || !!prefs.bars;
+  const selfDone = phase === 'done' && prefs.input === 'self';
+
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">UMA PARTITURA NOVA A CADA VEZ</span>
+          <h1>Leitura à primeira vista</h1>
+          <p>Olhe antes, toque e siga em frente.</p>
+        </div>
+        <button className="btn secondary" onClick={() => setHelp(true)}>
+          <CircleHelp size={17} />
+          Como treinar
+        </button>
+      </div>
+
+      <fieldset className="panel reading-setup" disabled={busy}>
+        <legend className="sr-only">Exercício</legend>
+        <div className="reading-level">
+          <Field label="Nível">
+            <select
+              value={prefs.level}
+              onChange={e => change({ level: Number(e.target.value), bpm: null }, true)}
+            >
+              {levels.map(l => (
+                <option key={l.level} value={l.level}>
+                  {l.level} · {l.title}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <p className="hint">{spec.summary}</p>
+        </div>
+        <Choice
+          label="Ritmo"
+          value={prefs.mode}
+          options={[
+            ['wait', 'No meu tempo'],
+            ['tempo', 'Com metrônomo'],
+          ]}
+          onChange={mode => change({ mode })}
+          hint={
+            prefs.mode === 'tempo'
+              ? 'O pulso não espera: notas e tempo são conferidos.'
+              : prefs.input === 'self'
+                ? 'Toque sem pulso e avalie no fim.'
+                : 'A partitura espera você acertar cada nota.'
+          }
+        />
+        <Choice
+          label="Conferir com"
+          value={prefs.input}
+          options={[
+            ['midi', 'Piano MIDI'],
+            ['screen', 'Teclado na tela'],
+            ['self', 'Eu mesmo avalio'],
+          ]}
+          onChange={input => change({ input })}
+          hint={
+            prefs.input === 'midi'
+              ? 'Piano digital ou teclado ligado por USB ou Bluetooth.'
+              : prefs.input === 'screen'
+                ? 'Toque nas teclas desenhadas abaixo da partitura.'
+                : 'Para piano acústico: toque, ouça a referência e dê sua nota.'
+          }
+        />
+        {byMidi && <MidiPanel midi={midi} />}
+        <details className="reading-custom">
+          <summary>Personalizar exercício{custom && ' · alterado'}</summary>
+          <div className="reading-fields">
+            <Field label="Mãos">
+              <select
+                value={prefs.hands}
+                onChange={e => change({ hands: e.target.value as ReadingPrefs['hands'] }, true)}
+              >
+                <option value="auto">Do nível</option>
+                <option value="right">Direita</option>
+                <option value="left">Esquerda</option>
+                <option value="both">As duas</option>
+              </select>
+            </Field>
+            <Field label="Tonalidade">
+              <select value={prefs.key} onChange={e => change({ key: e.target.value }, true)}>
+                <option value="auto">Do nível</option>
+                {[false, true].map(minor => (
+                  <optgroup key={String(minor)} label={minor ? 'Menores' : 'Maiores'}>
+                    {allKeys
+                      .filter(key => isMinorKey(key) === minor)
+                      .map(key => (
+                        <option key={key} value={key}>
+                          {keyName(key)}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            </Field>
+            <Field label="Compasso">
+              <select
+                value={prefs.meter}
+                onChange={e => change({ meter: e.target.value as 'auto' | Meter }, true)}
+              >
+                <option value="auto">Do nível</option>
+                {Object.keys(meters).map(meter => (
+                  <option key={meter}>{meter}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Tamanho">
+              <select value={prefs.bars} onChange={e => change({ bars: Number(e.target.value) }, true)}>
+                <option value={0}>Do nível ({spec.bars} compassos)</option>
+                {barChoices.map(bars => (
+                  <option key={bars} value={bars}>
+                    {bars} compassos
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {tempo && (
+              <NumberField
+                label={`Andamento (${beat === 6 ? 'semínimas pontuadas' : 'semínimas'}/min)`}
+                value={bpm}
+                min={bpmRange[0]}
+                max={bpmRange[1]}
+                onChange={value => change({ bpm: value })}
+              />
+            )}
+          </div>
+          {tempo && (
+            <div className="reading-toggles">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={prefs.metronome}
+                  onChange={e => change({ metronome: e.target.checked })}
+                />
+                Metrônomo durante a leitura (desligado, ele só conta a entrada)
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={prefs.ahead}
+                  onChange={e => change({ ahead: e.target.checked })}
+                />
+                Ler à frente: as notas somem quando o tempo chega nelas
+              </label>
+            </div>
+          )}
+        </details>
+      </fieldset>
+
+      <section
+        ref={stage}
+        className="panel reading-stage"
+        aria-label="Partitura"
+        data-seed={seed}
+        data-phase={phase}
+      >
+        <div className="reading-bar">
+          <div className="reading-actions">
+            <button type="button" className={`btn reading-main ${busy ? 'secondary' : ''}`} onClick={main}>
+              {busy ? (
+                <Square size={15} />
+              ) : phase === 'done' ? (
+                <SkipForward size={17} />
+              ) : (
+                <Play size={17} />
+              )}
+              {busy ? 'Parar' : phase === 'done' ? 'Próximo exercício' : 'Começar'}
+            </button>
+            {phase === 'ready' && (
+              <button type="button" className="btn secondary" onClick={() => open(prefs)}>
+                <Shuffle size={16} />
+                Trocar
+              </button>
+            )}
+            {phase === 'running' && !tempo && prefs.input === 'self' && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  const current = run.current;
+                  if (!current) return;
+                  // The app hears nothing here: it counts up to ten seconds per bar.
+                  current.seconds += Math.min(exercise.bars * 10, (performance.now() - current.last) / 1000);
+                  finish(current);
+                }}
+              >
+                Terminei
+              </button>
+            )}
+            {phase === 'running' && !tempo && prefs.input !== 'self' && (
+              <button type="button" className="btn secondary" onClick={hint}>
+                <Lightbulb size={16} />
+                Dica
+              </button>
+            )}
+            {phase === 'done' && (
+              <>
+                <button type="button" className="btn secondary" onClick={repeat}>
+                  <RotateCcw size={16} />
+                  Repetir
+                </button>
+                <button type="button" className="btn secondary" aria-pressed={listening} onClick={listen}>
+                  {listening ? <Square size={15} /> : <Volume2 size={17} />}
+                  {listening ? 'Parar som' : 'Ouvir'}
+                </button>
+                <label className="reading-names">
+                  <input type="checkbox" checked={names} onChange={e => setNames(e.target.checked)} />
+                  Nomes das notas
+                </label>
+              </>
+            )}
+          </div>
+          <p className="reading-message" role="status">
+            {count !== null
+              ? ''
+              : message ||
+                (phase === 'ready'
+                  ? attempt > 1
+                    ? `${attempt}ª vez neste exercício.`
+                    : 'Antes de tocar: armadura, compasso, posição das mãos e o trecho mais difícil.'
+                  : phase === 'done' && !outcome
+                    ? 'Como foi?'
+                    : '')}
+          </p>
+          {count !== null && (
+            <span className="reading-count" aria-hidden="true">
+              {count}
+            </span>
+          )}
+        </div>
+
+        <ScoreSheet
+          exercise={exercise}
+          label={`Exercício de leitura: ${describe(exercise)}`}
+          statuses={marks.statuses}
+          extras={phase === 'done' ? marks.extras : null}
+          cursor={cursor}
+          covered={prefs.ahead && tempo && phase === 'running' ? cursor : null}
+          named={names && phase === 'done' ? 'all' : hinted.size ? hinted : null}
+        />
+
+        {prefs.input === 'screen' && (
+          <PianoKeys
+            low={range[0]}
+            high={range[1]}
+            hint={hintKeys}
+            onPress={(key, time) => {
+              playTone(openAudio(), key);
+              press(key, time);
+            }}
+          />
+        )}
+        {phase === 'done' && outcome && (
+          <Outcome {...outcome} exercise={exercise} attempt={attempt} tempo={tempo} />
+        )}
+        {selfDone && <SelfRating key={`${seed}.${attempt}`} exercise={exercise} onRate={rate} />}
+      </section>
+
+      <ReadingProgress
+        readings={readings}
+        level={prefs.level}
+        busy={busy}
+        onLevel={level => change({ level, bpm: null }, true)}
+      />
+      {help && <Help onClose={() => setHelp(false)} />}
+    </>
+  );
+}
+
+function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  hint,
+}: {
+  label: string;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (value: T) => void;
+  hint: string;
+}) {
+  return (
+    <div className="reading-choice" role="group" aria-label={label}>
+      <span className="reading-choice-label" aria-hidden="true">
+        {label}
+      </span>
+      <div className="hand-switch">
+        {options.map(([id, text]) => (
+          <button
+            key={id}
+            type="button"
+            className={value === id ? 'active' : ''}
+            aria-pressed={value === id}
+            onClick={() => value !== id && onChange(id)}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+      <p className="hint">{hint}</p>
+    </div>
+  );
+}
+
+const midiText: Record<Exclude<MidiStatus['state'], 'ready'>, string> = {
+  idle: 'Ligue o piano ao computador e conecte. O navegador pede sua permissão uma vez.',
+  requesting: 'Aguardando a permissão do navegador…',
+  unsupported:
+    'Este navegador não lê MIDI. Use Chrome, Edge ou Firefox no computador, ou Chrome no Android. O iPad ainda não oferece esse acesso.',
+  insecure:
+    'O MIDI só funciona em endereço seguro. No computador, abra o Compasso por http://127.0.0.1; em outros aparelhos, por https.',
+  denied: 'O acesso ao MIDI está bloqueado. Libere nas permissões do site, ao lado do endereço, e reconecte.',
+  failed: 'Não foi possível abrir o MIDI. Feche outros programas que usam o piano e tente de novo.',
+};
+function MidiPanel({ midi }: { midi: MidiStatus }) {
+  const connected = midi.state === 'ready' && midi.inputs.length > 0;
+  const canConnect = ['idle', 'denied', 'failed'].includes(midi.state);
+  return (
+    <div className={`reading-midi ${connected ? 'connected' : ''}`}>
+      <Usb size={18} aria-hidden="true" />
+      <p role="status">
+        {midi.state !== 'ready' ? (
+          midiText[midi.state]
+        ) : connected ? (
+          <>
+            <strong>{midi.inputs.join(', ')}</strong>{' '}
+            {midi.lastNote === null
+              ? 'conectado. Toque uma tecla para testar.'
+              : `conectado. Última tecla: ${midiLabel(midi.lastNote)}.`}
+          </>
+        ) : (
+          'Nenhum piano encontrado. Ligue o piano e o cabo: ele aparece aqui sozinho.'
+        )}
+      </p>
+      {canConnect && (
+        <button type="button" className="btn small" onClick={() => void connectMidi()}>
+          Conectar piano
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Outcome({
+  result,
+  insight,
+  exercise,
+  attempt,
+  tempo,
+}: {
+  result: ReadingResult;
+  insight: string;
+  exercise: Exercise;
+  attempt: number;
+  tempo: boolean;
+}) {
+  const rows = (
+    [
+      ['right', result.right, tempo ? 'no tempo' : 'de primeira'],
+      ['fixed', result.fixed, result.fixed === 1 ? 'corrigida' : 'corrigidas'],
+      ['early', result.early, result.early === 1 ? 'adiantada' : 'adiantadas'],
+      ['late', result.late, result.late === 1 ? 'atrasada' : 'atrasadas'],
+      ['missed', result.missed, result.missed === 1 ? 'não tocada' : 'não tocadas'],
+    ] as const
+  ).filter(([status, n]) => n || status === 'right');
+  return (
+    <div className="reading-outcome">
+      <p className="reading-score-number">
+        <strong>{result.score}%</strong>
+        <span>{attempt === 1 ? 'à primeira vista' : `na ${attempt}ª vez`}</span>
+      </p>
+      <div className="grow">
+        <ul className="reading-counts">
+          {rows.map(([status, n, text]) => (
+            <li key={status}>
+              <MarkIcon status={status} />
+              {n} {text}
+            </li>
+          ))}
+          {result.extra > 0 && (
+            <li>
+              <span className="extra-sign">Dó</span>
+              {plural(result.extra, 'tecla errada', 'teclas erradas')}
+            </li>
+          )}
+        </ul>
+        <p>{insight}</p>
+        <p className="hint">{describe(exercise)}.</p>
+      </div>
+    </div>
+  );
+}
+
+function SelfRating({ exercise, onRate }: { exercise: Exercise; onRate: (rating: Rating) => void }) {
+  const [rated, setRated] = useState<Rating | null>(null);
+  return (
+    <div className="reading-self">
+      <p>
+        Use <strong>Ouvir</strong> para comparar com o que você tocou. {describe(exercise)}.
+      </p>
+      <div className="rating-buttons" role="group" aria-label="Como foi a leitura?">
+        {(Object.keys(ratingLabels) as Rating[]).map(rating => (
+          <button
+            key={rating}
+            type="button"
+            className={`rating-${rating} ${rated === rating ? 'selected' : ''}`}
+            aria-pressed={rated === rating}
+            disabled={rated !== null && rated !== rating}
+            onClick={() => {
+              if (rated) return;
+              setRated(rating);
+              onRate(rating);
+            }}
+          >
+            {ratingLabels[rating]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ReadingProgress({
+  readings,
+  level,
+  busy,
+  onLevel,
+}: {
+  readings: Reading[] | undefined;
+  level: number;
+  busy: boolean;
+  onLevel: (level: number) => void;
+}) {
+  if (!readings?.length) return null;
+  const today = localDay();
+  const done = readings.filter(r => dayOf(r.createdAt) === today).length;
+  const mean = recentMean(readings, level),
+    advice = levelAdvice(readings, level);
+  const next = advice === 'up' ? level + 1 : level - 1;
+  return (
+    <section className="panel reading-progress" aria-labelledby="leitura-progresso">
+      <div className="section-heading">
+        <h2 id="leitura-progresso">Suas leituras</h2>
+        <span className="hint">
+          Hoje: {plural(done, 'exercício', 'exercícios')}
+          {mean !== null && ` · Nível ${level}: ${mean}% de média nas últimas leituras`}
+        </span>
+      </div>
+      {advice && (
+        <div className="reading-advice">
+          <p>
+            {advice === 'up'
+              ? `O nível ${level} está seguro: suas três últimas leituras passaram de 80%.`
+              : `O nível ${level} está pesado agora. Ler com folga também é treino.`}
+          </p>
+          <button type="button" className="btn small" disabled={busy} onClick={() => onLevel(next)}>
+            {advice === 'up' ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
+            Ir para o nível {next}
+          </button>
+        </div>
+      )}
+      <ul className="reading-history">
+        {readings.slice(0, 6).map(r => {
+          const score = readingScore(r);
+          return (
+            <li key={r.id}>
+              <strong>
+                {r.score !== undefined ? `${r.score}%` : r.rating ? ratingLabels[r.rating] : '—'}
+              </strong>
+              <span className="reading-meter" aria-hidden="true">
+                <i style={{ width: `${score ?? 0}%` }} />
+              </span>
+              <span>
+                Nível {r.level} · {keyName(r.key)} · {r.meter}
+                {r.bpm ? ` · ${r.bpm} BPM` : ''}
+                {r.attempt > 1 ? ` · ${r.attempt}ª vez` : ''}
+              </span>
+              <span className="hint">{relativeDay(r.createdAt, today)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Help({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal title="Como treinar a leitura" onClose={onClose} wide>
+      <ol className="reading-tips">
+        <li>
+          <strong>Olhe antes de tocar.</strong> Armadura, fórmula de compasso, posição das mãos, saltos e o
+          ritmo mais difícil.
+        </li>
+        <li>
+          <strong>Leia à frente.</strong> Leitores experientes olham várias notas adiante da que estão
+          tocando. A opção “Ler à frente” treina isso.
+        </li>
+        <li>
+          <strong>Prefira exercícios novos.</strong> Repetir ajuda a corrigir, mas só a primeira vez é
+          leitura. Só ela conta para a sugestão de nível.
+        </li>
+        <li>
+          <strong>Escolha um nível confortável.</strong> Acima de 90% em três leituras, o app sugere subir.
+        </li>
+      </ol>
+      <h3>Níveis</h3>
+      <ol className="reading-levels">
+        {levels.map(l => (
+          <li key={l.level}>
+            <strong>{l.title}.</strong> {l.summary}
+          </li>
+        ))}
+      </ol>
+      <p className="hint">
+        Os níveis são do Compasso e não equivalem a graus de exames. O tempo de leitura entra em Evolução, nas
+        metas e nos desafios.
+      </p>
+    </Modal>
+  );
+}

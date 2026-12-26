@@ -127,6 +127,7 @@ function inertOutside(element: HTMLElement) {
     node = node.parentElement
   ) {
     for (const sibling of Array.from(node.parentElement.children)) {
+      if (sibling.classList.contains('float-metro')) continue;
       if (sibling === node || !(sibling instanceof HTMLElement) || sibling.inert) continue;
       if (sibling instanceof HTMLDialogElement || sibling instanceof HTMLScriptElement) continue;
       sibling.inert = true;

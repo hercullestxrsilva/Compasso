@@ -1,3 +1,4 @@
+import AudioLoop from './AudioLoop';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -976,6 +977,7 @@ function LessonDetail({
                   <Download size={18} />
                 </button>
               </div>
+              <AudioLoop key={url} audio={audio} />
             </>
           )}
           <div className="row wrap">
