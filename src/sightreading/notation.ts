@@ -94,6 +94,14 @@ interface Reach {
   x2: number;
   by: number;
 }
+/** The number of a tuplet: its middle and the edge that whatever goes outside it has to clear, in staff units. */
+interface TupletNumber {
+  hand: ReadingHand;
+  above: boolean;
+  system: number;
+  x: number;
+  edge: number;
+}
 /** "8va", as drawn in scores (SMuFL). */
 const OTTAVA = '\uE511';
 /** Usual places of the signs beside the treble clef; two octaves lower beside the bass one. */
@@ -126,11 +134,14 @@ const dynamicSigns: Record<string, string> = {
 /** VexFlow's names of the marks. */
 const markCodes: Record<Mark, string> = {
   staccato: 'a.',
+  staccatissimo: 'av',
   tenuto: 'a-',
   accent: 'a>',
   marcato: 'a^',
   fermata: 'a@a',
 };
+/** Room of the marks written next to the head. */
+const besideHead: Partial<Record<Mark, number>> = { staccato: 11, staccatissimo: 16, tenuto: 11 };
 /** The side of the staff that belongs to an event: with two parts, each has its own. */
 const goesAbove = (event: ReadingEvent) => (event.part ? event.part === 'upper' : event.hand === 'right');
 /** Room taken by the marks that go outside the staff, one over the other. */
@@ -150,12 +161,16 @@ const placeOf = (event: ReadingEvent, step: number) => step - 7 * (event.octave 
 const GRACE_STEM = 24,
   TRILL_ROOM = 22;
 
+/** Length of the figure on the page: in a tuplet it lasts less than it says. */
+const writtenTicks = ({ ticks, tuplet }: ReadingEvent) =>
+  tuplet ? (ticks * tuplet.notes) / tuplet.time : ticks;
+
 /** The figure in VexFlow. `others` are the notes of the other part of the staff, that a rest has to clear. */
 function staveNote(event: ReadingEvent, clef: Clef, barTicks: number, others: number[]) {
   const wholeBar = !event.pitches.length && !event.hidden && event.ticks === barTicks;
   const [duration, dots] = wholeBar
     ? (['w', 0] as const)
-    : durations[Math.round((event.triplet ? event.ticks * 1.5 : event.ticks) * 2) / 2];
+    : durations[Math.round(writtenTicks(event) * 2) / 2];
   if (event.hidden) return new GhostNote({ duration, dots });
   if (!event.pitches.length) {
     // The rests of two parts make room for each other.
@@ -165,13 +180,15 @@ function staveNote(event: ReadingEvent, clef: Clef, barTicks: number, others: nu
     if (wholeBar && others.length)
       if (event.part === 'upper') while (step < Math.max(...others) + 3) step += 2;
       else while (step > Math.min(...others) - 3) step -= 2;
-    return new StaveNote({
+    const rest = new StaveNote({
       keys: [`${letters[letterOf(step)].toLowerCase()}/${octaveOf(step)}`],
       duration: `${duration}r`,
       dots,
       clef,
       alignCenter: wholeBar,
     });
+    for (let i = 0; i < dots; i++) Dot.buildAndAttach([rest], { all: true });
+    return rest;
   }
   const keyOf = ({ step, alter }: Pitch) =>
     `${letters[letterOf(step)].toLowerCase()}${signOf(alter)}/${octaveOf(placeOf(event, step))}`;
@@ -225,7 +242,7 @@ function clearDots(parts: { row: number; events: { event: ReadingEvent }[]; note
 /** Marks go over or under the note, as in the book: the small ones beside the head, the others outside. */
 function addMarks(event: ReadingEvent, note: StaveNote) {
   for (const mark of event.marks ?? []) {
-    const small = mark === 'staccato' || mark === 'tenuto';
+    const small = mark in besideHead;
     const above =
       mark === 'fermata'
         ? event.part !== 'lower'
@@ -240,21 +257,28 @@ function addMarks(event: ReadingEvent, note: StaveNote) {
   }
 }
 
-/** Ranges of the figures that share the number of a triplet. */
-function tripletsOf(events: ReadingEvent[]) {
-  const groups: [number, number][] = [];
+/** Ranges of the figures that share the number of a tuplet. */
+function tupletsOf(events: ReadingEvent[]) {
+  const groups: { from: number; to: number; notes: number; time: number }[] = [];
   let from = -1,
-    ticks = 0;
+    ticks = 0,
+    shortest = 0;
   events.forEach((event, i) => {
-    if (!event.triplet) return;
-    if (from < 0) [from, ticks] = [i, 0];
+    if (!event.tuplet) return;
+    if (from < 0) [from, ticks, shortest] = [i, 0, Infinity];
+    const { notes, time } = event.tuplet;
     ticks += event.ticks;
-    if (Math.abs(ticks - Math.round(ticks)) > 0.01) return;
-    groups.push([from, i + 1]);
+    shortest = Math.min(shortest, writtenTicks(event));
+    // Three of the six notes of a sextuplet also fill a plain figure: the group ends when it is complete.
+    if (Math.abs(ticks - Math.round(ticks)) > 0.01 || ticks < time * shortest - 0.01) return;
+    groups.push({ from, to: i + 1, notes, time });
     from = -1;
   });
   return groups;
 }
+
+/** The number of a tuplet goes over the stems that go up and under the ones that go down. */
+const isOverStems = (notes: Note[]) => notes.some(note => note.getStemDirection() === Stem.UP);
 
 /** How eighths are joined in a bar of a book: by half bars when nothing is shorter or longer in them. */
 function beamGroups(events: ReadingEvent[], tick: number, meter: string) {
@@ -296,6 +320,7 @@ function drawMarks(
   exercise: Exercise,
   { figures, bars, systems, scale }: ScoreLayout,
   columns: ReadonlyMap<number, { x: number; system: number }>,
+  numbers: TupletNumber[],
   reaches: Reach[],
 ) {
   const pair = exercise.hands.length === 2;
@@ -305,6 +330,7 @@ function drawMarks(
     const from = upper ? top / scale : bottom / scale - STAFF;
     return { top: from, bottom: from + STAFF };
   };
+  const slurs: Reach[] = [];
   for (const hand of exercise.hands)
     for (const lower of [false, true]) {
       const mine = (index: number) => {
@@ -327,6 +353,18 @@ function drawMarks(
       const figure = figures.get(index)!;
       return (side > 0 ? figure.bottom : figure.top) / scale;
     };
+    /** With two parts on a staff, the finger is on the side of the slur. */
+    const fingerAt = (index: number) =>
+      !!exercise.events[index].finger && goesAbove(exercise.events[index]) === side < 0;
+    const beyondFinger = (index: number) => {
+      const staff = staffOf(hand, figures.get(index)!.system);
+      // Between the staves the finger is next to its figure; outside them it is off the staff too.
+      const outer = side < 0 === (hand === 'right');
+      const from = outer
+        ? (side > 0 ? Math.max : Math.min)(edge(index), side > 0 ? staff.bottom : staff.top)
+        : edge(index);
+      return from + (side * LABEL) / scale;
+    };
     const [first, last] = [figures.get(start)!.system, figures.get(index)!.system];
     for (let system = first; system <= last; system++) {
       const inside = [...figures].filter(
@@ -337,42 +375,72 @@ function drawMarks(
         staff = staffOf(hand, system),
         nearest = side > 0 ? staff.bottom : staff.top;
       const ends = [inside[0][0], inside[inside.length - 1][0]];
-      const x1 = system === first ? figures.get(ends[0])!.x / scale : line[0].noteX / scale - 8,
+      let x1 = system === first ? figures.get(ends[0])!.x / scale : line[0].noteX / scale - 8,
         x2 = system === last ? figures.get(ends[1])!.x / scale : line[line.length - 1].end / scale - 3;
+      // The arc starts beside a finger, not across it.
+      if (x2 - x1 > 40) {
+        if (system === first && fingerAt(ends[0])) x1 += 7;
+        if (system === last && fingerAt(ends[1])) x2 -= 7;
+      }
       const [y1, y2] = ends.map(i => (side > 0 ? Math.max : Math.min)(edge(i) + side * 3, nearest));
       // Long arcs rise near their ends, like the engraved ones, and then run almost flat.
       const reach = Math.min((x2 - x1) / 4, 60);
-      const at = (t: number, a: number, b: number, c: number, d: number) =>
-        a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + d * t ** 3;
-      // The arc clears every figure under it.
-      const heights = inside
-        .filter(([i]) => !ends.includes(i))
-        .map(([i, f]) => {
-          let [low, high] = [0, 1];
-          for (let step = 0; step < 12; step++) {
-            const t = (low + high) / 2;
-            if (at(t, x1, x1 + reach, x2 - reach, x2) < f.x / scale) low = t;
-            else high = t;
-          }
-          const clear = (edge(i) - at(low, y1, y1, y2, y2)) * side + 4;
-          return clear / (3 * low * (1 - low));
-        });
-      const bend = Math.min(36, Math.max(Math.min(12, 7 + (x2 - x1) / 45), ...heights)) * side;
+      const weights = (t: number) => [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
+      const at = (t: number, ...points: number[]) =>
+        weights(t).reduce((sum, weight, i) => sum + weight * points[i], 0);
+      /** Where the arc passes over what is under it, and how far out it has to be there. */
+      const under = [
+        ...inside
+          .filter(([i]) => !ends.includes(i))
+          .map(([i, f]) => ({ x: f.x / scale, y: fingerAt(i) ? beyondFinger(i) : edge(i) })),
+        ...numbers
+          .filter(n => n.hand === hand && n.system === system && n.above === side < 0 && n.x > x1 && n.x < x2)
+          .map(n => ({ x: n.x, y: n.edge })),
+      ].map(({ x, y }) => {
+        let [low, high] = [0, 1];
+        for (let step = 0; step < 12; step++) {
+          const t = (low + high) / 2;
+          if (at(t, x1, x1 + reach, x2 - reach, x2) < x) low = t;
+          else high = t;
+        }
+        return { t: low, y: y + side * 4 };
+      });
+      // How far out its four points go: the bend first and, for what is close to an end, that end too.
+      const base = Math.min(12, 7 + (x2 - x1) / 45),
+        out = [0, base, base, 0];
+      const point = (i: number) => (i < 2 ? y1 : y2) + out[i] * side;
+      for (let pass = 0; pass < 40; pass++)
+        for (const { t, y } of under) {
+          const missing = (y - at(t, point(0), point(1), point(2), point(3))) * side;
+          if (missing <= 0.1) continue;
+          const pull = weights(t).map((weight, i) => (i % 3 ? (out[i] < 40 ? weight : 0) : weight / 4));
+          const total = weights(t).reduce((sum, weight, i) => sum + weight * pull[i], 0);
+          pull.forEach((share, i) => (out[i] += (missing * share) / total));
+        }
+      const [from, bend1, bend2, to] = [0, 1, 2, 3].map(point);
       context.beginPath();
-      context.moveTo(x1, y1);
-      context.bezierCurveTo(x1 + reach, y1 + bend, x2 - reach, y2 + bend, x2, y2);
-      context.bezierCurveTo(x2 - reach, y2 + bend + 2 * side, x1 + reach, y1 + bend + 2 * side, x1, y1);
+      context.moveTo(x1, from);
+      context.bezierCurveTo(x1 + reach, bend1, x2 - reach, bend2, x2, to);
+      context.bezierCurveTo(x2 - reach, bend2 + 2 * side, x1 + reach, bend1 + 2 * side, x1, from);
       context.closePath();
       context.fill();
-      const peak = Math[side > 0 ? 'max' : 'min'](y1, y2) + bend * 0.75;
-      reaches.push({
-        hand,
-        above: side < 0,
-        system,
-        x1,
-        x2,
-        by: side > 0 ? peak - staff.bottom : staff.top - peak,
-      });
+      // Piece by piece: a sign may go close to the ends of an arc whose middle is far out.
+      const pieces = Math.max(1, Math.ceil((x2 - x1) / 30));
+      for (let piece = 0; piece < pieces; piece++) {
+        const [a, b] = [piece / pieces, (piece + 1) / pieces];
+        const ys = [a, (a + b) / 2, b].map(t => at(t, from, bend1, bend2, to));
+        const peak = Math[side > 0 ? 'max' : 'min'](...ys) + side * 2;
+        const slur = {
+          hand,
+          above: side < 0,
+          system,
+          x1: at(a, x1, x1 + reach, x2 - reach, x2),
+          x2: at(b, x1, x1 + reach, x2 - reach, x2),
+          by: side > 0 ? peak - staff.bottom : staff.top - peak,
+        };
+        reaches.push(slur);
+        slurs.push(slur);
+      }
     }
   }
   context.save();
@@ -387,21 +455,27 @@ function drawMarks(
       ([, f]) =>
         f.hand === event.hand && f.system === column.system && f.x / scale > x1 - 8 && f.x / scale < x2 + 8,
     );
+    const right = event.hand === 'right';
+    /** The slurs that share the side of the sign. */
+    const arcs = slurs.filter(
+      s => s.hand === event.hand && s.above !== right && s.system === column.system && s.x1 < x2 && s.x2 > x1,
+    );
     const lowest = Math.max(
+      ...(right ? arcs.map(s => staff.bottom + s.by - 6) : []),
       ...near.map(([i, f]) => {
         const { part, finger } = exercise.events[i];
         return (f.bottom + (part === 'lower' && finger ? LABEL : 0)) / scale;
       }),
     );
     const highest = Math.min(
+      ...(right ? [] : arcs.map(s => staff.top - s.by + 4)),
       ...near.map(([i, f]) => {
         const { part, finger } = exercise.events[i];
         return (f.top - (part === 'upper' && finger ? LABEL : 0)) / scale;
       }),
     );
     // Each hand on its side of the gap: both may have a sign on the same beat.
-    const right = event.hand === 'right',
-      y = right ? Math.max(staff.bottom + 38, lowest + 22) : Math.min(staff.top - 18, highest - 10);
+    const y = right ? Math.max(staff.bottom + 38, lowest + 22) : Math.min(staff.top - 18, highest - 10);
     reaches.push({
       hand: event.hand,
       above: !right,
@@ -451,7 +525,10 @@ function drawOctaves(
         top,
         ...run.map(({ event, index }) => {
           const figure = figures.get(index);
-          return figure ? (figure.top - (event.finger && goesAbove(event) ? LABEL : 0)) / scale : top;
+          if (!figure) return top;
+          // The finger is over the staff, even when the note is not.
+          const finger = event.finger && goesAbove(event);
+          return finger ? Math.min(figure.top / scale, top) - LABEL / scale : figure.top / scale;
         }),
         ...reaches
           .filter(r => r.hand === hand && r.above && r.system === system && r.x1 < x2 && r.x2 > x1)
@@ -564,9 +641,13 @@ export function drawScore(
           if (note instanceof StaveNote) addMarks(event, note);
           return note;
         });
-        const tuplets = tripletsOf(events.map(e => e.event)).map(
-          ([from, to]) =>
-            new Tuplet(notes.slice(from, to), { numNotes: 3, notesOccupied: 2, bracketed: true }),
+        const tuplets = tupletsOf(events.map(e => e.event)).map(
+          group =>
+            new Tuplet(notes.slice(group.from, group.to), {
+              numNotes: group.notes,
+              notesOccupied: group.time,
+              bracketed: true,
+            }),
         );
         const voice = new Voice({ numBeats: numerator, beatValue: denominator })
           .setMode(Voice.Mode.SOFT)
@@ -608,8 +689,7 @@ export function drawScore(
         for (const tuplet of line.tuplets) {
           const notes = tuplet.getNotes() as StaveNote[];
           tuplet.setBracketed(!notes.every(note => note.hasBeam()));
-          // Over the stems that go up, under the ones that go down.
-          tuplet.setTupletLocation(notes.some(note => note.getStemDirection() === Stem.UP) ? 1 : -1);
+          tuplet.setTupletLocation(isOverStems(notes) ? 1 : -1);
         }
         return { ...line, beams };
       });
@@ -750,7 +830,9 @@ export function drawScore(
     figures: new Map(),
   };
   const drawn = new Map<number, { note: StaveNote; system: number }>(),
-    columns = new Map<number, { x: number; system: number }>();
+    columns = new Map<number, { x: number; system: number }>(),
+    numbers: TupletNumber[] = [],
+    reaches: Reach[] = [];
   lines.forEach(({ top, gap, bottom, ...band }, system) => {
     const from = starts[system],
       line = bars.slice(from, starts[system + 1]);
@@ -806,12 +888,48 @@ export function drawScore(
       );
       clearDots(parts);
       for (const part of parts) {
+        // The beams set the length of the stems, and the marks over the stems are drawn with the notes.
+        for (const note of part.notes) note.setStave(staves[part.row]);
+        for (const beam of part.beams) beam.postFormat();
         part.voice.draw(context, staves[part.row]);
-        for (const beam of part.beams) beam.setContext(context).draw();
-        for (const tuplet of part.tuplets) tuplet.setContext(context).draw();
+        const staffTop = top + part.row * (STAFF + gap);
+        for (const beam of part.beams) {
+          beam.setContext(context).draw();
+          const notes = beam.getNotes(),
+            ends = [notes[0], notes[notes.length - 1]],
+            above = isOverStems(notes);
+          const ys = ends.map(note => (note as StaveNote).getStemExtents().topY);
+          reaches.push({
+            hand: part.hand,
+            above,
+            system,
+            x1: ends[0].getAbsoluteX(),
+            x2: ends[1].getAbsoluteX() + ends[1].getGlyphWidth(),
+            by: above ? staffTop - Math.min(...ys) : Math.max(...ys) - staffTop - STAFF,
+          });
+        }
+        const groups = part.tuplets.map(tuplet => {
+          tuplet.setContext(context).draw();
+          const notes = tuplet.getNotes(),
+            ends = [notes[0].getAbsoluteX(), notes[notes.length - 1].getAbsoluteX()],
+            above = isOverStems(notes);
+          const number = {
+            hand: part.hand,
+            above,
+            system,
+            x: (ends[0] + ends[1] + notes[0].getGlyphWidth()) / 2,
+            edge: tuplet.getYPosition() + (above ? -9 : 9),
+          };
+          numbers.push(number);
+          return { ...number, notes, bracketed: !notes.every(note => note.hasBeam()) };
+        });
         part.events.forEach(({ event, index }, n) => {
           const note = part.notes[n];
-          if (!(note instanceof StaveNote)) return;
+          if (!(note instanceof StaveNote)) {
+            // A hidden rest may still carry a sign, as a "dim." in the middle of the bar.
+            columns.set(index, { x: (note.getAbsoluteX() + 6) * scale, system });
+            return;
+          }
           drawn.set(index, { note, system });
           const center = (note.getAbsoluteX() + note.getGlyphWidth() / 2) * scale;
           // The rest of a whole bar is centred, but what is written with it starts with the bar.
@@ -836,31 +954,34 @@ export function drawScore(
           if (event.pitches.length) {
             const { topY, baseY } = note.getStemExtents();
             // The heads reach half a space beyond their line.
-            const ys = [topY, baseY, ...note.getYs().flatMap(y => [y - 5, y + 5])].filter(Number.isFinite);
+            const ys = [
+              ...(note.hasStem() ? [topY, baseY] : []),
+              ...note.getYs().flatMap(y => [y - 5, y + 5]),
+            ].filter(Number.isFinite);
             // Two steps are one space of the staff.
             for (const { step } of event.graces ?? [])
               ys.push(note.getYs()[0] - (step - event.pitches[0].step) * 5 - GRACE_STEM);
             // Accents are outside the staff, and so is whatever is written next to them.
             const { above, below } = outerRoom(event);
             // A dot or a dash goes beside the head, or outside with two parts.
-            const beside = event.marks?.some(mark => mark === 'staccato' || mark === 'tenuto') ? 11 : 0,
+            const beside = Math.max(0, ...(event.marks ?? []).map(mark => besideHead[mark] ?? 0)),
               over = event.part ? goesAbove(event) : note.getStemDirection() === Stem.DOWN;
-            const staffTop = top + part.row * (STAFF + gap);
-            // The number of a triplet is on the side of the stems.
-            const number = event.triplet ? 21 : 0,
-              stemUp = note.getStemDirection() === Stem.UP;
+            // The number of a tuplet, for the note that is next to it.
+            const beyond = groups
+              .filter(g => g.notes.includes(note) && (g.bracketed || Math.abs(g.x - center / scale) < 12))
+              .map(g => g.edge);
             layout.figures.set(index, {
               x: center,
               top:
-                ((above ? Math.min(...ys, staffTop) - above : Math.min(...ys)) -
-                  (over ? beside : 0) -
-                  (stemUp ? number : 0)) *
-                scale,
+                Math.min(
+                  (above ? Math.min(...ys, staffTop) - above : Math.min(...ys)) - (over ? beside : 0),
+                  ...beyond,
+                ) * scale,
               bottom:
-                ((below ? Math.max(...ys, staffTop + STAFF) + below : Math.max(...ys)) +
-                  (over ? 0 : beside) +
-                  (stemUp ? 0 : number)) *
-                scale,
+                Math.max(
+                  (below ? Math.max(...ys, staffTop + STAFF) + below : Math.max(...ys)) + (over ? 0 : beside),
+                  ...beyond,
+                ) * scale,
               hand: part.hand,
               system,
             });
@@ -901,8 +1022,7 @@ export function drawScore(
     });
   });
   if (printed) {
-    const reaches: Reach[] = [];
-    drawMarks(context, exercise, layout, columns, reaches);
+    drawMarks(context, exercise, layout, columns, numbers, reaches);
     drawOctaves(context, exercise, layout, columns, reaches);
     if (!rooms) {
       const needed = roomsFor(exercise, layout, reaches);

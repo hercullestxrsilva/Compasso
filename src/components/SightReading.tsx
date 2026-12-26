@@ -18,7 +18,7 @@ import { db } from '../db';
 import { defaultConfig, localDay, type Hand, type Rating } from '../domain';
 import { PracticeEngine } from '../practice/engine';
 import { dayOf, plural, ratingLabels, relativeDay } from '../practice/stats';
-import { exerciseOf, type Book } from '../sightreading/book';
+import { exerciseOf, type Book, type BookPiece } from '../sightreading/book';
 import {
   generateExercise,
   newSeed,
@@ -50,6 +50,7 @@ import {
   levelBpm,
   loadPrefs,
   PLAIN_BPM,
+  plainRange,
   savePrefs,
   type PrefsKey,
   type ReadingPrefs,
@@ -60,7 +61,7 @@ import NumberField from './practice/NumberField';
 import BookPicker, { figures, pieceNumber, tempoText } from './reading/BookPicker';
 import PianoKeys from './reading/PianoKeys';
 import ScoreSheet, { MarkIcon } from './reading/ScoreSheet';
-import StudyPicker from './reading/StudyPicker';
+import StudyPicker, { countedFigure } from './reading/StudyPicker';
 import '../styles/sight-reading.css';
 
 type Phase = 'ready' | 'starting' | 'running' | 'done';
@@ -190,9 +191,16 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
   /** A generated page is always new; a piece of a book may have been read on another day. */
   const turn = attempt + (piece ? (progress.get(piece.number)?.times ?? 0) : 0);
 
-  const bpm = printed
-    ? Math.max(20, Math.round(((printed.printed.tempo?.bpm ?? PLAIN_BPM) * prefs.bookTempo) / 100))
-    : (prefs.bpm ?? levelBpm(prefs.level, page.exercise.meter));
+  /** Many books give no metronome number: then the student does, and each piece goes on from its last one. */
+  const [plainBpm, setPlainBpm] = useState<{ piece: BookPiece; bpm: number } | null>(null);
+  const bookBpm = printed?.printed.tempo?.bpm;
+  const bpm = !printed
+    ? (prefs.bpm ?? levelBpm(prefs.level, page.exercise.meter))
+    : bookBpm
+      ? Math.max(20, Math.round((bookBpm * prefs.bookTempo) / 100))
+      : plainBpm && plainBpm.piece === piece
+        ? plainBpm.bpm
+        : ((piece && progress.get(piece.number)?.lastBpm) ?? PLAIN_BPM);
   /** What the metronome counts: a slow half note goes by quarters. */
   const counted = printed && pulseAt(printed, bpm);
   const countedBeat = counted?.beat;
@@ -593,7 +601,16 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
             {!fromBook && <option value="both">As duas</option>}
           </select>
         </Field>
-        {fromBook && tempo && (
+        {fromBook && tempo && piece && !bookBpm && (
+          <NumberField
+            label={`Andamento (${countedFigure(piece)} por minuto)`}
+            value={bpm}
+            min={plainRange[0]}
+            max={plainRange[1]}
+            onChange={value => setPlainBpm({ piece, bpm: value })}
+          />
+        )}
+        {fromBook && tempo && !!bookBpm && (
           <Field label="Andamento">
             <select value={prefs.bookTempo} onChange={e => change({ bookTempo: Number(e.target.value) })}>
               {bookTempos.map(part => (
@@ -907,12 +924,16 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
                 {piece?.number} · {printed.printed.title}
               </h2>
               <p className="hint">
-                {book && tempoText(book, printed.printed.number)}
-                {tempo &&
-                  (beat === printed.printed.beat
-                    ? ` · aqui ${bpm} BPM`
-                    : ` · aqui ${figures[beat === 6 ? 'q.' : beat === 4 ? 'q' : 'e']} = ${pulseBpm}`)}
-                {printed.printed.measures.some(m => m.repeatTo) && ' · toque direto, sem as repetições'}
+                {[
+                  book && tempoText(book, printed.printed.number),
+                  tempo &&
+                    (beat === printed.printed.beat
+                      ? `aqui ${bpm} BPM`
+                      : `aqui ${figures[beat === 6 ? 'q.' : beat === 4 ? 'q' : 'e']} = ${pulseBpm}`),
+                  printed.printed.measures.some(m => m.repeatTo) && 'toque direto, sem as repetições',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </p>
             </div>
           )}

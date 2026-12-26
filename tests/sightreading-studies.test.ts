@@ -6,7 +6,7 @@ import { BOOK_FORMAT, exerciseOf, parseBook, type BookPiece } from '../src/sight
 import { importBook } from '../src/sightreading/books';
 import type { PrintedExercise } from '../src/sightreading/generator';
 import { insightOf, resultOf, TempoJudge, WaitJudge } from '../src/sightreading/judge';
-import { bookProgress } from '../src/sightreading/model';
+import { bookProgress, type Reading } from '../src/sightreading/model';
 import { midiOf } from '../src/sightreading/music';
 import { pulseAt, pulseOf } from '../src/sightreading/page';
 import { soundingNotes } from '../src/sightreading/player';
@@ -46,6 +46,27 @@ describe('the figures of a study', () => {
       [2, 3.5],
       [5.5, 0.5],
     ]);
+  });
+
+  it('reads five, six and seven notes in the time of four, and both hands meet after them', () => {
+    const exercise = exerciseOf(
+      study({
+        meter: '4/4',
+        right:
+          "c4t5 d4t5 e4t5 d4t5 c4t5 g4ev c4s6 d4s6 e4s6 f4s6 e4s6 d4s6 c4s7 d4s7 e4s7 f4s7 g4s7 f4s7 e4s7 d4q'",
+        left: 'c3 e3 g3 c3',
+      }),
+    );
+    const events = exercise.events.filter(e => e.hand === 'right');
+    expect(events.slice(0, 6).map(e => e.ticks)).toEqual([0.4, 0.4, 0.4, 0.4, 0.4, 2]);
+    expect([5, 6, 12, 19].map(i => events[i].tick)).toEqual([2, 4, 8, 12]);
+    expect(events[0].tuplet).toEqual({ notes: 5, time: 4 });
+    expect(events[5]).toMatchObject({ marks: ['staccatissimo'] });
+    expect(events[19]).toMatchObject({ marks: ['staccato'] });
+    // The left hand plays with the first note of each group.
+    const wait = new WaitJudge(exercise);
+    for (const target of wait.targets) expect(wait.press(target.midi)).toBe('right');
+    expect(() => right('c4s5 d4s5 e4s5 c4 c4e.')).toThrow('quiáltera incompleta');
   });
 
   it('writes an octave line as printed and sounds an octave higher', () => {
@@ -136,6 +157,27 @@ describe('the pulse of a slow study', () => {
     );
     expect(pulseOf(exercise)).toMatchObject({ beat: 8, perBar: 2 });
     expect(pulseOf(exercise, 4)).toMatchObject({ beat: 4, perBar: 4 });
+  });
+});
+
+describe('a study with no metronome number', () => {
+  it('may say what to count', () => {
+    const plain = exerciseOf(study({ meter: '6/8', tempo: { figure: 'q.' }, right: 'R', left: 'R' }));
+    expect(plain.printed).toMatchObject({ beat: 6, tempo: {} });
+    expect(plain.printed.tempo?.bpm).toBeUndefined();
+    expect(exerciseOf(study({ meter: '6/8', tempo: undefined, right: 'R', left: 'R' })).printed.beat).toBe(2);
+  });
+  it('goes on from its last tempo, whatever the order of the readings', () => {
+    const reading = (createdAt: string, bpm?: number) =>
+      ({ book: 'b', piece: '1', hands: 'both', attempt: 1, createdAt, bpm, score: 95 }) as Reading;
+    const readings = [
+      reading('2026-01-03T10:00:00.000Z', 72),
+      reading('2026-01-01T10:00:00.000Z', 90),
+      // Without the metronome there is no tempo to remember.
+      reading('2026-01-04T10:00:00.000Z'),
+    ];
+    for (const list of [readings, readings.toReversed()])
+      expect(bookProgress(list, 'b').get('1')).toMatchObject({ lastBpm: 72, sureBpm: 90 });
   });
 });
 

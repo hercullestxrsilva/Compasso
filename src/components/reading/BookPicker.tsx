@@ -14,11 +14,11 @@ export const figures: Record<string, string> = {
   h: 'mínima',
   'h.': 'mínima pontuada',
 };
-/** "♩ = 96", as the book asks. */
+/** "♩ = 96", as the book asks; empty when it says nothing. */
 export function tempoText(book: Book, number: string) {
   const tempo = book.pieces.find(p => p.number === number)?.tempo;
   if (!tempo) return '';
-  return `${tempo.text ? `${tempo.text}, ` : ''}${figures[tempo.figure]} = ${tempo.bpm}`;
+  return [tempo.text, tempo.bpm && `${figures[tempo.figure]} = ${tempo.bpm}`].filter(Boolean).join(', ');
 }
 /** Book numbers get "nº"; "Ex. 1d" already says what it is. */
 export const pieceNumber = (number: string) => (/^\d/.test(number) ? `nº ${number}` : number);

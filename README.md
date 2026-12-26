@@ -144,12 +144,14 @@ O arquivo tem este formato, com uma linha de texto por mão:
 ```
 
 - **Nota:** letra, sinal impresso (`#`, `b` ou `n`) e oitava; `c4` é o Dó central. Acorde: `[c4,e4]`. Como no papel, o sinal vale até o fim do compasso e a armadura vale para o resto.
-- **Duração:** `w` semibreve, `h` mínima, `q` semínima (ou nada), `e` colcheia, `s` semicolcheia, `t` fusa; `.` pontua e `..` pontua duas vezes; `e3` e `q3` são figuras de tercina. `r` é pausa, `R`, o compasso inteiro em pausa, e `x`, um silêncio que não aparece na partitura.
-- **Depois da duração, nesta ordem:** marcas (`>` acento, `^` marcato, `'` staccato, `_` tenuto, `!` fermata, `*` trinado), `~` ligadura de valor, `/1` dedo. `[c4~,e4]` liga só uma nota do acorde. `(` e `)` abrem e fecham a ligadura de frase; `{mf}` é dinâmica (`{più_f}`: o `_` vira espaço).
+- **Duração:** `w` semibreve, `h` mínima, `q` semínima (ou nada), `e` colcheia, `s` semicolcheia, `t` fusa; `.` pontua e `..` pontua duas vezes; `3`, `5`, `6` e `7` depois da figura formam quiálteras: `e3` é uma colcheia de tercina e `t5`, uma de cinco fusas no tempo de quatro. `r` é pausa, `R`, o compasso inteiro em pausa, e `x`, um silêncio que não aparece na partitura.
+- **Depois da duração, nesta ordem:** marcas (`>` acento, `^` marcato, `'` staccato, `v` staccatissimo, `_` tenuto, `!` fermata, `*` trinado), `~` ligadura de valor, `/1` dedo. `[c4~,e4]` liga só uma nota do acorde. `(` e `)` abrem e fecham a ligadura de frase; `{mf}` é dinâmica (`{più_f}`: o `_` vira espaço).
 - **Compassos:** `|`, `|:` e `:|`. `3/4` no começo de um compasso muda a fórmula; `key=f#,c#` muda a armadura e `key=` a cancela, sempre nas duas mãos.
 - **Claves:** `"leftClef": "treble"` começa a mão esquerda em clave de Sol (`"rightClef": "bass"`, a direita em clave de Fá). `@g` e `@f` mudam a clave no meio da peça.
 - **Linha de oitava:** `@8` começa o 8va e `@0` termina, com as notas escritas como no papel. **Apojatura:** `&c5 d5q`, ou `&c5,d5 e5q` para duas notas pequenas.
 - **Duas vozes na mesma pauta:** `g4w // c4h e4h`, a de cima primeiro, só nos compassos que precisam.
+
+**Andamento sem número:** quando o livro só diz "Allegro", deixe `tempo` de fora, ou escreva só a figura a contar: `"tempo": { "figure": "q." }`. No app, você escolhe os BPM, e cada peça volta no último andamento que você usou nela.
 
 `"use": "warmup"`, ao lado do título, põe o livro em Aquecimento em vez de Leitura.
 

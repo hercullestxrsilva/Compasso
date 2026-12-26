@@ -112,7 +112,7 @@ describe('exerciseOf', () => {
     const right = exercise.events.filter(e => e.hand === 'right');
     expect(right.slice(0, 6).map(e => Math.round(e.tick * 3))).toEqual([0, 4, 8, 12, 20, 24]);
     expect(right[5].tick).toBe(8);
-    expect(right.map(e => !!e.triplet)).toEqual([true, true, true, true, true, false, false, false]);
+    expect(right.map(e => !!e.tuplet)).toEqual([true, true, true, true, true, false, false, false]);
     const wait = new WaitJudge(exercise);
     for (const target of wait.targets) expect(wait.press(target.midi)).toBe('right');
     expect(resultOf(wait)).toMatchObject({ right: 12, score: 100 });

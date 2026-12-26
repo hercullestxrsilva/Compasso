@@ -55,17 +55,24 @@ export interface PieceProgress {
   lastAt: string;
   /** Fastest tempo of the metronome with `SURE` or more, both hands together. */
   sureBpm?: number;
+  /** Tempo of the last time with the metronome: where to go on when the book gives no number. */
+  lastBpm?: number;
 }
 /** From this result on, a tempo is under the fingers. */
 export const SURE = 90;
 /** What the student did with each piece of a book, by its number. Readings in any order. */
 export function bookProgress(readings: Reading[], book: string) {
   const pieces = new Map<string, PieceProgress>();
+  const timed = new Map<string, string>();
   for (const reading of readings) {
     if (reading.book !== book || !reading.piece) continue;
     const piece = pieces.get(reading.piece) ?? { times: 0, lastAt: reading.createdAt },
       score = readingScore(reading);
     piece.times++;
+    if (reading.bpm && reading.createdAt >= (timed.get(reading.piece) ?? '')) {
+      piece.lastBpm = reading.bpm;
+      timed.set(reading.piece, reading.createdAt);
+    }
     if (reading.createdAt > piece.lastAt) piece.lastAt = reading.createdAt;
     if (score !== undefined) {
       piece.best = Math.max(piece.best ?? 0, score);

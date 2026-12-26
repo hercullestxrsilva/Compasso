@@ -185,6 +185,55 @@ test('a technique book is a tab of the warm-ups, and the piano checks its studie
   expect(errors).toEqual([]);
 });
 
+test('without a metronome number in the book, each study keeps the tempo of the student', async ({
+  page,
+}) => {
+  await plugPiano(page);
+  await page.goto('/#/aquecimento');
+  await page.getByLabel('Arquivo do livro').setInputFiles({
+    name: 'livro.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        ...technique,
+        pieces: [
+          {
+            number: '1',
+            title: 'Vivace',
+            meter: '6/8',
+            tempo: { figure: 'q.' },
+            right: 'c5s6 d5s6 e5s6 f5s6 e5s6 d5s6 c5t5 d5t5 e5t5 d5t5 c5t5 d5ev e5e e5e',
+            left: 'c3q. c3q.',
+          },
+          // A dotted rest, and a sign in the middle of a bar where the upper part is silent.
+          { number: '2', title: 'Allegro', meter: '4/4', right: 're. e5s c5q {dim.} xh // c4w', left: 'c3w' },
+        ],
+      }),
+    ),
+  });
+  await expect(page.getByRole('heading', { name: '1 · Vivace' })).toBeVisible();
+  // One number for the six notes and one for the five.
+  await expect(page.locator('.reading-paper[data-drawn="true"] .vf-tuplet')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Com metrônomo' }).click();
+  const tempo = page.getByLabel(/^Andamento/);
+  await expect(tempo).toHaveValue('80');
+  await tempo.fill('200');
+  await expect(page.getByText('aqui 200 BPM')).toBeVisible();
+  await page.getByRole('button', { name: 'Conectar piano' }).click();
+  await page
+    .getByRole('region', { name: 'Partitura', exact: true })
+    .getByRole('button', { name: 'Começar' })
+    .click();
+  await expect(page.locator('.reading-outcome')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: /^Estudo nº 2, Allegro/ }).click();
+  await expect(page.getByLabel('Andamento (♩ por minuto)')).toHaveValue('80');
+  const paper = page.locator('.reading-paper[data-drawn="true"]');
+  await expect(paper.locator('text', { hasText: '\uE1E7' })).toHaveCount(1);
+  await expect(paper.locator('text', { hasText: 'dim.' })).toHaveCount(1);
+  await page.getByRole('button', { name: /^Estudo nº 1, Vivace/ }).click();
+  await expect(page.getByLabel('Andamento (♩. por minuto)')).toHaveValue('200');
+});
+
 test('a technique book fits a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/aquecimento');

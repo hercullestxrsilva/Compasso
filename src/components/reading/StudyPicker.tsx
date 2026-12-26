@@ -3,11 +3,15 @@ import { localDay } from '../../domain';
 import { plural, relativeDay } from '../../practice/stats';
 import type { Book, BookPiece } from '../../sightreading/book';
 import type { PieceProgress } from '../../sightreading/model';
-import { pieceNumber } from './BookPicker';
+import { figures, pieceNumber } from './BookPicker';
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Played in the last two days, so the rotation of the week is easy to follow. */
 const recent = (progress?: PieceProgress) => !!progress && Date.now() - Date.parse(progress.lastAt) < 2 * DAY;
+
+/** What the metronome counts when the book gives no number. */
+export const countedFigure = ({ tempo, meter }: BookPiece) =>
+  figures[tempo?.figure ?? ({ 2: 'h', 4: 'q', 8: 'e' }[meter.split('/')[1]] || '')] ?? 'semicolcheia';
 
 /** "5 vezes · última ontem · melhor 97% · seguro até 60% do andamento" */
 function history(piece: BookPiece, progress?: PieceProgress) {
@@ -15,8 +19,12 @@ function history(piece: BookPiece, progress?: PieceProgress) {
   const { times, lastAt, best, sureBpm } = progress;
   const parts = [plural(times, 'vez', 'vezes'), `última ${relativeDay(lastAt, localDay())}`];
   if (best !== undefined) parts.push(`melhor ${best}%`);
-  if (sureBpm && piece.tempo)
-    parts.push(`seguro até ${Math.round((100 * sureBpm) / piece.tempo.bpm)}% do andamento`);
+  if (sureBpm)
+    parts.push(
+      piece.tempo?.bpm
+        ? `seguro até ${Math.round((100 * sureBpm) / piece.tempo.bpm)}% do andamento`
+        : `seguro até ${countedFigure(piece)} = ${sureBpm}`,
+    );
   return parts.join(' · ');
 }
 

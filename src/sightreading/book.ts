@@ -9,10 +9,11 @@ import { letterOf, letters, type Pitch } from './music';
  *   {f} (c4h/1 d4~ | d4 e4 f#4>) r | [c4,e4]w :|
  *
  * Note: letter, sign as printed (# b n), octave (c4 = middle C). Length: w h q e s t (t = 32nd) and up to two
- * dots; none = quarter; e3 = eighth of a triplet. r = rest, R = rest for the whole bar, x = silence that is not
- * printed, [ ] = chord. Then, in this order: marks (> accent, ^ marcato, ' staccato, _ tenuto, ! fermata,
- * * trill), ~ tie to the next figure, /1 finger. In a chord, [c4~,e4] ties one note only. ( ) = slur.
- * &c5 before a figure = small grace note. {p} = dynamics.
+ * dots; none = quarter; e3 = eighth of a triplet, and s5, s6 or s7 = five, six or seven sixteenths in the time of
+ * four. r = rest, R = rest for the whole bar, x = silence that is not printed, [ ] = chord. Then, in this order:
+ * marks (> accent, ^ marcato, ' staccato, v staccatissimo, _ tenuto, ! fermata, * trill), ~ tie to the next
+ * figure, /1 finger. In a chord, [c4~,e4] ties one note only. ( ) = slur. &c5 before a figure = small grace note.
+ * {p} = dynamics.
  * Bars: | |: :| — and 3/2 at the start of a bar changes the meter, key=f#,c# the key signature (key= cancels it).
  * @g and @f change the clef from there on; @8 starts an 8va line and @0 ends it, with the notes written as
  * printed, an octave below the sound. a // b = two parts on the same staff in this bar, the upper one first.
@@ -37,9 +38,9 @@ export const pieceSchema = z.looseObject({
   tempo: z
     .looseObject({
       text: z.string().max(60).optional(),
-      /** The figure of the metronome mark. */
+      /** The figure of the metronome mark; without `bpm`, the one to count when the book gives no number. */
       figure: z.enum(['e', 'q', 'q.', 'h', 'h.']),
-      bpm: z.number().min(20).max(300),
+      bpm: z.number().min(20).max(300).optional(),
     })
     .optional(),
   /** Clefs of the first bar when they are not the usual ones. */
@@ -80,17 +81,20 @@ const marks: Record<string, Mark> = {
   '>': 'accent',
   '^': 'marcato',
   "'": 'staccato',
+  v: 'staccatissimo',
   _: 'tenuto',
   '!': 'fermata',
 };
 /** The sign of a trill, written among the marks. */
 const TRILL = '*';
-/** Sums of thirds without the crumbs of binary fractions, so both hands agree on every instant. */
-const snap = (ticks: number) => Math.round(ticks * 12) / 12;
+/** Notes that share the time of a smaller number of the same figure. */
+const inTheTimeOf: Record<string, number> = { 3: 2, 5: 4, 6: 4, 7: 4 };
+/** Sums of thirds, fifths and sevenths without the crumbs of binary fractions, so both hands agree on every instant. */
+const snap = (ticks: number) => Math.round(ticks * 420) / 420;
 
 const notePattern = /^([a-g])([#bn]?)(\d)(~?)$/;
 const figurePattern =
-  /^(\(?)(?:\[([^\]]+)\]|([a-g][#bn]?\d)|([rRx]))(?:([whqest])(3?))?(\.{0,2})([>^'_!*]*)(~?)(?:\/([1-5]))?(\)?)$/;
+  /^(\(?)(?:\[([^\]]+)\]|([a-g][#bn]?\d)|([rRx]))(?:([whqest])([3567]?))?(\.{0,2})([>^'v_!*]*)(~?)(?:\/([1-5]))?(\)?)$/;
 const gracePattern = /^&([a-g][#bn]?\d(?:,[a-g][#bn]?\d)*)$/;
 const signPattern = '[a-g][#b]';
 const keyPattern = new RegExp(`^key=((?:${signPattern}(?:,${signPattern})*)?)$`);
@@ -167,7 +171,7 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
     if (!bar.events.length) return;
     const split = parts[1].count > 0;
     if (split && parts[1].ticks !== parts[0].ticks) fail('as duas vozes não têm a mesma duração');
-    if (parts.some(p => (p.ticks * 2) % 1)) fail('tercina incompleta');
+    if (parts.some(p => (p.ticks * 2) % 1)) fail('quiáltera incompleta');
     if (small.length) fail('o adorno não tem uma nota depois dele');
     if (split && parts[1].octave !== parts[0].octave) fail('as duas vozes não têm a mesma linha de oitava');
     if (
@@ -266,7 +270,7 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
     }
     const match = figurePattern.exec(token);
     if (!match) return fail(`não entendi “${token}”`);
-    const [, opens, chord, single, rest, figure, third, dot, signs, tie, finger, closes] = match;
+    const [, opens, chord, single, rest, figure, tuplet, dot, signs, tie, finger, closes] = match;
     const notes = rest
       ? []
       : (chord ? chord.split(',') : [single])
@@ -277,7 +281,7 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
     const drawn = rest === 'R' ? meterTicks(meter) : lengthOf(figure || 'q', dot);
     // The rest of a whole bar looks the same in any meter.
     if (rest !== 'R' && !drawable.has(drawn)) fail(`“${token}” tem uma duração que o app não desenha`);
-    const ticks = third ? (drawn * 2) / 3 : drawn;
+    const ticks = tuplet ? (drawn * inTheTimeOf[tuplet]) / Number(tuplet) : drawn;
     const event: BarEvent = {
       tick: part.ticks,
       ticks,
@@ -288,7 +292,7 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
       ...(octave && { octave }),
       ...(small.length && { graces: small.map(n => n.pitch) }),
       ...(part === parts[1] && { part: 'lower' as const }),
-      ...(third && { triplet: true }),
+      ...(tuplet && { tuplet: { notes: Number(tuplet), time: inTheTimeOf[tuplet] } }),
       ...(rest === 'x' && { hidden: true }),
       ...(finger && { finger: Number(finger) }),
       ...(signs.replace(TRILL, '') && { marks: [...signs.replace(TRILL, '')].map(sign => marks[sign]) }),

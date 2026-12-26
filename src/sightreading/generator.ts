@@ -12,7 +12,7 @@ import { isMinorKey, letterOf, midiOf, signatureAlter, tonicLetterIndex, type Pi
 export type ReadingHand = 'right' | 'left';
 export type Clef = 'treble' | 'bass';
 /** Signs written over or under a note. */
-export type Mark = 'accent' | 'marcato' | 'staccato' | 'tenuto' | 'fermata';
+export type Mark = 'accent' | 'marcato' | 'staccato' | 'staccatissimo' | 'tenuto' | 'fermata';
 export interface ReadingOptions {
   level: number;
   /** 'auto' follows the level. */
@@ -39,8 +39,8 @@ export interface ReadingEvent {
   dynamic?: string;
   /** Set in the bars where the staff has two parts, each with its own rhythm. */
   part?: 'upper' | 'lower';
-  /** Three in the time of two: `ticks` is what it lasts, two thirds of the figure that is written. */
-  triplet?: boolean;
+  /** So many notes in the time of so many, as three in the time of two: `ticks` is what it lasts, not the figure. */
+  tuplet?: { notes: number; time: number };
   /** A silence that the page does not print. */
   hidden?: boolean;
   /** Under an 8va line: `pitches` hold the sound, and the page shows them this many octaves lower. */
@@ -73,7 +73,7 @@ export interface Printed {
   measures: Measure[];
   /** Length of the pulse of the metronome mark, in sixteenths. */
   beat: number;
-  tempo?: { text?: string; bpm: number };
+  tempo?: { text?: string; bpm?: number };
 }
 interface Page {
   /** Meter of the first bar. */

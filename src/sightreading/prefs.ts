@@ -38,8 +38,9 @@ export const defaultPrefs: ReadingPrefs = {
 export const barChoices = [4, 8, 12] as const;
 export const bpmRange = [30, 160] as const;
 export const bookTempos = [20, 30, 40, 50, 60, 70, 80, 90, 100] as const;
-/** For the pieces with no metronome mark. */
+/** For the pieces with no metronome mark: where they start, and how far they can go. */
 export const PLAIN_BPM = 80;
+export const plainRange = [20, 240] as const;
 
 /** In 6/8 the pulse is a dotted quarter, which holds more notes: it starts slower. */
 export const levelBpm = (level: number, meter: Meter) =>
