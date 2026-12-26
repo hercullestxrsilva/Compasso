@@ -150,7 +150,7 @@ function outerRoom(event: ReadingEvent) {
   for (const mark of event.marks ?? [])
     if (mark === 'fermata') room[event.part === 'lower' ? 'below' : 'above'] += 24;
     else if (mark === 'accent' || mark === 'marcato') room[goesAbove(event) ? 'above' : 'below'] += 15;
-  if (event.trill) room.above += TRILL_ROOM;
+  if (event.trill || event.mordent) room.above += TRILL_ROOM;
   return room;
 }
 
@@ -214,6 +214,8 @@ function staveNote(event: ReadingEvent, clef: Clef, whole: boolean, others: numb
     note.addModifier(new GraceNoteGroup(small, true).beamNotes(), 0);
   }
   if (event.trill) note.addModifier(new Ornament('tr'), event.pitches.length - 1);
+  // The sign with a line across it: in VexFlow, "mordent" is the short trill, without the line.
+  if (event.mordent) note.addModifier(new Ornament('mordentInverted'), event.pitches.length - 1);
   return note;
 }
 

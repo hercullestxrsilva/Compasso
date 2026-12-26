@@ -1,0 +1,223 @@
+/* A piece of the repertoire in Praticar: played whole, bar by bar, and in passages. */
+
+.desk-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-4);
+}
+.desk-target .field {
+  flex: 1 1 320px;
+  min-width: 0;
+  margin: 0;
+}
+.desk-target select {
+  width: 100%;
+}
+.passage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.passage-picker .passage-chip {
+  min-width: 96px;
+  padding-inline: var(--space-4);
+}
+.passage-times {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  min-height: 1.2em;
+  align-items: center;
+}
+.passage-times i {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.passage-times i.on {
+  background: currentColor;
+}
+
+/* ---------- Choosing the piece ---------- */
+.piece-notes {
+  display: grid;
+  gap: var(--space-5);
+}
+.piece-notes > p {
+  margin: 0;
+}
+.piece-notes h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-sm);
+}
+.piece-notes section > .hint {
+  margin: var(--space-2) 0 0;
+}
+.piece-notes-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap);
+  margin-bottom: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+}
+.piece-notes-item svg {
+  flex: none;
+  color: var(--accent);
+}
+.piece-notes-item strong,
+.piece-notes-item small {
+  display: block;
+}
+.piece-notes-item small {
+  color: var(--ink-muted);
+}
+@media (hover: hover) {
+  .piece-notes-item:hover {
+    border-color: var(--accent);
+    background: var(--surface-2);
+  }
+}
+
+/* ---------- After the whole piece ---------- */
+.diagnosis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* Clear of the floating metronome. */
+  scroll-margin: 90px 0 100px;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line-soft);
+}
+.diagnosis h3 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-md);
+}
+.bar-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+  gap: var(--space-3) var(--space-1-5);
+  max-width: 900px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.bar-map-meter {
+  display: flex;
+  align-items: flex-end;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.bar-map-meter i {
+  display: block;
+  width: 100%;
+  min-height: 3px;
+  background: var(--accent);
+}
+.bar-map .weak {
+  color: var(--danger-ink);
+  font-weight: 700;
+}
+.bar-map .weak i {
+  background: var(--danger-ink);
+}
+.bar-map .unplayed .bar-map-meter {
+  background: none;
+  border: 1px dashed var(--line);
+}
+.bar-map .unplayed i {
+  display: none;
+}
+.passage-changes {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+.passage-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.passage-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.passage-list p {
+  margin: var(--space-0-5) 0 0;
+}
+.passage-list .btn {
+  flex: none;
+}
+.passage-score {
+  margin-left: var(--space-2);
+  color: var(--danger-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bar-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.bar-picker button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.bar-picker button.active {
+  border-color: var(--danger-ink);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  font-weight: 700;
+}
+/* The page is white in both themes (see sight-reading.css). */
+.reading-overlay .reading-passage {
+  fill: #b3261e;
+  opacity: 0.08;
+}
+.reading-overlay .bar-number {
+  fill: #56686e;
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: start;
+}
+.reading-overlay .bar-number.passage {
+  fill: #b3261e;
+}
+
+@media (max-width: 760px) {
+  .passage-list li {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

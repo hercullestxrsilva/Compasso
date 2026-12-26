@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { BookPiece } from './sightreading/book';
 export const statuses = { planned: 'Quero estudar', studying: 'Estudando', learned: 'Estudadas' } as const;
 export type PieceStatus = keyof typeof statuses;
 export const hands = { left: 'Esquerda', right: 'Direita', both: 'Ambas' } as const;
@@ -19,6 +20,8 @@ export interface Piece {
    * of the repertoire. fingerprint is the SHA-256 of the imported file, used to recognise it again.
    */
   warmup?: { kind: WarmupKind; fingerprint?: string; source?: string };
+  /** Its notes as text (see sightreading/book.ts): with them, Praticar checks what is played. */
+  notes?: BookPiece;
 }
 export const isWarmup = (piece?: Pick<Piece, 'warmup'> | null) => !!piece?.warmup;
 export interface Asset {

@@ -1,7 +1,7 @@
 import type { Exercise } from './generator';
 import { handNames, turnsOf, type Judge } from './judge';
 import { pitchName } from './music';
-import { measuresOf } from './page';
+import { barFinder, barNumbers } from './page';
 
 /** How the notes followed each other in time, whatever the tempo the student chose. */
 export interface Timing {
@@ -48,7 +48,7 @@ export function comparedTo(before: Pace, { bpm, variation, pauses }: Pace) {
 }
 
 const mean = (list: number[]) => list.reduce((sum, n) => sum + n, 0) / list.length;
-function median(list: number[]) {
+export function median(list: number[]) {
   const sorted = [...list].sort((a, b) => a - b),
     half = sorted.length >> 1;
   return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
@@ -61,8 +61,17 @@ function apart(a: number[], b: number[]) {
   return Math.abs(mean(a) - mean(b)) >= 2.5 * spread * Math.sqrt(1 / a.length + 1 / b.length);
 }
 
-/** Tempo and evenness of what was played, or null when there is too little to measure. `beat` in sixteenths. */
-export function timingOf(exercise: Exercise, judge: Judge, beat: number): Timing | null {
+/** From one instant of the page to the next one, as it was played. */
+export interface Step {
+  /** Where it arrives, and the notes there. */
+  tick: number;
+  events: number[];
+  /** Its length on the page, in sixteenths, and the seconds that each of them took. */
+  span: number;
+  pace: number;
+}
+/** The steps that say something about the pulse: without the ones where the student looked for a note. */
+export function stepsOf(judge: Judge): Step[] {
   // Notes of the same instant are one moment, at the mean of their times: hands are never exactly together.
   const moments = new Map<number, { times: number[]; events: number[]; clean: boolean }>();
   for (const { id, tick, event } of judge.targets) {
@@ -78,25 +87,42 @@ export function timingOf(exercise: Exercise, judge: Judge, beat: number): Timing
   const line = [...moments]
     .sort(([a], [b]) => a - b)
     .map(([tick, m]) => ({ ...m, tick, time: mean(m.times) }));
-  const steps = line
+  return line
     .slice(1)
-    .map((to, i) => ({
-      ...to,
-      span: to.tick - line[i].tick,
-      /** Seconds of a sixteenth on the way to this note. */
-      pace: Math.max(0.001, to.time - line[i].time) / (to.tick - line[i].tick),
+    .map(({ tick, events, clean, time }, i) => ({
+      tick,
+      events,
+      clean,
+      span: tick - line[i].tick,
+      pace: Math.max(0.001, time - line[i].time) / (tick - line[i].tick),
     }))
     .filter(step => step.clean);
-  if (steps.length < ENOUGH) return null;
-  const compared = steps.map((step, i) => {
+}
+
+/** Each step against the pulse around it. */
+export const comparedOf = (steps: Step[]) =>
+  steps.map((step, i) => {
     const near = steps.slice(Math.max(0, i - AROUND), i + AROUND + 1).map(s => s.pace);
     const pulse = median(near),
       ratio = step.pace / pulse;
-    // A note is part of its own pulse, which makes it look closer to it than it was.
-    return { ...step, pulse, ratio, off: (Math.abs(ratio - 1) * near.length) / (near.length - 1) };
+    return {
+      ...step,
+      pulse,
+      ratio,
+      /** A stop, rather than an uneven note. */
+      stop: ratio >= STOP,
+      // A note is part of its own pulse, which makes it look closer to it than it was.
+      off: near.length > 1 ? (Math.abs(ratio - 1) * near.length) / (near.length - 1) : 0,
+    };
   });
-  const stops = compared.filter(s => s.ratio >= STOP),
-    steady = compared.filter(s => s.ratio < STOP);
+
+/** Tempo and evenness of what was played, or null when there is too little to measure. `beat` in sixteenths. */
+export function timingOf(exercise: Exercise, judge: Judge, beat: number): Timing | null {
+  const steps = stepsOf(judge);
+  if (steps.length < ENOUGH) return null;
+  const compared = comparedOf(steps);
+  const stops = compared.filter(s => s.stop),
+    steady = compared.filter(s => !s.stop);
   if (steady.length < ENOUGH) return null;
 
   // Within what a reading can keep (see model.ts).
@@ -105,8 +131,7 @@ export function timingOf(exercise: Exercise, judge: Judge, beat: number): Timing
   const off = (list: typeof steady) => 100 * mean(list.map(s => s.off));
   const variation = Math.round(off(steady));
 
-  const bars = measuresOf(exercise);
-  const barOf = (tick: number) => bars.filter(bar => bar.tick <= tick).length;
+  const barOf = barFinder(exercise);
   const standsOut = () => {
     if (stops.length) {
       const longest = stops.reduce((a, b) => (b.ratio > a.ratio ? b : a));
@@ -144,8 +169,8 @@ export function timingOf(exercise: Exercise, judge: Judge, beat: number): Timing
         return `Você ${to > from ? 'acelerou' : 'desacelerou'}: começou perto de ${from} e terminou perto de ${to} BPM.`;
     }
     if (variation > levels[1][0]) {
-      const uneven = bars
-        .map((_, i) => ({ bar: i + 1, inside: steady.filter(s => barOf(s.tick) === i + 1) }))
+      const uneven = [...new Set(barNumbers(exercise))]
+        .map(bar => ({ bar, inside: steady.filter(s => barOf(s.tick) === bar) }))
         .filter(b => b.inside.length >= 4)
         .map(({ bar, inside }) => ({ bar, off: off(inside) }))
         .sort((a, b) => b.off - a.off);

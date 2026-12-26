@@ -9,7 +9,7 @@ export const SESSION_TITLE = 'Leitura à primeira vista';
 const SITTING_MS = 15 * 60 * 1000;
 /** The summary the app writes; a note edited by the student is left alone. */
 const autoNote =
-  /^(Nível \d+ · \d+ exercícios?|\d+ peças? de livro|\d+ (estudo|escala)s?)(, \d+% em média)?$/;
+  /^(Nível \d+ · \d+ exercícios?|\d+ peças? de livro|\d+ (estudo|escala)s?|\d+ (vez|vezes) com o piano)(, \d+% em média)?$/;
 
 /** Named after the last exercise: its level, the pieces of a book, the studies of a technique book or the scales. */
 function sittingNote(readings: Reading[]) {
@@ -20,11 +20,16 @@ function sittingNote(readings: Reading[]) {
     ? `Nível ${level} · ${plural(readings.length, 'exercício', 'exercícios')}`
     : book === SCALE_BOOK
       ? plural(readings.length, 'escala', 'escalas')
-      : use
-        ? plural(readings.length, 'estudo', 'estudos')
-        : `${plural(readings.length, 'peça', 'peças')} de livro`;
+      : use === 'piece'
+        ? `${plural(readings.length, 'vez', 'vezes')} com o piano`
+        : use
+          ? plural(readings.length, 'estudo', 'estudos')
+          : `${plural(readings.length, 'peça', 'peças')} de livro`;
   return `${what}${mean === null ? '' : `, ${mean}% em média`}`;
 }
+
+/** The piece of the repertoire, and its passage, that a session belongs to. */
+export type SessionOf = Pick<Session, 'pieceId' | 'segmentId'>;
 
 /**
  * Adds the time of an exercise to the practice history, so it counts for goals and challenges, and the result
@@ -36,7 +41,9 @@ export async function recordReading(
   hand: Session['hand'],
   result?: Omit<Reading, 'id' | 'sessionId' | 'createdAt' | 'seconds'>,
   title = SESSION_TITLE,
+  of: SessionOf = {},
 ) {
+  const kind = of.segmentId ? 'segment' : of.pieceId ? 'piece' : 'free';
   if (seconds < 1 && !result) return;
   await db.transaction('rw', [db.sessions, db.readings], async () => {
     const endedAt = now();
@@ -45,15 +52,18 @@ export async function recordReading(
       .above(new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString())
       .filter(
         s =>
-          s.kind === 'free' &&
+          s.kind === kind &&
           s.title === title &&
+          s.pieceId === of.pieceId &&
+          s.segmentId === of.segmentId &&
           Date.parse(startedAt) - Date.parse(s.endedAt) < SITTING_MS,
       )
       .last();
     const session: Session = recent ?? {
       id: uid(),
-      kind: 'free',
+      kind,
       title,
+      ...of,
       hand,
       // Not a metronome cycle: no tempo is attributed to the session.
       config: { ...defaultConfig, metronome: false, mode: 'seconds', repetitions: 1, seconds: 60 },

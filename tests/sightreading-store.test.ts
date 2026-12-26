@@ -3,7 +3,9 @@ import { strToU8, unzipSync, zipSync } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { backupTables, makeBackupZip, openBackup } from '../src/backup';
 import { db } from '../src/db';
+import { addWithNotes, ensureSegment, pieceBookId, WHOLE } from '../src/practice/piece-study';
 import { formatRoute, parseRoute } from '../src/router';
+import { includedPieces } from '../src/sightreading/included';
 import { levelAdvice, readingScore, recentMean, type Reading } from '../src/sightreading/model';
 import { noteOn } from '../src/sightreading/midi';
 import { defaultPrefs, levelBpm, parsePrefs } from '../src/sightreading/prefs';
@@ -90,6 +92,48 @@ it('travels in the backup, and backups from before still open', async () => {
   expect(await db.sessions.count()).toBe(1);
 });
 
+it('a piece of the repertoire keeps its time, its notes and its bars, whole and by passage', async () => {
+  const { notes } = includedPieces[0];
+  const pieceId = await addWithNotes('Prelúdio', 'Bach', notes);
+  const played = {
+    ...result,
+    level: undefined,
+    use: 'piece',
+    mode: 'free',
+    book: pieceBookId(pieceId),
+  } as const;
+  const passages = [{ from: 5, to: 6, why: '1 parada' }];
+  const at = new Date().toISOString();
+  await recordReading(60, at, 'both', { ...played, piece: WHOLE, perBar: [90, null], passages }, 'Inteira', {
+    pieceId,
+  });
+  const segmentId = await ensureSegment(pieceId, passages[0], { why: passages[0].why, bpm: 50 });
+  // The same bars again, also when the student wrote them in another way: the same trecho.
+  await db.segments.update(segmentId, { measures: 'c. 5 a 6' });
+  expect(await ensureSegment(pieceId, passages[0])).toBe(segmentId);
+  for (const score of [80, 90])
+    await recordReading(20, at, 'both', { ...played, piece: '5-6', score }, 'Trecho', { pieceId, segmentId });
+  // The rest of the app keeps its own sessions.
+  await recordReading(10, at, 'both', result);
+
+  const { blob } = await makeBackupZip();
+  await clear();
+  await (await openBackup(blob)).apply();
+  expect(await db.pieces.toArray()).toMatchObject([{ id: pieceId, title: 'Prelúdio', notes }]);
+  expect(await db.segments.toArray()).toMatchObject([{ title: 'Compassos 5 e 6', bpm: 50, pieceId }]);
+  expect((await db.readings.toArray()).find(r => r.passages)).toMatchObject({ perBar: [90, null], passages });
+  const sessions = (await db.sessions.toArray()).map(s => [
+    s.kind,
+    s.pieceId,
+    s.segmentId,
+    s.activeSeconds,
+    s.note,
+  ]);
+  expect(sessions).toHaveLength(3);
+  expect(sessions).toContainEqual(['piece', pieceId, undefined, 60, '1 vez com o piano, 80% em média']);
+  expect(sessions).toContainEqual(['segment', pieceId, segmentId, 40, '2 vezes com o piano, 85% em média']);
+});
+
 describe('level advice', () => {
   const of = (...scores: number[]) => scores.map(score => reading({ score }));
   it('needs three first readings of the level', () => {
@@ -134,6 +178,10 @@ it('repairs saved settings one field at a time', () => {
     mode: 'tempo',
     bars: 8,
   });
+  // Only the pieces of Praticar can be followed freely.
+  const free = JSON.stringify({ mode: 'free' });
+  expect(parsePrefs(free).mode).toBe('wait');
+  expect(parsePrefs(free, { ...defaultPrefs, mode: 'free' }).mode).toBe('free');
   expect(levelBpm(7, '6/8')).toBeLessThan(levelBpm(7, '4/4'));
 });
 

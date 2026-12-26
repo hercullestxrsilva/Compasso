@@ -24,12 +24,23 @@ interface Ornament {
   from: number;
   to: number;
 }
-/** Grace notes and trills are welcome, but not asked for: playing them, or not, does not change the result. */
-function ornamentsOf(exercise: Exercise): Ornament[] {
-  return exercise.events.flatMap(({ tick, ticks, pitches, graces = [], trill }) => [
+/**
+ * Grace notes, trills and mordents are welcome, but not asked for: playing them, or not, does not change the
+ * result.
+ */
+export function ornamentsOf(exercise: Exercise): Ornament[] {
+  return exercise.events.flatMap(({ tick, ticks, pitches, graces = [], trill, mordent }) => [
     ...graces.map(p => ({ midi: midiOf(p), from: tick - 1, to: tick + 1 })),
     // While it lasts, a trill also repeats its own note.
     ...(trill ? [trill, ...pitches].map(p => ({ midi: midiOf(p), from: tick, to: tick + ticks })) : []),
+    // Editions differ on the note below: the one of the key, or a semitone.
+    ...(mordent
+      ? [midiOf(mordent), midiOf(pitches[pitches.length - 1]) - 1, ...pitches.map(midiOf)].map(midi => ({
+          midi,
+          from: tick,
+          to: tick + ticks,
+        }))
+      : []),
   ]);
 }
 
@@ -191,8 +202,8 @@ export function resultOf(judge: Judge): ReadingResult {
     [right, fixed, early, late] = [count('right'), count('fixed'), count('early'), count('late')];
   const missed = total - right - fixed - early - late,
     extra = judge.extras.length;
-  // In "no meu tempo" a wrong key already turned its note into "fixed".
-  const surplus = fixed ? 0 : Math.max(0, extra - missed);
+  // Where the score waits, a wrong key already turned its note into "fixed", however many tries it took.
+  const surplus = judge instanceof WaitJudge ? 0 : Math.max(0, extra - missed - fixed);
   const score = total ? Math.round((100 * (right + (early + late) / 2)) / (total + surplus)) : 0;
   return { total, right, fixed, early, late, missed, extra, score };
 }

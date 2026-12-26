@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArrowDownRight,
   ArrowUpRight,
+  Check,
   CircleHelp,
   Lightbulb,
   Play,
@@ -17,8 +18,11 @@ import { setActivity } from '../activity';
 import { db } from '../db';
 import { defaultConfig, localDay, type Hand, type Rating } from '../domain';
 import { PracticeEngine } from '../practice/engine';
+import { keptFrom, nextOf, rangeTitle, startingBpm, WHOLE, type PiecePlan } from '../practice/piece-study';
 import { dayOf, plural, ratingLabels, relativeDay } from '../practice/stats';
 import { exerciseOf, type Book } from '../sightreading/book';
+import { passagesOf, reportOf, type BarReport, type Passage } from '../sightreading/diagnosis';
+import { FollowJudge } from '../sightreading/follow';
 import {
   generateExercise,
   newSeed,
@@ -48,7 +52,7 @@ import {
   type Reading,
 } from '../sightreading/model';
 import { isMinorKey, keyName, midiLabel, midiName, midiOf, pitchName } from '../sightreading/music';
-import { onlyHand, pulseAt, pulseOf } from '../sightreading/page';
+import { barNumbers, onlyHand, pulseAt, pulseOf } from '../sightreading/page';
 import { playExercise, playTone } from '../sightreading/player';
 import {
   barChoices,
@@ -63,7 +67,7 @@ import {
   type PrefsKey,
   type ReadingPrefs,
 } from '../sightreading/prefs';
-import { recordReading } from '../sightreading/store';
+import { recordReading, type SessionOf } from '../sightreading/store';
 import { timingOf, type Timing } from '../sightreading/timing';
 import {
   hasDistance,
@@ -74,6 +78,8 @@ import {
 } from '../warmups/scale-book';
 import { errorText, Field, Modal, type Notify } from './common';
 import NumberField from './practice/NumberField';
+import Diagnosis, { BarPicker } from './practice/Diagnosis';
+import PassagePicker from './practice/PassagePicker';
 import BookPicker, { figureOf, figures, pieceNumber, tempoText } from './reading/BookPicker';
 import { Pace, PaceHistory } from './reading/Pace';
 import PianoKeys from './reading/PianoKeys';
@@ -87,11 +93,13 @@ type Phase = 'ready' | 'starting' | 'running' | 'done';
 const LOOK_SECONDS = 60;
 /** A pause longer than this between two notes is not reading time. */
 const IDLE_SECONDS = 30;
+/** Silence, in ms, that ends a piece whose last notes were reached but not all played. */
+const QUIET_MS = 2500;
 /** Right after the end, a click meant for "Parar" must not skip the result. */
 const END_GUARD_MS = 700;
 
 interface Run {
-  judge: WaitJudge | TempoJudge | null;
+  judge: WaitJudge | TempoJudge | FollowJudge | null;
   engine: PracticeEngine | null;
   /** Seconds of the timeline where the first bar starts. */
   origin: number;
@@ -111,6 +119,8 @@ interface Finished {
   /** null when there was too little to measure; missing when the app cannot tell when a key went down. */
   timing?: Timing | null;
   before?: MeasuredReading;
+  /** Bar by bar, after a whole piece in Praticar: this time, and the plan that was followed until then. */
+  piece?: { report: BarReport[]; passages: Passage[]; plan: PiecePlan };
 }
 const noMarks: Marks = { statuses: new Map(), extras: [] };
 const noKeys: ReadonlySet<number> = new Set();
@@ -131,7 +141,11 @@ const describe = (exercise: Exercise, scale: boolean) =>
 function startPrefs(key: PrefsKey) {
   // Where the browser has no MIDI (iPad), the acoustic piano is the usual companion.
   const midi = typeof navigator !== 'undefined' && 'requestMIDIAccess' in navigator;
-  return loadPrefs(key, { ...defaultPrefs, input: midi ? 'midi' : 'self' });
+  return loadPrefs(key, {
+    ...defaultPrefs,
+    input: midi ? 'midi' : 'self',
+    mode: key === 'compasso.piece' ? 'free' : 'wait',
+  });
 }
 const optionsOf = ({ level, hands, key, meter, bars }: ReadingPrefs): ReadingOptions => ({
   level,
@@ -157,7 +171,11 @@ const patternHint: Partial<Record<ScalePattern, string>> = {
   contrary: 'As duas mãos saem da mesma tecla, abrem e voltam.',
 };
 
-/** A technique book, open in Aquecimento. */
+/** What to do after a whole piece that left something to practise. */
+const startWith = (passage: Passage) =>
+  `Comece ${passage.from === passage.to ? 'pelo' : 'pelos'} ${rangeTitle(passage).toLowerCase()}: ${passage.why}.`;
+
+/** A technique book, open in Aquecimento, or a piece of the repertoire, in Praticar. */
 export interface Study {
   book: Book;
   /** Number of the study in the address; the first one when it is missing. */
@@ -166,18 +184,24 @@ export interface Study {
   onRemove?: () => void;
   /** The book is the one of the scales, written by the app from these choices. */
   scales?: { choices: ScaleChoices; onChange: (patch: Partial<ScaleChoices>) => void };
+  /** The book is a piece, whole and then in passages (see practice/piece-study.ts). */
+  piece?: { plan: PiecePlan; session: SessionOf; onNotes: () => void };
 }
 
-/** The whole screen of Leitura or, with `study`, the same desk for a technique book of Aquecimento. */
+/**
+ * The whole screen of Leitura or, with `study`, the same desk for a technique book of Aquecimento or a piece of
+ * the repertoire in Praticar.
+ */
 export default function SightReading({ study, notify }: { study?: Study; notify: Notify }) {
-  const prefsKey = study ? 'compasso.studies' : 'compasso.reading';
+  const prefsKey = study?.piece ? 'compasso.piece' : study ? 'compasso.studies' : 'compasso.reading';
   const [prefs, setPrefs] = useState(() => startPrefs(prefsKey));
   const [page, setPage] = useState(() => {
     const seed = newSeed();
     return { seed, exercise: generateExercise(optionsOf(prefs), seed) };
   });
   const { seed } = page;
-  const scales = study?.scales;
+  const scales = study?.scales,
+    work = study?.piece;
   const [phase, setPhase] = useState<Phase>('ready'),
     [attempt, setAttempt] = useState(1),
     [marks, setMarks] = useState(noMarks),
@@ -196,13 +220,14 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
     stopListening = useRef<(() => void) | null>(null),
     shownAt = useRef(0),
     endedAt = useRef(0),
+    quiet = useRef(0),
     /** A finished exercise still waiting for the student's own evaluation. */
     unrated = useRef<{ seconds: number; startedAt: string; hand: Hand } | null>(null);
   const readings = useLiveQuery(() =>
     db.readings
       .orderBy('createdAt')
       .reverse()
-      .filter(r => r.use !== 'warmup')
+      .filter(r => !r.use)
       .limit(400)
       .toArray(),
   );
@@ -228,6 +253,8 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
     }
   }, [piece, prefs.hands]);
   const exercise: Exercise = printed ?? page.exercise;
+  /** The piece of Praticar is on the desk from its first bar to the last. */
+  const isWhole = !!work && piece?.number === WHOLE;
   const bookId = book?.id;
   const bookReadings = useLiveQuery(
     () => (bookId ? db.readings.filter(r => r.book === bookId).toArray() : []),
@@ -251,7 +278,9 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
       ? Math.max(20, Math.round((bookBpm * prefs.bookTempo) / 100))
       : plainBpm?.piece === plainKey
         ? plainBpm.bpm
-        : ((piece && progress.get(piece.number)?.lastBpm) ?? (scales ? SCALE_BPM : PLAIN_BPM));
+        : ((piece &&
+            (progress.get(piece.number)?.lastBpm ?? (work && startingBpm(work.plan, piece.number)))) ??
+          (scales ? SCALE_BPM : PLAIN_BPM));
   /** What the metronome counts: a slow half note goes by quarters. */
   const counted = printed && pulseAt(printed, bpm);
   const countedBeat = counted?.beat;
@@ -275,17 +304,30 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
     [notify],
   );
   /** The session of the history that holds the time. */
-  const sitting = study ? `Aquecimento · ${study.book.title}` : undefined;
+  const sitting = !study
+    ? undefined
+    : !work
+      ? `Aquecimento · ${study.book.title}`
+      : isWhole
+        ? `Peça inteira · ${study.book.title}`
+        : `${piece?.title} · ${study.book.title}`;
+  const pieceId = work?.session.pieceId,
+    segmentId = work?.session.segmentId;
+  const record = useCallback(
+    (seconds: number, startedAt: string, hand: Hand, result?: Parameters<typeof recordReading>[3]) =>
+      recordReading(seconds, startedAt, hand, result, sitting, pieceId ? { pieceId, segmentId } : {}),
+    [sitting, pieceId, segmentId],
+  );
   /** Keeps the time of an exercise left without an evaluation. */
   const settle = useCallback(() => {
     const pending = unrated.current;
     unrated.current = null;
-    if (pending)
-      recordReading(pending.seconds, pending.startedAt, pending.hand, undefined, sitting).catch(fail);
-  }, [fail, sitting]);
+    if (pending) record(pending.seconds, pending.startedAt, pending.hand).catch(fail);
+  }, [fail, record]);
 
   const clear = () => {
     stopListening.current?.();
+    clearTimeout(quiet.current);
     setMarks(noMarks);
     setCursor(null);
     setCount(null);
@@ -329,15 +371,22 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
   const finish = (current: Run) => {
     if (run.current !== current) return;
     run.current = null;
+    clearTimeout(quiet.current);
     endedAt.current = performance.now();
     const { judge, engine, startedAt } = current;
     const seconds = current.seconds + (engine ? engine.elapsed : 0);
     void engine?.destroy();
+    const hand = handOf(exercise);
+    if (judge instanceof FollowJudge && !judge.finish()) {
+      clear();
+      setMessage('Não reconheci esta peça no que foi tocado. Confira o começo e tente de novo.');
+      record(seconds, startedAt, hand).catch(fail);
+      return;
+    }
     setPhase('done');
     setCursor(null);
     setCount(null);
     setHinted(new Set());
-    const hand = handOf(exercise);
     if (!judge) {
       unrated.current = { seconds, startedAt, hand };
       setMessage('');
@@ -348,12 +397,24 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
     const result = resultOf(judge);
     // Clicks of a mouse say nothing about the pulse of the hands.
     const timing = prefs.input === 'midi' ? timingOf(exercise, judge, figure) : undefined;
+    let bars: Finished['piece'];
+    if (work && isWhole) {
+      const report = reportOf(exercise, judge);
+      const kept = keptFrom(
+        work.plan,
+        report.map(bar => bar.score),
+      );
+      bars = { report, passages: [...passagesOf(report), ...kept], plan: work.plan };
+    }
     setOutcome({
       result,
-      insight: insightOf(exercise, judge, !!study, timing?.even),
+      insight: bars?.passages.length
+        ? startWith(bars.passages[0])
+        : insightOf(exercise, judge, !!study, timing?.even),
       attempt: turn,
       timing,
       before: measured.find(r => r.hands === hand && r.mode === prefs.mode),
+      piece: bars,
     });
     setMessage(`Fim: ${result.score}%.`);
     const pace = timing && {
@@ -361,13 +422,18 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
       variation: timing.variation,
       pauses: timing.pauses,
     };
-    recordReading(seconds, startedAt, hand, { ...summary(), ...result, ...pace }, sitting).catch(fail);
+    record(seconds, startedAt, hand, {
+      ...summary(),
+      ...result,
+      ...pace,
+      ...(bars && { perBar: bars.report.map(bar => bar.score), passages: bars.passages }),
+    }).catch(fail);
   };
   const summary = () => ({
     ...(exercise.printed
       ? { book: bookId, piece: exercise.printed.number, title: exercise.printed.title }
       : { level: prefs.level, key: exercise.key }),
-    ...(study && { use: 'warmup' as const }),
+    ...(study && { use: work ? ('piece' as const) : ('warmup' as const) }),
     meter: exercise.meter,
     bars: exercise.bars,
     hands: handOf(exercise),
@@ -376,12 +442,12 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
     bpm: prefs.mode === 'tempo' ? bpm : undefined,
     attempt: turn,
   });
-  const rate = (rating: Rating) => {
+  const evaluate = (result: { rating: Rating } | { passages: Passage[] }) => {
     const pending = unrated.current;
     unrated.current = null;
     if (!pending) return;
-    recordReading(pending.seconds, pending.startedAt, pending.hand, { ...summary(), rating }, sitting).then(
-      () => setMessage('Avaliação guardada.'),
+    record(pending.seconds, pending.startedAt, pending.hand, { ...summary(), ...result }).then(
+      () => setMessage('passages' in result ? 'Trechos separados.' : 'Avaliação guardada.'),
       fail,
     );
   };
@@ -393,9 +459,11 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
     const seconds = current.seconds + (current.engine ? current.engine.elapsed : idle(current));
     void current.engine?.destroy();
     // Notes already played were read: the next try is no longer at first sight.
-    if (!current.judge || current.judge.statuses.size) setAttempt(n => n + 1);
+    const { judge } = current;
+    if (!judge || judge.statuses.size || (judge instanceof FollowJudge && judge.heard))
+      setAttempt(n => n + 1);
     clear();
-    await recordReading(seconds, current.startedAt, handOf(exercise), undefined, sitting).catch(fail);
+    await record(seconds, current.startedAt, handOf(exercise)).catch(fail);
   };
   const idle = (current: Run) => Math.min(IDLE_SECONDS, (performance.now() - current.last) / 1000);
 
@@ -420,9 +488,9 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
     };
     setMarks(noMarks);
     setMessage('');
-    if (prefs.mode === 'wait') {
+    if (prefs.mode !== 'tempo') {
       if (prefs.input !== 'self') {
-        current.judge = new WaitJudge(exercise);
+        current.judge = prefs.mode === 'free' ? new FollowJudge(exercise) : new WaitJudge(exercise);
         setCursor(current.judge.tick);
       }
       if (prefs.input === 'screen') openAudio();
@@ -506,6 +574,18 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
       if (current.judge.done) finish(current);
       return;
     }
+    if (current.judge instanceof FollowJudge) {
+      const follow = current.judge;
+      current.seconds += idle(current);
+      current.last = performance.now();
+      follow.press(key, time / 1000);
+      setCursor(follow.tick);
+      clearTimeout(quiet.current);
+      if (follow.done) finish(current);
+      else if (follow.atEnd)
+        quiet.current = window.setTimeout(() => latest.current.finish(current), QUIET_MS);
+      return;
+    }
     const { engine, origin } = current;
     if (!engine?.running) return;
     const latency = audio.current?.outputLatency || audio.current?.baseLatency || 0;
@@ -535,9 +615,9 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
   };
 
   // The MIDI listener, the leave guard and the clean-up always see the current render.
-  const latest = useRef({ press, stop, settle, clear });
+  const latest = useRef({ press, stop, settle, clear, finish });
   useEffect(() => {
-    latest.current = { press, stop, settle, clear };
+    latest.current = { press, stop, settle, clear, finish };
   });
   /** Another study in the address: whatever was going on with the one before is over. */
   const studied = scales ? piece : study && piece?.number,
@@ -560,6 +640,7 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
     shownAt.current = performance.now();
     return () => {
       stopListening.current?.();
+      clearTimeout(quiet.current);
       void latest.current.stop();
       latest.current.settle();
       setActivity('reading', null);
@@ -577,10 +658,10 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
   const tempo = prefs.mode === 'tempo';
   const what = !exercise.printed
     ? `Nível ${exercise.level}`
-    : scales
+    : scales || work
       ? exercise.printed.title
       : pieceNumber(exercise.printed.number);
-  const screen = study ? 'Aquecimento' : 'Leitura';
+  const screen = work ? 'Praticar' : study ? 'Aquecimento' : 'Leitura';
   useEffect(() => {
     setActivity(
       'reading',
@@ -623,24 +704,48 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
 
   const at = book && piece ? book.pieces.indexOf(piece) : -1,
     lastPiece = !!book && at === book.pieces.length - 1;
+  /** In a piece, the passage that is still to be done, and at the end the whole again; null when there is none. */
+  const nextPart = work && piece ? nextOf(work.plan, piece.number) : null;
+  const nextPassage = work?.plan.passages.find(p => p.number === nextPart);
+  /** A passage is repeated until it is ready; the whole piece, only when it left nothing to practise. */
+  const repeats =
+    !!study &&
+    !(nextPart && (isWhole || work!.plan.passages.some(p => p.number === piece?.number && p.ready)));
   const following = () => {
+    if (work) return nextPart ? study.onOpen(nextPart) : undefined;
     if (book && printed) openPiece(book.id, book.pieces[lastPiece ? 0 : at + 1].number);
     else open(prefs);
   };
-  const followingText = scales
-    ? 'Próxima escala'
-    : study
-      ? 'Próximo estudo'
-      : !printed
-        ? 'Próximo exercício'
-        : lastPiece
-          ? 'Voltar à primeira'
-          : 'Próxima peça';
+  const followingText = work
+    ? nextPassage
+      ? `Praticar ${rangeTitle(nextPassage).toLowerCase()}`
+      : 'Tocar a peça inteira'
+    : scales
+      ? 'Próxima escala'
+      : study
+        ? 'Próximo estudo'
+        : !printed
+          ? 'Próximo exercício'
+          : lastPiece
+            ? 'Voltar à primeira'
+            : 'Próxima peça';
+  const canFollow = work ? !!nextPart : !lastPiece;
+  /** Where nothing marks the end, the student does; what was played until there is judged. */
+  const conclude = () => {
+    const current = run.current;
+    if (!current) return;
+    // The app hears nothing in a self-evaluation: it counts up to ten seconds per bar.
+    current.seconds += current.judge
+      ? idle(current)
+      : Math.min(exercise.bars * 10, (performance.now() - current.last) / 1000);
+    finish(current);
+  };
+  const concludes = phase === 'running' && !tempo && (prefs.mode === 'free' || prefs.input === 'self');
   const main = () => {
     if (busy) return void stop();
     if (phase === 'ready') return void start();
     if (performance.now() - endedAt.current <= END_GUARD_MS) return;
-    if (!study) return following();
+    if (!repeats) return following();
     // Technique is made of repetitions: the same study starts again at once.
     repeat();
     void start();
@@ -867,7 +972,16 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
             ))}
           </div>
         )}
-        {scales && piece ? (
+        {work && piece ? (
+          <PassagePicker
+            plan={work.plan}
+            piece={piece}
+            problem={problem}
+            progress={progress}
+            onOpen={study.onOpen}
+            onNotes={work.onNotes}
+          />
+        ) : scales && piece ? (
           <ScaleStudies piece={piece} choices={scales.choices} progress={progress} onOpen={study.onOpen} />
         ) : study && piece ? (
           <StudyPicker
@@ -911,17 +1025,27 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
         <Choice
           label="Ritmo"
           value={prefs.mode}
-          options={[
-            ['wait', 'No meu tempo'],
-            ['tempo', 'Com metrônomo'],
-          ]}
+          options={
+            work
+              ? [
+                  ['free', 'Livre'],
+                  ['wait', 'Nota por nota'],
+                  ['tempo', 'Com metrônomo'],
+                ]
+              : [
+                  ['wait', 'No meu tempo'],
+                  ['tempo', 'Com metrônomo'],
+                ]
+          }
           onChange={mode => change({ mode })}
           hint={
             prefs.mode === 'tempo'
               ? 'O pulso não espera: notas e tempo são conferidos.'
               : prefs.input === 'self'
                 ? 'Toque sem pulso e avalie no fim.'
-                : 'A partitura espera você acertar cada nota.'
+                : prefs.mode === 'free'
+                  ? 'Toque no seu andamento. O app acompanha sem interromper e mostra tudo no fim.'
+                  : 'A partitura espera você acertar cada nota.'
           }
         />
         <Choice
@@ -962,11 +1086,17 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
         >
           <div className="reading-bar">
             <div className="reading-actions">
+              {concludes && (
+                <button type="button" className="btn" onClick={conclude}>
+                  <Check size={17} />
+                  Terminei
+                </button>
+              )}
               <button type="button" className={`btn reading-main ${busy ? 'secondary' : ''}`} onClick={main}>
                 {busy ? (
                   <Square size={15} />
                 ) : phase === 'done' ? (
-                  study ? (
+                  repeats ? (
                     <RotateCcw size={16} />
                   ) : (
                     <SkipForward size={17} />
@@ -974,7 +1104,15 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
                 ) : (
                   <Play size={17} />
                 )}
-                {busy ? 'Parar' : phase !== 'done' ? 'Começar' : study ? 'Repetir' : followingText}
+                {busy
+                  ? concludes && work
+                    ? 'Cancelar'
+                    : 'Parar'
+                  : phase !== 'done'
+                    ? 'Começar'
+                    : repeats
+                      ? 'Repetir'
+                      : followingText}
               </button>
               {phase === 'ready' && !printed && (
                 <button type="button" className="btn secondary" onClick={() => open(prefs)}>
@@ -982,25 +1120,7 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
                   Trocar
                 </button>
               )}
-              {phase === 'running' && !tempo && prefs.input === 'self' && (
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    const current = run.current;
-                    if (!current) return;
-                    // The app hears nothing here: it counts up to ten seconds per bar.
-                    current.seconds += Math.min(
-                      exercise.bars * 10,
-                      (performance.now() - current.last) / 1000,
-                    );
-                    finish(current);
-                  }}
-                >
-                  Terminei
-                </button>
-              )}
-              {phase === 'running' && !tempo && prefs.input !== 'self' && (
+              {phase === 'running' && prefs.mode === 'wait' && prefs.input !== 'self' && (
                 <button type="button" className="btn secondary" onClick={hint}>
                   <Lightbulb size={16} />
                   Dica
@@ -1008,13 +1128,13 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
               )}
               {phase === 'done' && (
                 <>
-                  {!study && (
+                  {!repeats && (
                     <button type="button" className="btn secondary" onClick={repeat}>
                       <RotateCcw size={16} />
                       Repetir
                     </button>
                   )}
-                  {study && !lastPiece && (
+                  {repeats && canFollow && (
                     <button type="button" className="btn secondary" onClick={following}>
                       <SkipForward size={16} />
                       {followingText}
@@ -1036,13 +1156,19 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
                 ? ''
                 : message ||
                   (phase === 'ready'
-                    ? turn > 1
-                      ? `${turn}ª vez ${scales ? 'nesta escala' : study ? 'neste estudo' : printed ? 'nesta peça' : 'neste exercício'}.`
-                      : study
-                        ? 'Antes de tocar: dedilhado, posição das mãos e um andamento em que tudo saia igual.'
-                        : 'Antes de tocar: armadura, compasso, posição das mãos e o trecho mais difícil.'
+                    ? work
+                      ? isWhole
+                        ? 'Toque do começo ao fim. Se errar, siga em frente ou volte: faz parte.'
+                        : 'Comece devagar, no andamento em que todas as notas saem.'
+                      : turn > 1
+                        ? `${turn}ª vez ${scales ? 'nesta escala' : study ? 'neste estudo' : printed ? 'nesta peça' : 'neste exercício'}.`
+                        : study
+                          ? 'Antes de tocar: dedilhado, posição das mãos e um andamento em que tudo saia igual.'
+                          : 'Antes de tocar: armadura, compasso, posição das mãos e o trecho mais difícil.'
                     : phase === 'done' && !outcome
-                      ? 'Como foi?'
+                      ? isWhole
+                        ? ''
+                        : 'Como foi?'
                       : '')}
             </p>
             {count !== null && (
@@ -1055,7 +1181,7 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
           {printed && (
             <div className="reading-title">
               <h2>
-                {!scales && `${piece?.number} · `}
+                {!scales && !work && `${piece?.number} · `}
                 {printed.printed.title}
               </h2>
               <p className="hint">
@@ -1076,12 +1202,14 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
           )}
           <ScoreSheet
             exercise={exercise}
-            label={`${scales ? 'Escala' : study ? 'Estudo' : 'Exercício de leitura'}: ${describe(exercise, !!scales)}`}
+            label={`${work ? 'Peça' : scales ? 'Escala' : study ? 'Estudo' : 'Exercício de leitura'}: ${describe(exercise, !!scales || !!work)}`}
             statuses={marks.statuses}
             extras={phase === 'done' ? marks.extras : null}
             cursor={cursor}
             covered={prefs.ahead && tempo && phase === 'running' ? cursor : null}
             named={names && phase === 'done' ? 'all' : hinted.size ? hinted : null}
+            numbered={!!work}
+            passages={isWhole && !busy ? (outcome?.piece?.passages ?? work.plan.passages) : undefined}
           />
 
           {prefs.input === 'screen' && (
@@ -1098,21 +1226,35 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
           {phase === 'done' && outcome && (
             <Outcome
               {...outcome}
-              summary={describe(exercise, !!scales)}
+              summary={describe(exercise, !!scales || !!work)}
               figure={figureOf(figure)}
               tempo={tempo}
               study={!!study}
             />
           )}
-          {selfDone && (
-            <SelfRating key={`${seed}.${attempt}`} summary={describe(exercise, !!scales)} onRate={rate} />
+          {phase === 'done' && outcome?.piece && study && (
+            <Diagnosis {...outcome.piece} onOpen={study.onOpen} />
+          )}
+          {selfDone && isWhole && (
+            <BarPicker
+              key={attempt}
+              bars={[...new Set(barNumbers(exercise))]}
+              onDone={passages => evaluate({ passages })}
+            />
+          )}
+          {selfDone && !isWhole && (
+            <SelfRating
+              key={`${seed}.${attempt}`}
+              summary={describe(exercise, !!scales || !!work)}
+              onRate={rating => evaluate({ rating })}
+            />
           )}
         </section>
       )}
 
       {printed && (
         <PaceHistory
-          title={nameOf(printed.printed, !!scales)}
+          title={nameOf(printed.printed, !!scales || !!work)}
           figure={figureOf(figure)}
           measured={measured}
         />

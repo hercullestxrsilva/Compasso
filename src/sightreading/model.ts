@@ -15,12 +15,12 @@ export const readingSchema = z.looseObject({
   book: z.string().min(1).max(100).optional(),
   piece: z.string().min(1).max(20).optional(),
   title: z.string().max(200).optional(),
-  /** A study played in Aquecimento: technique, not reading. */
-  use: z.literal('warmup').optional(),
+  /** A study played in Aquecimento, or a piece of the repertoire in Praticar: not reading at first sight. */
+  use: z.enum(['warmup', 'piece']).optional(),
   meter: z.string().max(5),
   bars: z.number().int().min(1).max(1000),
   hands: z.enum(['left', 'right', 'both']),
-  mode: z.enum(['wait', 'tempo']),
+  mode: z.enum(['wait', 'tempo', 'free']),
   input: z.enum(['midi', 'screen', 'self']),
   bpm: z.number().min(20).max(300).optional(),
   /** 1 = at first sight; repetitions of the same exercise count from 2. */
@@ -41,6 +41,18 @@ export const readingSchema = z.looseObject({
   playedBpm: z.number().min(1).max(2000).optional(),
   variation: z.number().min(0).max(1000).optional(),
   pauses: count.optional(),
+  /** A whole piece in Praticar: how each bar went (null when it was not played) and what to practise by itself. */
+  perBar: z.array(z.number().min(0).max(100).nullable()).max(5000).optional(),
+  passages: z
+    .array(
+      z.object({
+        from: z.number().int().min(0).max(5000),
+        to: z.number().int().min(0).max(5000),
+        why: z.string().max(300),
+      }),
+    )
+    .max(100)
+    .optional(),
 });
 type Loose = z.infer<typeof readingSchema>;
 /** The fields above, without the open index of a loose row. */

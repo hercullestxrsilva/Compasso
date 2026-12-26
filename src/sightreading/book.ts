@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Clef, Mark, Measure, PrintedExercise, ReadingEvent, ReadingHand } from './generator';
 import { letterOf, letters, type Pitch } from './music';
+import { excerptOf } from './page';
 
 /**
  * A book of pieces to read, written as text so that a person can check it against the page. Each hand is a line
@@ -11,8 +12,8 @@ import { letterOf, letters, type Pitch } from './music';
  * Note: letter, sign as printed (# b n, ## bb), octave (c4 = middle C). Length: w h q e s t (t = 32nd) and up to two
  * dots; none = quarter; e3 = eighth of a triplet, and s5, s6 or s7 = five, six or seven sixteenths in the time of
  * four. r = rest, R = rest for the whole bar, x = silence that is not printed, [ ] = chord. Then, in this order:
- * marks (> accent, ^ marcato, ' staccato, v staccatissimo, _ tenuto, ! fermata, * trill), ~ tie to the next
- * figure, /1 finger. In a chord, [c4~,e4] ties one note only. ( ) = slur. &c5 before a figure = small grace note.
+ * marks (> accent, ^ marcato, ' staccato, v staccatissimo, _ tenuto, ! fermata, * trill, m mordent), ~ tie to
+ * the next figure, /1 finger. In a chord, [c4~,e4] ties one note only. ( ) = slur. &c5 before a figure = small grace note.
  * {p} = dynamics.
  * Bars: | |: :| — with |1 and :|2 for the endings of the first and the second time — and 3/2 at the start of a bar changes the meter, key=f#,c# the key signature (key= cancels it).
  * @g and @f change the clef from there on; @8 starts an 8va line and @0 ends it, with the notes written as
@@ -48,6 +49,8 @@ export const pieceSchema = z.looseObject({
   leftClef: z.enum(['treble', 'bass']).optional(),
   right: line,
   left: line,
+  /** Only these bars of the text, from the first to the last: a passage to practise by itself. */
+  bars: z.tuple([z.number().int().min(1).max(5000), z.number().int().min(1).max(5000)]).optional(),
 });
 export type BookPiece = z.infer<typeof pieceSchema>;
 /** Where the book is studied: technique goes to Aquecimento, the others to Leitura. */
@@ -85,8 +88,9 @@ const marks: Record<string, Mark> = {
   _: 'tenuto',
   '!': 'fermata',
 };
-/** The sign of a trill, written among the marks. */
-const TRILL = '*';
+/** The signs of a trill and of a mordent, written among the marks. */
+const TRILL = '*',
+  MORDENT = 'm';
 /** Notes that share the time of a smaller number of the same figure. */
 const inTheTimeOf: Record<string, number> = { 3: 2, 5: 4, 6: 4, 7: 4 };
 /** Sums of thirds, fifths and sevenths without the crumbs of binary fractions, so both hands agree on every instant. */
@@ -94,7 +98,7 @@ const snap = (ticks: number) => Math.round(ticks * 420) / 420;
 
 const notePattern = /^([a-g])(##|bb|[#bn]?)(\d)(~?)$/;
 const figurePattern =
-  /^(\(?)(?:\[([^\]]+)\]|([a-g](?:##|bb|[#bn]?)\d)|([rRx]))(?:([whqest])([3567]?))?(\.{0,2})([>^'v_!*]*)(~?)(?:\/([1-5]))?(\)?)$/;
+  /^(\(?)(?:\[([^\]]+)\]|([a-g](?:##|bb|[#bn]?)\d)|([rRx]))(?:([whqest])([3567]?))?(\.{0,2})([>^'v_!*m]*)(~?)(?:\/([1-5]))?(\)?)$/;
 const gracePattern = /^&([a-g](?:##|bb|[#bn]?)\d(?:,[a-g](?:##|bb|[#bn]?)\d)*)$/;
 const signPattern = '[a-g][#b]';
 const keyPattern = new RegExp(`^key=((?:${signPattern}(?:,${signPattern})*)?)$`);
@@ -115,6 +119,7 @@ interface BarEvent extends Omit<ReadingEvent, 'hand'> {
   notes: Written[];
   small: Written[];
   trilled: boolean;
+  bitten: boolean;
 }
 interface Bar {
   meter: string;
@@ -199,10 +204,9 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
         } else
           // A tied note keeps its sign over the bar line without having it printed again.
           pitch.alter = from?.alter ?? inForce(pitch.step);
-      if (event.trilled) {
-        const step = event.pitches[event.pitches.length - 1].step + 1;
-        event.trill = { step, alter: inForce(step) };
-      }
+      const top = event.pitches[event.pitches.length - 1];
+      if (event.trilled) event.trill = { step: top.step + 1, alter: inForce(top.step + 1) };
+      if (event.bitten) event.mordent = { step: top.step - 1, alter: inForce(top.step - 1) };
     }
     for (const event of bar.events) {
       const held = event.notes.filter(n => n.from);
@@ -289,8 +293,10 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
       : (chord ? chord.split(',') : [single])
           .map(name => readNote(name, !!tie))
           .sort((a, b) => a.pitch.step - b.pitch.step);
-    const trilled = signs.includes(TRILL);
-    if (rest && (small.length || trilled)) fail(`“${token}” é uma pausa: adornos pedem uma nota`);
+    const trilled = signs.includes(TRILL),
+      bitten = signs.includes(MORDENT),
+      plain = [...signs].filter(sign => sign in marks);
+    if (rest && (small.length || trilled || bitten)) fail(`“${token}” é uma pausa: adornos pedem uma nota`);
     const drawn = rest === 'R' ? meterTicks(meter) : lengthOf(figure || 'q', dot);
     // The rest of a whole bar looks the same in any meter.
     if (rest !== 'R' && !drawable.has(drawn)) fail(`“${token}” tem uma duração que o app não desenha`);
@@ -302,13 +308,14 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
       notes: notes.map(({ pitch, printed }) => ({ pitch, printed })),
       small,
       trilled,
+      bitten,
       ...(octave && { octave }),
       ...(small.length && { graces: small.map(n => n.pitch) }),
       ...(part === parts[1] && { part: 'lower' as const }),
       ...(tuplet && { tuplet: { notes: Number(tuplet), time: inTheTimeOf[tuplet] } }),
       ...(rest === 'x' && { hidden: true }),
       ...(finger && { finger: Number(finger) }),
-      ...(signs.replace(TRILL, '') && { marks: [...signs.replace(TRILL, '')].map(sign => marks[sign]) }),
+      ...(plain.length && { marks: plain.map(sign => marks[sign]) }),
       ...(dynamic && { dynamic }),
       ...((opens || closes) && { slur: opens && closes ? 'both' : opens ? 'start' : 'end' }),
     };
@@ -337,6 +344,14 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
 
 /** The piece as an exercise, or an error that says where the text is wrong. */
 export function exerciseOf(piece: BookPiece): PrintedExercise {
+  const whole = wholeOf(piece);
+  if (!piece.bars) return whole;
+  const [from, to] = piece.bars;
+  const passage = excerptOf(whole, from, to);
+  if (!passage) throw new BookError(`${piece.title}: a peça não tem os compassos ${from} a ${to}.`);
+  return passage;
+}
+function wholeOf(piece: BookPiece): PrintedExercise {
   const signature = signatureOf(piece.signature ?? []);
   const name = `Peça ${piece.number}`;
   const lines = {
@@ -398,7 +413,9 @@ export function exerciseOf(piece: BookPiece): PrintedExercise {
     });
     for (const hand of ['right', 'left'] as const) {
       const from = tick + pickup;
-      for (const { notes: _notes, small: _small, trilled: _trilled, ...event } of lines[hand][i].events)
+      for (const { notes: _notes, small: _small, trilled: _trilled, bitten: _bitten, ...event } of lines[
+        hand
+      ][i].events)
         events[hand].push({ ...event, hand, tick: from + event.tick });
       for (const change of lines[hand][i].clefs)
         clefChanges.push({ hand, tick: change.tick ? from + change.tick : tick, clef: change.clef });

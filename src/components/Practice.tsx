@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   RotateCcw,
   Music2,
+  Piano,
   Volume2,
   Video,
   Pointer,
@@ -51,12 +52,14 @@ import {
   positionAt,
   type Round,
 } from '../practice/timeline';
+import { passageIn } from '../practice/piece-study';
 import {
   completeConfig,
   deviceVolume,
   groupByPiece,
   parseTarget,
   pieceDefaultConfig,
+  pieceTarget,
   readDevice,
   rememberedConfig,
   sameConfig,
@@ -72,6 +75,8 @@ import Recorder from './Recorder';
 import VideoRecorder from './VideoRecorder';
 import Routines from './Routines';
 import CycleSettings from './practice/CycleSettings';
+import PieceDesk from './practice/PieceDesk';
+import PieceNotes from './practice/PieceNotes';
 import SessionReview, { quickRate, reviewContext, type ReviewInfo } from './practice/SessionReview';
 import PresetManager from './practice/PresetManager';
 import {
@@ -150,6 +155,12 @@ export default function Practice({
   const target = parseTarget(selectedId);
   const segment = target.kind === 'segment' ? segments.find(s => s.id === target.id) : undefined;
   const wholePiece = target.kind === 'piece' ? pieces.find(p => p.id === target.id) : undefined;
+  /** The piece on screen when the app knows its notes: then the piano can check them, bar by bar. */
+  const noted = pieces.find(p => p.id === (wholePiece?.id ?? segment?.pieceId) && p.notes);
+  const range = useMemo(
+    () => (segment && noted?.notes ? passageIn(noted.notes, segment.measures) : null),
+    [segment, noted],
+  );
   const scorePieceId = wholePiece?.id ?? '';
   const score = useLiveQuery(async () => {
     if (segment?.scoreId) return db.scores.get(segment.scoreId);
@@ -188,7 +199,9 @@ export default function Practice({
     [review, setReview] = useState<ReviewInfo | null>(null),
     [presetName, setPresetName] = useState<string | null>(null),
     [presetId, setPresetId] = useState(''),
-    [managing, setManaging] = useState(false);
+    [managing, setManaging] = useState(false),
+    [checked, setChecked] = useState(() => readDevice().desk !== false),
+    [choosing, setChoosing] = useState(false);
   const [volume, setVolume] = useState(deviceVolume),
     [resumeWithCountIn, setResumeWithCountIn] = useState(() => readDevice().resumeWithCountIn !== false),
     [taps, setTaps] = useState<number[]>([]),
@@ -996,6 +1009,60 @@ export default function Practice({
     </div>
   );
 
+  const chooseCheck = (value: boolean) => {
+    setChecked(value);
+    writeDevice({ desk: value });
+  };
+  const checkable = noted && (!segment || !!range);
+  const notesDialog = choosing && (
+    <PieceNotes
+      target={wholePiece ?? noted}
+      pieces={pieces}
+      onChosen={id => {
+        setChoosing(false);
+        chooseCheck(true);
+        onSelect(pieceTarget(id));
+      }}
+      onClose={() => setChoosing(false)}
+      notify={notify}
+    />
+  );
+
+  // A session, a routine and the evaluation after them belong to the console below.
+  if (noted && checkable && checked && !busy && !review)
+    return (
+      <>
+        <div className="page-heading">
+          <div>
+            <span className="eyebrow">COMPASSO POR COMPASSO</span>
+            <h1>Hora de praticar</h1>
+            <p>Toque a peça inteira. Depois, um trecho por vez.</p>
+          </div>
+        </div>
+        <div className="panel desk-target">
+          <Field label="O que vamos estudar?">
+            <select value={selectedId} onChange={e => onSelect(e.target.value)}>
+              <TargetOptions groups={groups} />
+            </select>
+          </Field>
+          <button type="button" className="btn secondary" onClick={() => chooseCheck(false)}>
+            <Timer size={16} />
+            Usar só o metrônomo
+          </button>
+        </div>
+        <PieceDesk
+          key={noted.id}
+          piece={noted}
+          segment={segment}
+          range={range}
+          onSelect={onSelect}
+          onNotes={() => setChoosing(true)}
+          notify={notify}
+        />
+        {notesDialog}
+      </>
+    );
+
   return (
     <>
       <div className="page-heading">
@@ -1039,6 +1106,33 @@ export default function Practice({
                   void startStep({ routine, index: from, countdown: null });
                 }}
               />
+              {checkable ? (
+                <div className="practice-finder">
+                  <p>
+                    <strong>O app tem as notas desta peça.</strong> Com o piano ligado, ele confere o que você
+                    toca, compasso por compasso.
+                  </p>
+                  <button type="button" className="btn small" onClick={() => chooseCheck(true)}>
+                    <Piano size={16} />
+                    Conferir com o piano
+                  </button>
+                </div>
+              ) : (
+                !noted &&
+                !segment &&
+                !wholePiece?.warmup && (
+                  <div className="practice-finder">
+                    <p>
+                      <strong>Onde você trava?</strong> Toque uma peça inteira no piano. O app acha os
+                      compassos difíceis e separa cada trecho para praticar.
+                    </p>
+                    <button type="button" className="btn small" onClick={() => setChoosing(true)}>
+                      <Piano size={16} />
+                      {wholePiece ? 'Tocar esta peça inteira' : 'Tocar uma peça inteira'}
+                    </button>
+                  </div>
+                )
+              )}
               <div className="practice-selector">
                 <Field label="O que vamos estudar?">
                   <select
@@ -1385,6 +1479,7 @@ export default function Practice({
           <PracticeTips />
         )}
       </div>
+      {notesDialog}
       {settings && (
         <CycleSettings
           config={config}

@@ -49,6 +49,8 @@ export interface ReadingEvent {
   graces?: Pitch[];
   /** The note above, that a trill alternates with this one. */
   trill?: Pitch;
+  /** The note below, that a mordent touches quickly at the start of this one. */
+  mordent?: Pitch;
 }
 /** A bar of a printed piece. */
 export interface Measure {
@@ -75,6 +77,8 @@ export interface Printed {
   /** Clefs that change along the piece, in order. */
   clefChanges: { hand: ReadingHand; tick: number; clef: Clef }[];
   measures: Measure[];
+  /** Number of its first bar in the whole piece, when these are only some of its bars. */
+  firstBar?: number;
   /** Length of the pulse of the metronome mark, in sixteenths. */
   beat: number;
   tempo?: { text?: string; bpm?: number };

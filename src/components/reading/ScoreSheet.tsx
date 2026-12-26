@@ -3,6 +3,7 @@ import type { Exercise } from '../../sightreading/generator';
 import type { ExtraNote, NoteStatus } from '../../sightreading/judge';
 import { midiName, pitchName } from '../../sightreading/music';
 import type { ScoreLayout } from '../../sightreading/notation';
+import { barNumbers } from '../../sightreading/page';
 
 const loadNotation = () => import('../../sightreading/notation');
 
@@ -38,6 +39,8 @@ export default function ScoreSheet({
   cursor,
   covered,
   named,
+  numbered = false,
+  passages = [],
 }: {
   exercise: Exercise;
   /** What a screen reader says about the page. */
@@ -51,6 +54,10 @@ export default function ScoreSheet({
   covered: number | null;
   /** Writes the names of all notes, or of these ones. */
   named: 'all' | ReadonlySet<string> | null;
+  /** Writes the number of the first bar of each line, as the printed scores do. */
+  numbered?: boolean;
+  /** Bars set apart to be practised by themselves. */
+  passages?: readonly { from: number; to: number }[];
 }) {
   const box = useRef<HTMLDivElement>(null),
     host = useRef<HTMLDivElement>(null),
@@ -126,6 +133,7 @@ export default function ScoreSheet({
     });
   }, [layout, extras, exercise, statuses]);
 
+  const numbers = useMemo(() => barNumbers(exercise), [exercise]);
   const scale = layout?.scale ?? 1;
   const nameLines = (index: number) =>
     exercise.events[index].tied
@@ -165,6 +173,38 @@ export default function ScoreSheet({
       {failed && <p className="reading-failed">Não foi possível desenhar a partitura. Reabra a tela.</p>}
       {layout && (
         <svg className="reading-overlay" width={layout.width} height={layout.height} aria-hidden="true">
+          {shown &&
+            layout.bars.map(({ system, x, end }, i) => {
+              const { top, bottom } = layout.systems[system],
+                bar = numbers[i];
+              const marked = passages.some(p => bar >= p.from && bar <= p.to),
+                first = layout.bars[i - 1]?.system !== system,
+                opens = marked && numbers[i - 1] !== bar && passages.some(p => p.from === bar);
+              return (
+                <g key={i}>
+                  {marked && (
+                    <rect
+                      className="reading-passage"
+                      x={x}
+                      y={top - 9 * scale}
+                      width={end - x}
+                      height={bottom - top + 18 * scale}
+                    />
+                  )}
+                  {numbered && first && (
+                    <text className="bar-number" x={x + 3} y={top - 14 * scale}>
+                      {bar}
+                    </text>
+                  )}
+                  {/* Between the staves of the piano, where there is room. */}
+                  {opens && exercise.hands.length > 1 && (
+                    <text className="bar-number passage" x={x + 6} y={(top + bottom) / 2 + 4}>
+                      c. {bar}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
           {at && (
             <rect
               ref={line}

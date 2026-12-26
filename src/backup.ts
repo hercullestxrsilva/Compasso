@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { strToU8 } from 'fflate';
 import { db } from './db';
 import { challengeSchema, checkinSchema } from './challenges/model';
-import { bookSchema } from './sightreading/book';
+import { bookSchema, pieceSchema } from './sightreading/book';
 import { readingSchema } from './sightreading/model';
 import { configSchema, localDay, type Asset } from './domain';
 import { ZIP_MAX_BYTES, ZipError, ZipWriter, extractEntry, readZipDirectory, type ZipEntry } from './zip';
@@ -43,6 +43,7 @@ const tablesSchema = z.object({
           fingerprint: z.string().max(128).optional(),
           source: z.string().max(200).optional(),
         }).optional(),
+        notes: pieceSchema.optional(),
       }),
     )
     .max(10000),

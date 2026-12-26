@@ -73,6 +73,7 @@ export function PieceForm({
             const scoreId = scoreIds[0];
             await db.transaction('rw', [db.pieces, db.assets, db.scores], async () => {
               await db.pieces.put({
+                ...piece,
                 id,
                 title: title.trim(),
                 composer: composer.trim(),

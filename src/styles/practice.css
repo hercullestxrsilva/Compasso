@@ -326,6 +326,28 @@
   }
 }
 
+/* The way into the piece desk (see piece-desk.css), above the setup. */
+.practice-finder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.practice-finder p {
+  flex: 1 1 240px;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+}
+.practice-finder strong {
+  color: var(--ink);
+}
+
 /* Setup controls */
 .practice-console .hand-switch > button {
   display: inline-flex;

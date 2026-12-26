@@ -75,7 +75,8 @@ export function PaceHistory({
               {evennessText(r.variation)}, variação de {r.variation}%{stops(r.pauses)}
               <span className="hint">
                 {' '}
-                · {handPhrase[r.hands]} · {r.mode === 'tempo' ? `metrônomo em ${r.bpm}` : 'no meu tempo'}
+                · {handPhrase[r.hands]} ·{' '}
+                {{ tempo: `metrônomo em ${r.bpm}`, wait: 'no meu tempo', free: 'livre' }[r.mode]}
                 {r.score !== undefined && ` · ${r.score}%`}
               </span>
             </span>

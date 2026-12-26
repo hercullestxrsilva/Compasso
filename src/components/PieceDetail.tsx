@@ -33,6 +33,7 @@ import { Modal, Field, Empty, Badge, ErrorBox, errorText, useConfirm, type Notif
 import { PieceForm } from './Library';
 import ScoreViewer from './ScoreViewer';
 import { forgetHistory } from '../annotation-history';
+import { pieceTarget } from '../practice/setup';
 import { setUnsaved } from '../unsaved';
 import { forgetViewState, loadLastScore, saveLastScore, titleFromFileName } from '../score-view';
 import { plural, ratingLabels, relativeDay, segmentStats, type SegmentStats } from '../segment-stats';
@@ -520,6 +521,12 @@ export default function PieceDetail({
             </span>
           </p>
         </div>
+        {piece.notes && (
+          <button className="btn small" onClick={() => onPractice(pieceTarget(id))}>
+            <Play size={16} />
+            Tocar inteira
+          </button>
+        )}
         <button className="btn secondary small" onClick={() => setEdit(true)}>
           <Pencil size={16} />
           Editar peça

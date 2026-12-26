@@ -138,6 +138,8 @@ interface DeviceSettings {
   pieces?: Record<string, Partial<PracticeConfig>>;
   volume?: number;
   resumeWithCountIn?: boolean;
+  /** Whether a piece whose notes the app knows opens on the desk that checks them (missing: yes). */
+  desk?: boolean;
 }
 const storageKey = 'compasso.practice';
 /** Per-device practice preferences (localStorage); always usable even when storage is blocked. */

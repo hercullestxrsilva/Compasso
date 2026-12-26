@@ -13,6 +13,28 @@ export function measuresOf(exercise: Exercise): Measure[] {
   }));
 }
 
+/**
+ * The number of each bar, as a person counts them: a pickup belongs to the first one, and so do the two parts of
+ * a bar that a repeat sign divides.
+ */
+export function barNumbers(exercise: Exercise): number[] {
+  const measures = measuresOf(exercise),
+    first = exercise.printed?.firstBar ?? 1;
+  const start = exercise.events.reduce((least, e) => Math.min(least, e.tick), Infinity);
+  let bar = first - 1;
+  return measures.map(({ into }, i) => {
+    // A pickup is a whole bar on the page, with nothing at its start.
+    if (!into && !(i === 1 && start > 0 && first === 1)) bar++;
+    return bar;
+  });
+}
+/** Tells the number of the bar that is sounding at an instant. */
+export function barFinder(exercise: Exercise) {
+  const measures = measuresOf(exercise),
+    numbers = barNumbers(exercise);
+  return (tick: number) => numbers[Math.max(1, measures.filter(m => m.tick <= tick).length) - 1];
+}
+
 /** Slower than this, the clicks are too far apart to keep time: the metronome counts what is inside them. */
 const slowest = (beat: number) => (beat >= 8 ? 60 : beat === 6 ? 40 : beat === 4 ? 30 : 0);
 /** The pulse to count at `bpm` of the figure that the book asks for, and its own tempo. */
@@ -76,6 +98,51 @@ export function tieSource(exercise: Exercise, index: number, pitch: Pitch) {
     found ??= { index: i, pitch: at };
   }
   return found;
+}
+
+/** Some bars of a piece as an exercise of their own, or null when it does not have them. */
+export function excerptOf(exercise: PrintedExercise, from: number, to: number): PrintedExercise | null {
+  const { printed } = exercise,
+    numbers = barNumbers(exercise);
+  const measures = printed.measures.filter((_, i) => numbers[i] >= from && numbers[i] <= to);
+  if (from > to || !measures.length || !numbers.includes(from) || !numbers.includes(to)) return null;
+  const start = measures[0].tick,
+    last = measures[measures.length - 1],
+    end = last.tick + last.ticks;
+  const events = exercise.events
+    .filter(e => e.tick >= start && e.tick < end)
+    .map(event => {
+      const moved = { ...event, tick: event.tick - start };
+      // What the bar before was holding is played here.
+      if (event.tick === start) {
+        delete moved.tied;
+        moved.pitches = event.pitches.map(({ held: _held, ...pitch }) => pitch);
+      }
+      return moved;
+    });
+  return {
+    ...exercise,
+    meter: measures[0].meter,
+    bars: to - from + 1,
+    events,
+    printed: {
+      ...printed,
+      firstBar: from,
+      signature: signatureAt(exercise, start),
+      clefs: { right: clefAt(exercise, 'right', start), left: clefAt(exercise, 'left', start) },
+      clefChanges: printed.clefChanges
+        .filter(c => c.tick > start && c.tick < end)
+        .map(c => ({ ...c, tick: c.tick - start })),
+      // Signs of a repeat that goes beyond these bars would say nothing here.
+      measures: measures.map(({ tick, ticks, meter, into, signature }, i) => ({
+        tick: tick - start,
+        ticks,
+        meter,
+        ...(into && { into }),
+        ...(i && signature && { signature }),
+      })),
+    },
+  };
 }
 
 /** The part of one hand, to study it alone. */

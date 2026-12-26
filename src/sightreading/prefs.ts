@@ -2,8 +2,11 @@ import type { ReadingOptions } from './generator';
 import { allKeys, levelSpec, meters, MAX_LEVEL, type Meter } from './levels';
 
 export interface ReadingPrefs extends ReadingOptions {
-  /** wait: the score waits for the right notes. tempo: count-in and metronome. */
-  mode: 'wait' | 'tempo';
+  /**
+   * wait: the score waits for the right notes. tempo: count-in and metronome. free: the app follows what is
+   * played, only for the pieces of Praticar.
+   */
+  mode: 'wait' | 'tempo' | 'free';
   /** Who checks the notes: the MIDI piano, the on-screen keyboard or the student. */
   input: 'midi' | 'screen' | 'self';
   /** null follows the level. */
@@ -46,8 +49,8 @@ export const plainRange = [20, 240] as const;
 export const levelBpm = (level: number, meter: Meter) =>
   Math.round(levelSpec(level).bpm * (meters[meter].beat === 6 ? 0.8 : 1));
 
-/** Reading and the studies of Aquecimento keep their choices apart. */
-export type PrefsKey = 'compasso.reading' | 'compasso.studies';
+/** Reading, the studies of Aquecimento and the pieces of Praticar keep their choices apart. */
+export type PrefsKey = 'compasso.reading' | 'compasso.studies' | 'compasso.piece';
 /** Saved settings; anything unknown falls back to the default, one field at a time. */
 export function parsePrefs(raw: string | null, defaults = defaultPrefs): ReadingPrefs {
   let saved: Partial<Record<keyof ReadingPrefs, unknown>> = {};
@@ -69,7 +72,8 @@ export function parsePrefs(raw: string | null, defaults = defaultPrefs): Reading
     key: one('key', among(['auto', ...allKeys])),
     meter: one('meter', among(['auto', ...Object.keys(meters)])),
     bars: one('bars', among([0, ...barChoices])),
-    mode: one('mode', among(['wait', 'tempo'])),
+    // Only where it is the default: a page read at first sight cannot be followed that way.
+    mode: one('mode', among(['wait', 'tempo', ...(defaults.mode === 'free' ? ['free'] : [])])),
     input: one('input', among(['midi', 'screen', 'self'])),
     bpm: one('bpm', value => value === null || within(...bpmRange)(value)),
     metronome: one('metronome', among([true, false])),
