@@ -184,6 +184,73 @@ test('a piece of the repertoire gets its notes, and what was played until “Ter
   await expect(desk(page)).toBeVisible();
 });
 
+test('a piece comes from a file, and its repeats are followed', async ({ page }) => {
+  await plugPiano(page);
+  // As the import of a folder names it.
+  await addPiece(page, '7) Valsa-da-Chuva');
+  await page.goto('/#/praticar');
+  await page.getByRole('button', { name: 'Tocar uma peça inteira' }).click();
+  const choose = page.getByRole('dialog', { name: 'Que peça você vai tocar?' });
+  await choose
+    .getByLabel('Arquivo da peça')
+    .setInputFiles({ name: 'outra.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') });
+  await expect(page.getByText(/não é um livro de leitura do Compasso/)).toBeVisible();
+  const book = {
+    format: 'compasso-leitura',
+    version: 1,
+    title: 'Valsa da Chuva',
+    composer: 'Ana Lima',
+    pieces: [
+      {
+        number: '1',
+        title: 'Valsa da Chuva',
+        meter: '4/4',
+        right: 'c4 d4 e4 g4 |: c5 b4 a4 g4 | f4 a4 g4 e4 |1 d4 e4 f4 b4 :|2 c4 g4 c5 r | e5 d5 c5h',
+        left: 'c3h g2h |: a2h e3h | f2h c3h |1 b2h g2h :|2 c3h e3h | g2h c3h',
+      },
+    ],
+  };
+  await choose.getByLabel('Arquivo da peça').setInputFiles({
+    name: 'valsa.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(book)),
+  });
+  await expect(choose).toBeHidden();
+  await expect(page.getByText('As notas foram para “7) Valsa-da-Chuva”')).toBeVisible();
+  await expect(page.getByText(/com ou sem as repetições/)).toBeVisible();
+  await start(page);
+  // Bars 2 to 4, then 2, 3 and the ending of the second time, with a slip in bar 3.
+  const targets = await page.evaluate(async notes => {
+    const load = (name: string) => import(/* @vite-ignore */ `/src/sightreading/${name}.ts`);
+    const [{ exerciseOf }, { targetsOf }] = await Promise.all(['book', 'generator'].map(load));
+    return targetsOf(exerciseOf(notes)) as { midi: number; tick: number }[];
+  }, book.pieces[0]);
+  await pressAt(
+    page,
+    [1, 2, 3, 4, 2, 3, 5, 6].flatMap((bar, place) =>
+      targets
+        .filter(({ tick }) => Math.floor(tick / 16) === bar - 1)
+        .map(({ midi, tick }) => ({
+          midi: midi + (place === 5 && tick % 16 >= 8 && midi > 60 ? 1 : 0),
+          at: (16 * place + (tick % 16)) * 200,
+        })),
+    ),
+  );
+  const map = page.getByRole('region', { name: 'Compasso por compasso' });
+  await expect(map.getByRole('listitem').filter({ hasText: '100%' })).toHaveCount(5);
+  const found = page.getByRole('region', { name: 'Onde concentrar o estudo' });
+  await expect(found.getByRole('listitem')).toHaveCount(1);
+  await expect(found.getByRole('listitem')).toContainText('2 notas erradas');
+  await expect(found).not.toContainText('parada');
+  // One piece in the repertoire, and no book among the ones to read from.
+  const stored = await page.evaluate(async () => {
+    const path = '/src/db.ts';
+    const { db } = await import(/* @vite-ignore */ path);
+    return [await db.pieces.count(), await db.readingBooks.count()];
+  });
+  expect(stored).toEqual([1, 0]);
+});
+
 test('without MIDI, the student marks the hard bars', async ({ page }) => {
   await page.goto('/#/praticar');
   await page.getByRole('button', { name: 'Tocar uma peça inteira' }).click();
@@ -194,6 +261,8 @@ test('without MIDI, the student marks the hard bars', async ({ page }) => {
   await page.getByRole('button', { name: 'Compasso 7', exact: true }).click();
   await page.getByRole('button', { name: 'Compasso 8', exact: true }).click();
   await page.getByRole('button', { name: 'Separar trechos' }).click();
+  // The main button ignores a click right after “Terminei”.
+  await page.waitForTimeout(750);
   await page.getByRole('button', { name: 'Praticar compassos 7 e 8' }).first().click();
   await expect(page.getByRole('img', { name: /Compassos 7 e 8/ })).toBeVisible();
 });

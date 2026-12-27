@@ -131,7 +131,7 @@ function whyOf(bars: BarReport[]) {
     // Twice as slow is half the tempo.
     slower && `andamento até ${Math.round((100 * slower) / (100 + slower))}% abaixo do resto`,
   ].filter(Boolean);
-  if (!parts.length && sum('fixed')) parts.push('notas que só saíram na segunda vez');
+  if (!parts.length && sum('fixed')) parts.push('notas que não saíram todas as vezes');
   const hands = (['right', 'left'] as const).map(hand => bars.reduce((n, bar) => n + bar.hands[hand], 0));
   const most = hands[0] > hands[1] ? 0 : 1;
   const one =

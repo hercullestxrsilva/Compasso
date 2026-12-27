@@ -1044,7 +1044,9 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
               : prefs.input === 'self'
                 ? 'Toque sem pulso e avalie no fim.'
                 : prefs.mode === 'free'
-                  ? 'Toque no seu andamento. O app acompanha sem interromper e mostra tudo no fim.'
+                  ? `Toque no seu andamento${
+                      exercise?.printed?.measures.some(m => m.repeatTo) ? ', com ou sem as repetições' : ''
+                    }. O app acompanha sem interromper e mostra tudo no fim.`
                   : 'A partitura espera você acertar cada nota.'
           }
         />
@@ -1191,9 +1193,10 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
                     (beat === printed.printed.beat
                       ? `aqui ${bpm} BPM`
                       : `aqui ${figures[beat === 6 ? 'q.' : beat === 4 ? 'q' : 'e']} = ${pulseBpm}`),
-                  printed.printed.measures.some(m => m.ending)
-                    ? 'toque direto, sem as repetições: a casa 1 e depois a 2'
-                    : printed.printed.measures.some(m => m.repeatTo) && 'toque direto, sem as repetições',
+                  prefs.mode !== 'free' &&
+                    (printed.printed.measures.some(m => m.ending)
+                      ? 'toque direto, sem as repetições: a casa 1 e depois a 2'
+                      : printed.printed.measures.some(m => m.repeatTo) && 'toque direto, sem as repetições'),
                 ]
                   .filter(Boolean)
                   .join(' · ')}

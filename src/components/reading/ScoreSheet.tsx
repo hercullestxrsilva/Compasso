@@ -192,7 +192,12 @@ export default function ScoreSheet({
                     />
                   )}
                   {numbered && first && (
-                    <text className="bar-number" x={x + 3} y={top - 14 * scale}>
+                    // Beside the "1." or "2." of an ending that opens the line.
+                    <text
+                      className="bar-number"
+                      x={x + (exercise.printed?.measures[i].ending ? 34 * scale : 3)}
+                      y={top - 14 * scale}
+                    >
                       {bar}
                     </text>
                   )}

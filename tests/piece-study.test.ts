@@ -11,6 +11,7 @@ import {
   rangeTitle,
   startingBpm,
   TIMES,
+  titleKey,
   WHOLE,
 } from '../src/practice/piece-study';
 import { exerciseOf } from '../src/sightreading/book';
@@ -64,6 +65,27 @@ describe('bars of a passage', () => {
     expect(exercise.bars).toBe(2);
     expect(exercise.printed.firstBar).toBe(5);
     expect(exercise.printed.title).toBe('Compassos 5 e 6');
+  });
+});
+
+describe('titleKey', () => {
+  it('sees through what a file name adds to a title', () => {
+    const title = titleKey('A Valsa da Chuva', 'Ana Lima');
+    for (const same of [
+      '7) A-Valsa-da-Chuva',
+      '07 - a valsa da chuva',
+      'A Valsa da Chuva (Ana Lima)',
+      'Ana Lima_A VALSA DA CHUVA',
+    ])
+      expect(titleKey(same, 'Ana Lima')).toBe(title);
+  });
+  it('keeps different pieces apart', () => {
+    expect(titleKey('Prelúdio em dó# menor')).not.toBe(titleKey('Prelúdio em dó menor'));
+    expect(titleKey('Estudo nº 1')).not.toBe(titleKey('Estudo nº 10'));
+    expect(titleKey('Valsa da Chuva')).not.toBe(titleKey('A Valsa da Chuva II'));
+    // Nothing is left without a name.
+    expect(titleKey('Ana Lima', 'Ana Lima')).toBe('ana lima');
+    expect(titleKey('12)')).toBe('12');
   });
 });
 

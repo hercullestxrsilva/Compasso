@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { now, uid, type Piece, type Segment } from '../domain';
+import { now, searchKey, uid, type Piece, type Segment } from '../domain';
 import { exerciseOf, type Book, type BookPiece } from '../sightreading/book';
 import { scoreIn, type Passage } from '../sightreading/diagnosis';
 import { readingScore, SURE, type Reading } from '../sightreading/model';
@@ -156,6 +156,17 @@ export async function ensureSegment(
     await db.segments.add(segment);
     return segment.id;
   });
+}
+
+const words = (text: string) =>
+  searchKey(text)
+    .replace(/[^\p{L}\p{N}#♯♭]+/gu, ' ')
+    .trim();
+/** A title without what the name of a file adds to it: "7) Valsa-da-Chuva - Ana Lima" is "valsa da chuva". */
+export function titleKey(title: string, composer = '') {
+  const plain = words(title.replace(/^\s*\d+\s*[-).–_]+/, '')),
+    by = words(composer);
+  return (by && ` ${plain} `.replace(` ${by} `, ' ').trim()) || plain || words(title);
 }
 
 /** Gives a piece of the repertoire its notes. */

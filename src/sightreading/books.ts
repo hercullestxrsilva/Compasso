@@ -5,10 +5,14 @@ import { BookError, parseBook, type Book } from './book';
 /** Far above any book of notes in text; a wrong file is refused before it is read. */
 const MAX_BYTES = 5 * 1024 * 1024;
 
-/** Keeps the book of a file. The same title again replaces the book, and the results stay with it. */
-export async function importBook(file: File): Promise<{ book: Book; replaced: boolean }> {
+type BookContent = ReturnType<typeof parseBook>;
+export async function readBook(file: File): Promise<BookContent> {
   if (file.size > MAX_BYTES) throw new BookError('Este arquivo não é um livro de leitura do Compasso.');
-  const content = parseBook(await file.text());
+  return parseBook(await file.text());
+}
+/** Keeps the book of a file. The same title again replaces the book, and the results stay with it. */
+export const importBook = async (file: File) => keepBook(await readBook(file));
+export async function keepBook(content: BookContent): Promise<{ book: Book; replaced: boolean }> {
   return db.transaction('rw', db.readingBooks, async () => {
     const known = (await db.readingBooks.toArray()).find(
       b => searchKey(b.title) === searchKey(content.title),

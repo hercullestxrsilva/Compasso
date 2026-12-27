@@ -96,7 +96,7 @@ export function stepsOf(judge: Judge): Step[] {
       span: tick - line[i].tick,
       pace: Math.max(0.001, time - line[i].time) / (tick - line[i].tick),
     }))
-    .filter(step => step.clean);
+    .filter(step => step.clean && !judge.breaks?.has(step.tick));
 }
 
 /** Each step against the pulse around it. */

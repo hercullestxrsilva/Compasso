@@ -1,17 +1,22 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Music2 } from 'lucide-react';
+import { FolderOpen, Music2 } from 'lucide-react';
 import { db } from '../../db';
 import { searchKey, type Piece } from '../../domain';
-import { addWithNotes, giveNotes } from '../../practice/piece-study';
-import { exerciseOf, type BookPiece } from '../../sightreading/book';
+import { addWithNotes, giveNotes, titleKey } from '../../practice/piece-study';
+import { exerciseOf, type Book, type BookPiece } from '../../sightreading/book';
+import { keepBook, readBook } from '../../sightreading/books';
 import { includedPieces } from '../../sightreading/included';
 import { errorText, Field, Modal, type Notify } from '../common';
 import { pieceNumber } from '../reading/BookPicker';
 
+/** The same piece in the repertoire, even when a file named it. */
+const sameTitle = (title: string, composer: string) => (piece: Piece) =>
+  titleKey(piece.title, composer) === titleKey(title, composer);
+
 /**
- * Where the notes of a piece come from: the ones already in the repertoire, the ones that come with the app and
- * the books that the student added. With `target`, the notes go to that piece.
+ * Where the notes of a piece come from: the ones already in the repertoire, the ones that come with the app, the
+ * books that the student added and a file. With `target`, the notes go to that piece.
  */
 export default function PieceNotes({
   target,
@@ -27,6 +32,7 @@ export default function PieceNotes({
   notify: Notify;
 }) {
   const books = useLiveQuery(() => db.readingBooks.orderBy('createdAt').toArray()) ?? [];
+  const file = useRef<HTMLInputElement>(null);
   const [bookId, setBookId] = useState(''),
     [number, setNumber] = useState(''),
     [saving, setSaving] = useState(false);
@@ -34,18 +40,41 @@ export default function PieceNotes({
   const chosen = book?.pieces.find(p => p.number === number) ?? book?.pieces[0];
   const ready = target ? [] : pieces.filter(p => p.notes && !p.warmup);
   /** The same piece may be in the repertoire already, with its score: it gets the notes. */
-  const known = (is: (key: string) => boolean) => pieces.find(p => !p.warmup && is(searchKey(p.title)));
-  const use = async (title: string, composer: string, notes: BookPiece, is: (key: string) => boolean) => {
+  const known = (is: (piece: Piece) => boolean) => pieces.find(p => !p.warmup && is(p));
+  const give = async (title: string, composer: string, notes: BookPiece, is = sameTitle(title, composer)) => {
     setSaving(true);
     try {
       // Fails here, and not in the middle of the study.
       exerciseOf(notes);
       const mine = target ?? known(is);
       if (mine) await giveNotes(mine.id, notes);
+      if (mine && !target && mine.title !== title)
+        notify(`As notas foram para “${mine.title}”, que já estava no seu repertório.`, 'success');
       onChosen(mine?.id ?? (await addWithNotes(title, composer, notes)));
     } catch (error) {
       setSaving(false);
       notify(`Não foi possível guardar as notas. ${errorText(error)}`, 'error');
+    }
+  };
+  /** From a book of one piece, its name is enough. */
+  const take = (from: Pick<Book, 'title' | 'composer' | 'pieces'>, piece: BookPiece) =>
+    give(
+      from.pieces.length === 1 ? piece.title : `${piece.title} (${from.title}, ${pieceNumber(piece.number)})`,
+      from.composer ?? '',
+      piece,
+    );
+  const open = async (from: File | undefined) => {
+    if (!from) return;
+    try {
+      const content = await readBook(from);
+      // A piece of the repertoire is not a book to read from: it goes straight to the desk.
+      if (content.pieces.length === 1) return await take(content, content.pieces[0]);
+      const { book: added } = await keepBook(content);
+      setBookId(added.id);
+      setNumber('');
+      notify(`${added.title}: escolha a peça.`, 'success');
+    } catch (error) {
+      notify(errorText(error), 'error');
     }
   };
   const included = includedPieces.filter(
@@ -89,7 +118,9 @@ export default function PieceNotes({
                 className="piece-notes-item"
                 disabled={saving}
                 onClick={() =>
-                  void use(piece.title, piece.composer, piece.notes, key => piece.known.test(key))
+                  void give(piece.title, piece.composer, piece.notes, p =>
+                    piece.known.test(searchKey(p.title)),
+                  )
                 }
               >
                 <Music2 size={18} aria-hidden="true" />
@@ -133,23 +164,39 @@ export default function PieceNotes({
                 ))}
               </select>
             </Field>
-            <button
-              type="button"
-              className="btn"
-              disabled={saving}
-              onClick={() => {
-                const title = `${chosen.title} (${book.title}, ${pieceNumber(chosen.number)})`;
-                void use(title, book.composer ?? '', chosen, key => key === searchKey(title));
-              }}
-            >
+            <button type="button" className="btn" disabled={saving} onClick={() => void take(book, chosen)}>
               Usar esta peça
             </button>
           </section>
         )}
-        <p className="hint">
-          O app não lê notas de um PDF ou de uma foto. Outra peça precisa ser transcrita antes, no formato de
-          livro do Compasso, e entra por Leitura, em “Adicionar livro”.
-        </p>
+        <section aria-labelledby="notas-de-arquivo">
+          <h3 id="notas-de-arquivo">De um arquivo</h3>
+          <input
+            ref={file}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            aria-label="Arquivo da peça"
+            onChange={e => {
+              void open(e.target.files?.[0]);
+              // The same file can be chosen again after a correction.
+              e.target.value = '';
+            }}
+          />
+          <button
+            type="button"
+            className="btn secondary"
+            disabled={saving}
+            onClick={() => file.current?.click()}
+          >
+            <FolderOpen size={17} aria-hidden="true" />
+            Abrir arquivo da peça
+          </button>
+          <p className="hint">
+            É o arquivo .json de uma peça já transcrita para o Compasso. O app não lê as notas de um PDF ou de
+            uma foto.
+          </p>
+        </section>
       </div>
     </Modal>
   );

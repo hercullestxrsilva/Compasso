@@ -16,6 +16,8 @@ export interface Judge {
   readonly extras: readonly ExtraNote[];
   /** When each note was played, in seconds; only the differences between them mean something. */
   readonly played: ReadonlyMap<string, number>;
+  /** Instants reached by a repeat sign: the time since the note before them on the page says nothing. */
+  readonly breaks?: ReadonlySet<number>;
 }
 
 /** Keys that decorate a note, and the stretch of the page (in sixteenths) where they may be played. */

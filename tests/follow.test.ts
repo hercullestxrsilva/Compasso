@@ -258,6 +258,130 @@ describe('FollowJudge', () => {
   });
 });
 
+describe('the repeats of the page', () => {
+  /** Eleven bars: 2 to 5 are repeated, with 5 for the first time and 6 for the second, and so are 8 to 10. */
+  const piece = exerciseOf({
+    number: '1',
+    title: 'Peça com repetições',
+    meter: '4/4',
+    right:
+      'c4 d4 e4 g4 |: c5 b4 a4 g4 | f4 a4 g4 e4 | d4 f4 e4 c4 |1 d4 e4 f4 b4 :|2 c4 g4 c5 r | a4 c5 b4 g4 |: e4e f4e g4 c5 a4 | d4e e4e f4 b4 g4 | c4 e4 a4 d5 :| e5 d5 c5h',
+    left: 'c3h g2h |: a2h e3h | f2h c3h | g2h a2h |1 b2h g2h :|2 c3h e3h | f3h g3h |: c3h f3h | b2h g2h | a2h f2h :| g2h c3h',
+  });
+  const WITH = [1, 2, 3, 4, 5, 2, 3, 4, 6, 7, 8, 9, 10, 8, 9, 10, 11],
+    WITHOUT = [1, 2, 3, 4, 6, 7, 8, 9, 10, 11];
+  /** Bars in the order they are played. `turn` counts the times of each one, from 1. */
+  const play = (
+    order: number[],
+    change: (t: Target, bar: number, turn: number) => number[] = t => [t.midi],
+  ) => {
+    const targets = targetsOf(piece),
+      times = new Map<number, number>(),
+      random = randomFrom(3);
+    return order
+      .flatMap((bar, place) => {
+        const turn = (times.get(bar) ?? 0) + 1;
+        times.set(bar, turn);
+        return targets
+          .filter(t => Math.floor(t.tick / 16) === bar - 1)
+          .flatMap(t =>
+            change(t, bar, turn).map((midi, i) => ({
+              midi,
+              at: 1 + (16 * place + (t.tick % 16)) * SIXTEENTH + random() * 0.03 + i * 0.09,
+            })),
+          );
+      })
+      .sort((a, b) => a.at - b.at);
+  };
+  const scoresOf = (judge: FollowJudge) => reportOf(piece, judge).map(r => r.score);
+
+  it('are neither stops nor mistakes', () => {
+    const { judge, ok, done } = judged(piece, play(WITH));
+    expect(ok && done).toBe(true);
+    expect(judge.returns).toEqual([]);
+    expect(resultOf(judge)).toMatchObject({ score: 100, extra: 0 });
+    expect(judge.targets).toHaveLength(targetsOf(piece).length);
+    expect(scoresOf(judge)).toEqual(Array(11).fill(100));
+    expect(passagesOf(reportOf(piece, judge))).toEqual([]);
+    // The time of the second pass is not a stop before the bar that follows it.
+    expect(timingOf(piece, judge, 4)).toMatchObject({ pauses: 0, remark: '' });
+    expect(Math.abs(timingOf(piece, judge, 4)!.bpm - 72)).toBeLessThanOrEqual(2);
+  });
+  it('may be left out, and the first ending with them', () => {
+    const { judge, done } = judged(piece, play(WITHOUT));
+    expect(done).toBe(true);
+    expect(resultOf(judge)).toMatchObject({ score: 100, extra: 0 });
+    // Bar 5 was not to be played: it has no score, and not a bad one.
+    expect(scoresOf(judge)).toEqual([100, 100, 100, 100, null, 100, 100, 100, 100, 100, 100]);
+    expect(timingOf(piece, judge, 4)).toMatchObject({ pauses: 0 });
+    // Straight on, with both endings one after the other, as the metronome plays them.
+    const straight = judged(piece, play([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]));
+    expect(scoresOf(straight.judge)).toEqual(Array(11).fill(100));
+    expect(straight.judge.returns).toEqual([]);
+  });
+  it('ask for the notes both times', () => {
+    const at = (bar: number, turn: number, keys: (midi: number) => number[]) =>
+      judged(
+        piece,
+        play(WITH, (t, b, n) =>
+          b === bar && n === turn && t.hand === 'right' && t.tick % 16 >= 8 ? keys(t.midi) : [t.midi],
+        ),
+      ).judge;
+    for (const bar of [3, 9])
+      for (const turn of [1, 2]) {
+        const missing = at(bar, turn, () => []);
+        expect(countOf(missing, 'fixed')).toBe(2);
+        expect(countOf(missing, 'missed')).toBe(0);
+        const wrong = at(bar, turn, midi => [midi + 1]);
+        expect(wrong.extras).toHaveLength(2);
+        for (const judge of [missing, wrong]) {
+          expect(judge.returns).toEqual([]);
+          const scores = scoresOf(judge);
+          expect(scores[bar - 1]).toBeLessThan(FIRM);
+          expect(scores.filter(score => score! < FIRM)).toHaveLength(1);
+        }
+      }
+    // Left out both times, they were never played.
+    const never = judged(
+      piece,
+      play(WITH, (t, bar) => (bar === 3 && t.hand === 'right' && t.tick % 16 >= 8 ? [] : [t.midi])),
+    ).judge;
+    expect(countOf(never, 'missed')).toBe(2);
+    expect(countOf(never, 'fixed')).toBe(0);
+    // The last notes before the sign.
+    const short = judged(
+      piece,
+      play(WITH, (t, bar) => (bar === 5 && t.tick % 16 === 12 ? [] : [t.midi])),
+    ).judge;
+    expect(countOf(short, 'missed')).toBe(1);
+    expect(short.returns).toEqual([]);
+    // Wrong ones there belong to the bar before the sign, whichever way it leads.
+    for (const [bar, turn] of [
+      [5, 1],
+      [4, 2],
+      [10, 1],
+    ]) {
+      const judge = at(bar, turn, midi => [midi + 1]);
+      expect(scoresOf(judge).flatMap((score, i) => (score! < 100 ? [i + 1] : []))).toEqual([bar]);
+      expect(judge.returns).toEqual([]);
+    }
+  });
+  it('do not hide a student who got stuck', () => {
+    // On the second time they stop after bar 3 and take bar 2 again.
+    const { judge, done } = judged(piece, play([1, 2, 3, 4, 5, 2, 3, 2, 3, 4, 6, 7, 8, 9, 10, 11]));
+    expect(done).toBe(true);
+    expect(judge.returns).toHaveLength(1);
+    expect(reportOf(piece, judge).map(r => r.stops)).toEqual([0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
+    expect(countOf(judge, 'missed') + countOf(judge, 'fixed')).toBe(0);
+  });
+  it('judge what was played until the student stopped', () => {
+    const { judge, ok, done } = judged(piece, play([1, 2, 3, 4, 5, 2, 3]));
+    expect(ok).toBe(true);
+    expect(done).toBe(false);
+    expect(scoresOf(judge)).toEqual([...Array(5).fill(100), ...Array(6).fill(null)]);
+  });
+});
+
 describe('passagesOf', () => {
   const bars = (scores: (number | null)[]) =>
     scores.map((score, i) => ({
