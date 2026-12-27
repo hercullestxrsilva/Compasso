@@ -1,4 +1,16 @@
-# Estado da implementação · 26/12/2026
+# Estado da implementação · 27/12/2026
+
+## Harmonia e jazz
+
+- Nova tela **Harmonia** (`#/harmonia/<exercício>/<tom>`), com nove níveis em `src/harmony/course.ts`: textos e quadro de acordes são funções do tom, e nada é escrito à mão para um tom só.
+- **Acordes** (`chords.ts`): grafia pela escala do tom (Mi♯ em Fá♯, por exemplo), funções, dominantes secundários, SubV7 e o campo do relativo menor. **Condução de vozes** (`voicings.ts`): cada mão procura a posição mais próxima da anterior dentro de uma faixa do teclado.
+- **Partituras** (`scores.ts`, 37 receitas): cada uma recebe o tom e devolve uma peça no formato de livro, que passa pelo mesmo leitor dos arquivos importados. Os testes escrevem todas nos doze tons e conferem extensão, abertura da mão (até uma oitava) e que as mãos não se cruzam.
+- **Mesa:** `SightReading` com `study.harmony`; preferências em `compasso.harmony`. O formato de livro ganhou `chords`, e a notação desenha as cifras em uma linha só, acima de tudo; em telas estreitas, uma cifra larga empurra a vizinha.
+- **Perguntas** (`drills.ts`, `Drill.tsx`): rodadas com semente. `ChordJudge` aceita qualquer oitava, ordem e, quando há, mais de uma resposta. Uma tecla errada ou uma dica tira o “de primeira”.
+- **Dados, sem migração:** `Reading.use` ganhou `'harmony'`, com livro `harmonia` e peça `<exercício>.<tom>`; nas perguntas, `bars` é o número delas. Versões antigas do app recusam um backup com esse valor.
+- **Conteúdo:** explicações próprias, a partir das fontes listadas em `materials.ts`. Melodias de domínio público: tema da Nona de Beethoven, “Ah! vous dirai-je, maman” e “When the Saints”. Nenhum standard protegido foi incluído.
+- **Limites:** cinco fórmulas de acompanhamento em 4/4 e uma em 3/4, sem suingue na conferência; tom menor só como relativo; os níveis são do Compasso, não de um currículo oficial.
+- **Pendente de validação física:** piano MIDI real.
 
 ## Importar pasta de partituras
 

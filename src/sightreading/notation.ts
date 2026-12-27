@@ -34,7 +34,7 @@ import {
   type ReadingHand,
 } from './generator';
 import { meters } from './levels';
-import { letterOf, letters, octaveOf, type Pitch } from './music';
+import { chordText, letterOf, letters, octaveOf, type Pitch } from './music';
 import { clefAt, measuresOf, signatureAt, tieSource } from './page';
 
 /** Where things ended up on the page, in CSS pixels from its top left corner. */
@@ -573,6 +573,66 @@ function drawOctaves(
   }
 }
 
+/** Size of the chord symbols, and the room of one before it can be measured. */
+const CHORD_SIZE = 15,
+  CHORD_GAP = 6;
+const chordRoom = (symbol: string) => symbol.length * 0.75 * CHORD_SIZE + 14;
+/** The chord symbols: on one line over the upper staff, clear of everything that is written on it. */
+function drawChords(
+  context: RenderContext,
+  { hands: [hand], events, printed }: Exercise,
+  layout: ScoreLayout,
+  columns: ReadonlyMap<number, { x: number; system: number }>,
+  reaches: Reach[],
+) {
+  const { figures, systems, scale, width } = layout;
+  context.save();
+  context.setFont('Arial, sans-serif', CHORD_SIZE, 'bold');
+  const placed = (printed?.chords ?? []).map(({ tick, symbol }) => {
+    const text = chordText(symbol),
+      long = context.measureText(text).width;
+    // Over the first note of its instant, or between the notes around it.
+    const notes = events.flatMap((e, i) => (e.tick === tick && columns.get(i)) || []);
+    const { x, system } = notes.length
+      ? notes.reduce((a, b) => (b.x < a.x ? b : a))
+      : positionAt(layout, tick);
+    return { text, system, x1: x / scale - 7, long };
+  });
+  // On a narrow page a long one moves its neighbours a little, instead of touching them.
+  placed.forEach((c, i) => {
+    const before = placed[i - 1];
+    if (before?.system === c.system) c.x1 = Math.max(c.x1, before.x1 + before.long + CHORD_GAP);
+  });
+  for (let i = placed.length - 1; i >= 0; i--) {
+    const c = placed[i],
+      after = placed[i + 1];
+    const end = after?.system === c.system ? after.x1 - CHORD_GAP : width / scale - 4;
+    c.x1 = Math.min(c.x1, end - c.long);
+  }
+  systems.forEach(({ top: staff }, system) => {
+    const top = staff / scale,
+      mine = placed.filter(c => c.system === system);
+    if (!mine.length) return;
+    const under = (x1: number, x2: number) => mine.some(c => c.x1 - 4 < x2 && c.x1 + c.long + 4 > x1);
+    const highest = Math.min(
+      top,
+      // Room for the name or the finger of the note, too.
+      ...[...figures.values()]
+        .filter(f => f.hand === hand && f.system === system && under(f.x / scale - 8, f.x / scale + 8))
+        .map(f => (Math.min(f.top, staff) - LABEL) / scale),
+      ...reaches
+        .filter(r => r.hand === hand && r.above && r.system === system && under(r.x1, r.x2))
+        .map(r => top - r.by),
+    );
+    const y = highest - 8;
+    for (const { text, x1, long } of mine) {
+      context.fillText(text, x1, y);
+      reaches.push({ hand, above: true, system, x1, x2: x1 + long, by: top - y + CHORD_SIZE });
+    }
+  });
+  context.restore();
+}
+
 /** The brackets of the first and the second time: over the upper staff and over everything that is written on it. */
 function drawEndings(
   context: RenderContext,
@@ -801,6 +861,11 @@ export function drawScore(
       (measures[bar].repeatTo ? 12 : 0) +
       (bar && measures[bar].signature ? 12 * Math.max(1, measures[bar].signature!.length) + 8 : 0) +
       (hands.some(hand => endClef(hand, bar)) ? 24 : 0);
+    // They come at equal distances: each one needs the room of the widest.
+    const names = (printed?.chords ?? [])
+      .filter(c => c.tick >= tick && c.tick < tick + barTicks)
+      .map(c => chordRoom(c.symbol));
+    const symbols = names.length * Math.max(0, ...names);
     // Two half notes alone in a bar need more air than their heads.
     const columns = new Set(parts.flatMap(p => p.events.map(e => e.event.tick))).size;
     /** Heads, signs and stems side by side: with less than this, notes are pushed out of the line. */
@@ -817,8 +882,8 @@ export function drawScore(
       isPart,
       /** A pickup, at the start of the piece or after a repeat sign. */
       isShort: tick + barTicks - start <= (numerator * 16) / denominator / 2,
-      need: Math.max(columns > 2 && isPart ? 116 : columns > 1 ? 92 : 62, comfort + 20) + signs,
-      least: least + signs + Stave.defaultPadding + 6,
+      need: Math.max(columns > 2 && isPart ? 116 : columns > 1 ? 92 : 62, comfort + 20, symbols) + signs,
+      least: Math.max(least + Stave.defaultPadding, symbols) + signs + 6,
     };
   });
 
@@ -1144,9 +1209,12 @@ export function drawScore(
       }
     });
   });
+  // Ends of bars come before the first note of the next one, which may be on another line.
+  layout.anchors.sort((a, b) => a.tick - b.tick || a.system - b.system || b.x - a.x);
   if (printed) {
     drawMarks(context, exercise, layout, columns, numbers, reaches);
     drawOctaves(context, exercise, layout, columns, reaches);
+    drawChords(context, exercise, layout, columns, reaches);
     drawEndings(context, exercise, layout, reaches);
     if (!rooms) {
       const needed = roomsFor(exercise, layout, reaches);
@@ -1154,8 +1222,6 @@ export function drawScore(
         return drawScore(host, exercise, width, needed);
     }
   }
-  // Ends of bars come before the first note of the next one, which may be on another line.
-  layout.anchors.sort((a, b) => a.tick - b.tick || a.system - b.system || b.x - a.x);
   host.querySelector('svg')?.setAttribute('aria-hidden', 'true');
   return layout;
 }

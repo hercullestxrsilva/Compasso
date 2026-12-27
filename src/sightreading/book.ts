@@ -19,6 +19,9 @@ import { excerptOf } from './page';
  * @g and @f change the clef from there on; @8 starts an 8va line and @0 ends it, with the notes written as
  * printed, an octave below the sound. a // b = two parts on the same staff in this bar, the upper one first.
  * As on paper, a sign holds until the end of the bar and the key signature applies to the rest.
+ *
+ * Chord symbols are a line of their own, one group per bar and evenly spaced in it: "C7M | Dm7 G7 | C7M . . G7",
+ * where a dot goes on with the chord before.
  */
 export const BOOK_FORMAT = 'compasso-leitura';
 /** The text of a book is wrong; the message says where. */
@@ -49,6 +52,7 @@ export const pieceSchema = z.looseObject({
   leftClef: z.enum(['treble', 'bass']).optional(),
   right: line,
   left: line,
+  chords: line.optional(),
   /** Only these bars of the text, from the first to the last: a passage to practise by itself. */
   bars: z.tuple([z.number().int().min(1).max(5000), z.number().int().min(1).max(5000)]).optional(),
 });
@@ -342,6 +346,22 @@ function readLine(text: string, piece: BookPiece, first: Pitch[], where: string)
   return bars;
 }
 
+function chordsOf(text: string, measures: Measure[], name: string) {
+  const bars = text.replace(/^\s*\||\|\s*$/g, '').split('|');
+  if (bars.length !== measures.length)
+    throw new BookError(`${name}: as cifras têm ${bars.length} compassos e a música, ${measures.length}.`);
+  return bars.flatMap((bar, i) => {
+    const { tick, ticks } = measures[i],
+      symbols = bar.split(/\s+/).filter(Boolean);
+    return symbols.flatMap((symbol, at) => {
+      if (symbol === '.') return [];
+      if (!/^[A-G][^|]{0,15}$/.test(symbol))
+        throw new BookError(`${name}, compasso ${i + 1}: não entendi a cifra “${symbol}”.`);
+      return [{ tick: tick + (at * ticks) / symbols.length, symbol }];
+    });
+  });
+}
+
 /** The piece as an exercise, or an error that says where the text is wrong. */
 export function exerciseOf(piece: BookPiece): PrintedExercise {
   const whole = wholeOf(piece);
@@ -436,6 +456,7 @@ function wholeOf(piece: BookPiece): PrintedExercise {
       measures,
       beat: pulse,
       ...(piece.tempo && { tempo: { text: piece.tempo.text, bpm: piece.tempo.bpm } }),
+      ...(piece.chords && { chords: chordsOf(piece.chords, measures, name) }),
     },
   };
 }

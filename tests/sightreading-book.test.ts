@@ -11,6 +11,7 @@ import { midiOf } from '../src/sightreading/music';
 import {
   clefAlter,
   clefAt,
+  excerptOf,
   measuresOf,
   onlyHand,
   pulseOf,
@@ -321,6 +322,25 @@ describe('books', () => {
     expect(await db.readingBooks.count()).toBe(2);
     await removeBook(first.book.id);
     expect((await db.readingBooks.toArray()).map(b => b.title)).toEqual(['Outro']);
+  });
+
+  it('reads chord symbols, spread over each bar, and cuts them with the passage', () => {
+    const chords = 'C . Am7 | F7M G7(b9) | C';
+    const exercise = exerciseOf(piece({ chords }));
+    expect(exercise.printed.chords).toEqual([
+      { tick: 0, symbol: 'C' },
+      { tick: (16 * 2) / 3, symbol: 'Am7' },
+      { tick: 16, symbol: 'F7M' },
+      { tick: 24, symbol: 'G7(b9)' },
+      { tick: 32, symbol: 'C' },
+    ]);
+    expect(excerptOf(exerciseOf(piece({ chords: 'C . . Am7 | . G7 | C' })), 2, 2)?.printed.chords).toEqual([
+      { tick: 0, symbol: 'Am7' },
+      { tick: 8, symbol: 'G7' },
+    ]);
+    expect(exerciseOf(piece()).printed.chords).toBeUndefined();
+    expect(() => exerciseOf(piece({ chords: 'C | F' }))).toThrow(/cifras têm 2 compassos e a música, 3/);
+    expect(() => exerciseOf(piece({ chords: 'C | H7 | C' }))).toThrow(/compasso 2: não entendi a cifra “H7”/);
   });
 
   it('keeps what was read of each piece, apart from the levels, and travels in the backup', async () => {

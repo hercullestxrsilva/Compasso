@@ -1,21 +1,32 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { isBlackKey, midiLabel } from '../../sightreading/music';
 
+/** The nearest key, going `step` by `step`, where a drawing of the keyboard can start or end without half a group. */
+const edge = (midi: number, step: 1 | -1, ends: readonly number[]) => {
+  while (!ends.includes(midi % 12)) midi += step;
+  return midi;
+};
+
 /** A touch keyboard with the octaves of the exercise. */
 export default function PianoKeys({
   low,
   high,
   hint,
+  label = 'Teclado na tela',
+  snug = false,
   onPress,
 }: {
   low: number;
   high: number;
   /** Keys pointed out by the hint button. */
   hint: ReadonlySet<number>;
+  label?: string;
+  /** Only the keys that are needed, to fit a small place, and not whole octaves. */
+  snug?: boolean;
   onPress: (midi: number, time: number) => void;
 }) {
-  const from = low - (low % 12),
-    to = high + (11 - (high % 12));
+  const from = edge(low, -1, snug ? [0, 5] : [0]),
+    to = edge(high, 1, snug ? [4, 11] : [11]);
   const keys = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const whites = keys.filter(midi => !isBlackKey(midi));
   const box = useRef<HTMLDivElement>(null);
@@ -37,8 +48,8 @@ export default function PianoKeys({
     if (element && key) element.scrollLeft = key.offsetLeft - 24;
   }, [low]);
   return (
-    <div className="piano-keys" ref={box} role="group" aria-label="Teclado na tela" onKeyDown={move}>
-      <div className="piano-keys-bed" style={{ minWidth: whites.length * 30 }}>
+    <div className="piano-keys" ref={box} role="group" aria-label={label} onKeyDown={move}>
+      <div className="piano-keys-bed" style={{ minWidth: whites.length * (snug ? 18 : 30) }}>
         {keys.map(midi => {
           const black = isBlackKey(midi);
           const before = whites.filter(white => white < midi).length;

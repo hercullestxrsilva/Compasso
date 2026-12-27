@@ -9,9 +9,9 @@ export const SESSION_TITLE = 'Leitura à primeira vista';
 const SITTING_MS = 15 * 60 * 1000;
 /** The summary the app writes; a note edited by the student is left alone. */
 const autoNote =
-  /^(Nível \d+ · \d+ exercícios?|\d+ peças? de livro|\d+ (estudo|escala)s?|\d+ (vez|vezes) com o piano)(, \d+% em média)?$/;
+  /^(Nível \d+ · \d+ exercícios?|\d+ exercícios? de harmonia|\d+ peças? de livro|\d+ (estudo|escala)s?|\d+ (vez|vezes) com o piano)(, \d+% em média)?$/;
 
-/** Named after the last exercise: its level, the pieces of a book, the studies of a technique book or the scales. */
+/** Named after the last exercise: its level, the pieces of a book, the studies of a technique book, the scales… */
 function sittingNote(readings: Reading[]) {
   const { level, use, book } = readings[0];
   const scores = readings.map(readingScore).filter(score => score !== undefined);
@@ -22,9 +22,11 @@ function sittingNote(readings: Reading[]) {
       ? plural(readings.length, 'escala', 'escalas')
       : use === 'piece'
         ? `${plural(readings.length, 'vez', 'vezes')} com o piano`
-        : use
-          ? plural(readings.length, 'estudo', 'estudos')
-          : `${plural(readings.length, 'peça', 'peças')} de livro`;
+        : use === 'harmony'
+          ? `${plural(readings.length, 'exercício', 'exercícios')} de harmonia`
+          : use
+            ? plural(readings.length, 'estudo', 'estudos')
+            : `${plural(readings.length, 'peça', 'peças')} de livro`;
   return `${what}${mean === null ? '' : `, ${mean}% em média`}`;
 }
 

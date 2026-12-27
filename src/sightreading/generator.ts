@@ -82,6 +82,8 @@ export interface Printed {
   /** Length of the pulse of the metronome mark, in sixteenths. */
   beat: number;
   tempo?: { text?: string; bpm?: number };
+  /** Chord symbols over the staff, as they are typed: "Bbm7(b5)". */
+  chords?: { tick: number; symbol: string }[];
 }
 interface Page {
   /** Meter of the first bar. */

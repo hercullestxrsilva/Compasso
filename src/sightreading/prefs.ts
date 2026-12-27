@@ -49,8 +49,8 @@ export const plainRange = [20, 240] as const;
 export const levelBpm = (level: number, meter: Meter) =>
   Math.round(levelSpec(level).bpm * (meters[meter].beat === 6 ? 0.8 : 1));
 
-/** Reading, the studies of Aquecimento and the pieces of Praticar keep their choices apart. */
-export type PrefsKey = 'compasso.reading' | 'compasso.studies' | 'compasso.piece';
+/** Reading, the studies of Aquecimento, the pieces of Praticar and Harmonia keep their choices apart. */
+export type PrefsKey = 'compasso.reading' | 'compasso.studies' | 'compasso.piece' | 'compasso.harmony';
 /** Saved settings; anything unknown falls back to the default, one field at a time. */
 export function parsePrefs(raw: string | null, defaults = defaultPrefs): ReadingPrefs {
   let saved: Partial<Record<keyof ReadingPrefs, unknown>> = {};
@@ -90,6 +90,16 @@ export function loadPrefs(key: PrefsKey, defaults?: ReadingPrefs) {
   } catch {
     return parsePrefs(null, defaults);
   }
+}
+/** What was chosen before or, the first time, what suits this browser. */
+export function startPrefs(key: PrefsKey) {
+  // Where the browser has no MIDI (iPad), the acoustic piano is the usual companion.
+  const midi = typeof navigator !== 'undefined' && 'requestMIDIAccess' in navigator;
+  return loadPrefs(key, {
+    ...defaultPrefs,
+    input: midi ? 'midi' : 'self',
+    mode: key === 'compasso.piece' ? 'free' : 'wait',
+  });
 }
 export function savePrefs(key: PrefsKey, prefs: ReadingPrefs) {
   try {

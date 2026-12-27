@@ -231,7 +231,7 @@ function lineOf(notes: Note[], scale: Scale, octaves: number, clefs: Record<numb
 
 const signatureLetters = ['f', 'c', 'g', 'd', 'a', 'e', 'b'];
 /** Signs beside the clef, in the order they are printed. */
-function signature(key: string) {
+export function signature(key: string) {
   const alterOf = (letter: string) =>
     signatureAlter(key, letters.indexOf(letter.toUpperCase() as (typeof letters)[number]));
   const sharps = signatureLetters.filter(letter => alterOf(letter) > 0),

@@ -44,6 +44,12 @@ describe('parseRoute', () => {
     expect(formatRoute({ view: 'warmups', pieceId: 'c 1', exerciseId: 'e2' })).toBe('#/aquecimento/c%201/e2');
     // An exercise only means something inside its collection.
     expect(formatRoute({ view: 'warmups', exerciseId: 'e2' })).toBe('#/aquecimento');
+    expect(parseRoute('#/harmonia')).toEqual({ view: 'harmony' });
+    expect(parseRoute('#/harmonia/conchas')).toEqual({ view: 'harmony', study: 'conchas' });
+    expect(parseRoute('#/harmonia/conchas/Bb')).toEqual({ view: 'harmony', study: 'conchas', key: 'Bb' });
+    expect(formatRoute({ view: 'harmony', study: 'conchas', key: 'F#' })).toBe('#/harmonia/conchas/F%23');
+    expect(parseRoute('#/harmonia/conchas/F%23')).toEqual({ view: 'harmony', study: 'conchas', key: 'F#' });
+    expect(formatRoute({ view: 'harmony', key: 'Bb' })).toBe('#/harmonia');
     expect(pageKey({ view: 'warmups', pieceId: 'c1', exerciseId: 'e2' })).toBe(pageKey({ view: 'warmups' }));
   });
   it('reads the Evolução tabs', () => {

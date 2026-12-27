@@ -120,6 +120,7 @@ export function excerptOf(exercise: PrintedExercise, from: number, to: number): 
       }
       return moved;
     });
+  const sounding = printed.chords?.filter(c => c.tick <= start).at(-1);
   return {
     ...exercise,
     meter: measures[0].meter,
@@ -133,6 +134,15 @@ export function excerptOf(exercise: PrintedExercise, from: number, to: number): 
       clefChanges: printed.clefChanges
         .filter(c => c.tick > start && c.tick < end)
         .map(c => ({ ...c, tick: c.tick - start })),
+      ...(printed.chords && {
+        chords: [
+          // The chord that the bar before was still holding.
+          ...(sounding ? [{ ...sounding, tick: 0 }] : []),
+          ...printed.chords
+            .filter(c => c.tick > start && c.tick < end)
+            .map(c => ({ ...c, tick: c.tick - start })),
+        ],
+      }),
       // Signs of a repeat that goes beyond these bars would say nothing here.
       measures: measures.map(({ tick, ticks, meter, into, signature }, i) => ({
         tick: tick - start,

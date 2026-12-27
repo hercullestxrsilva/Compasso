@@ -837,7 +837,11 @@ function RestoreSummary({
   if (summary.challengeCheckins)
     items.push([summary.challengeCheckins, 'registro de desafio', 'registros de desafio']);
   if (summary.readings)
-    items.push([summary.readings, 'resultado de leitura ou técnica', 'resultados de leitura ou técnica']);
+    items.push([
+      summary.readings,
+      'resultado de leitura, técnica ou harmonia',
+      'resultados de leitura, técnica ou harmonia',
+    ]);
   if (summary.readingBooks) items.push([summary.readingBooks, 'livro transcrito', 'livros transcritos']);
   const detail = current ? describeLibrary(current) : '';
   return (

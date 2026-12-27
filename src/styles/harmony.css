@@ -1,0 +1,434 @@
+/* Harmonia e jazz: levels, the lesson with its board of chords, the exercises and the quick questions. */
+
+.is-tonic {
+  --role: var(--success);
+  --role-soft: var(--success-soft);
+}
+.is-subdominant {
+  --role: var(--info);
+  --role-soft: var(--info-soft);
+}
+.is-dominant {
+  --role: var(--warning);
+  --role-soft: var(--warning-soft);
+}
+
+/* ---------- Levels ---------- */
+.harmony-levels {
+  /* Holds the texts for screen readers, that would widen the page from inside a row that scrolls. */
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+.harmony-levels > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+}
+.harmony-levels > button > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.harmony-levels strong {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.harmony-levels small {
+  color: var(--ink-muted);
+  font-size: var(--fs-micro);
+}
+.harmony-number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--ink-muted);
+  font-family: var(--font-serif);
+  font-size: var(--fs-lg);
+}
+.harmony-levels > .active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.harmony-levels > .active .harmony-number {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.harmony-panel {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.harmony-panel > * {
+  min-width: 0;
+  margin: 0;
+}
+.harmony-desk {
+  scroll-margin-top: 90px;
+}
+.harmony-desk > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- Lesson ---------- */
+.harmony-lesson > summary,
+.harmony-materials > summary {
+  cursor: pointer;
+}
+.harmony-lesson > summary h2 {
+  display: inline;
+  margin: 0 var(--space-3) 0 var(--space-1);
+}
+.harmony-lesson > summary span {
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+}
+.harmony-lesson-body {
+  display: grid;
+  grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr);
+  gap: var(--space-5) var(--space-6);
+  margin-top: var(--space-5);
+}
+.harmony-lesson dl {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  margin: 0;
+}
+.harmony-lesson dt {
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+.harmony-lesson dd {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+/* ---------- Board ---------- */
+.chord-board {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.chord-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-2);
+}
+.chord-group h3 {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.chord-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  gap: var(--space-2);
+}
+.chord-cards.in-fours {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.chord-card {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-height: 58px;
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--role, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--role-soft, var(--surface-2));
+  color: var(--ink);
+}
+.chord-card small {
+  color: var(--ink-muted);
+  font-size: var(--fs-micro);
+}
+.chord-card strong {
+  font-family: var(--font-serif);
+  font-size: var(--fs-lg);
+  font-weight: 400;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.chord-card.active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.chord-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-muted);
+  font-size: var(--fs-xs);
+}
+.chord-legend li::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: var(--space-1-5);
+  border-radius: 2px;
+  background: var(--role);
+}
+.chord-notes {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.chord-board .piano-keys {
+  margin-top: 0;
+}
+.chord-board .piano-keys-bed {
+  height: 112px;
+}
+
+/* ---------- Exercises ---------- */
+.exercise-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-2);
+}
+.exercise-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+}
+.exercise-card > span {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.exercise-card > svg {
+  flex: none;
+  color: var(--accent);
+}
+.exercise-card strong {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.exercise-card small {
+  color: var(--ink-muted);
+  font-size: var(--fs-xs);
+}
+.exercise-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.harmony-complete {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  color: var(--success);
+  font-size: var(--fs-sm);
+}
+.harmony-complete svg {
+  flex: none;
+}
+.study-how {
+  grid-column: 1 / -1;
+  max-width: 70ch;
+  margin: 0;
+  line-height: var(--lh-body);
+}
+
+/* ---------- Quick questions ---------- */
+.drill {
+  scroll-margin-top: 110px;
+  display: grid;
+  gap: var(--space-4);
+}
+.drill-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.drill-head h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-lg);
+}
+.drill-head .hint {
+  margin: 0;
+}
+.drill-count {
+  flex: none;
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.drill-setup {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-6);
+  align-items: end;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.drill-setup .hint {
+  margin: var(--space-2) 0 0;
+}
+.drill-setup .reading-midi {
+  grid-column: auto;
+}
+.drill-question {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  text-align: center;
+}
+.drill-question > p {
+  margin: 0;
+}
+.drill-prompt {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  line-height: 1.1;
+}
+.drill-about,
+.drill-held {
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+}
+.drill-held {
+  font-weight: 600;
+}
+.drill-melody {
+  width: min(100%, 460px);
+}
+.drill-melody .reading-paper {
+  min-height: 130px;
+}
+.drill-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.drill-options .btn {
+  min-width: 72px;
+}
+.drill-options .btn[aria-disabled='true'] {
+  cursor: default;
+}
+.drill-options .is-right {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+.drill-options .is-wrong {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+.drill-message {
+  min-height: 1.5em;
+  font-size: var(--fs-sm);
+}
+.drill-message.is-right {
+  color: var(--success);
+}
+.drill-message.is-helped {
+  color: var(--warning);
+}
+.drill .reading-outcome,
+.drill .piano-keys {
+  margin-top: 0;
+}
+
+/* ---------- Materials ---------- */
+.harmony-materials > summary {
+  width: fit-content;
+  font-weight: 600;
+}
+.harmony-materials h3 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--fs-sm);
+}
+.harmony-materials ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-4) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.harmony-materials li {
+  font-size: var(--fs-sm);
+}
+.harmony-materials li a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+  font-weight: 600;
+}
+.harmony-materials li .hint {
+  display: block;
+}
+.harmony-materials li p {
+  margin: 2px 0 0;
+}
+
+@media (max-width: 1000px) {
+  .harmony-lesson-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .harmony-levels {
+    display: flex;
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--space-1));
+    padding: var(--space-1);
+  }
+  .harmony-levels > button {
+    flex: 0 0 180px;
+  }
+  .drill-setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (hover: hover) {
+  .harmony-levels > button:hover:not(.active),
+  .exercise-card:hover:not(.active),
+  .chord-card:hover:not(.active) {
+    border-color: var(--line-strong);
+  }
+}

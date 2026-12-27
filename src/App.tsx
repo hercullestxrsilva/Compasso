@@ -19,6 +19,7 @@ import {
   BookOpenText,
   AudioLines,
   Headphones,
+  Layers,
   ChartNoAxesCombined,
   Settings2,
   Menu,
@@ -64,14 +65,16 @@ const loadPieceDetail = () => import('./components/PieceDetail'),
   loadProgress = () => import('./components/Progress'),
   loadSettings = () => import('./components/Settings'),
   loadWarmups = () => import('./components/Warmups'),
-  loadSightReading = () => import('./components/SightReading');
+  loadSightReading = () => import('./components/SightReading'),
+  loadHarmony = () => import('./components/Harmony');
 const PieceDetail = lazy(loadPieceDetail),
   Practice = lazy(loadPractice),
   Lessons = lazy(loadLessons),
   Progress = lazy(loadProgress),
   Settings = lazy(loadSettings),
   Warmups = lazy(loadWarmups),
-  SightReading = lazy(loadSightReading);
+  SightReading = lazy(loadSightReading),
+  Harmony = lazy(loadHarmony);
 
 // The theme chosen in Preferências applies before the first render.
 applyTheme();
@@ -81,6 +84,7 @@ const nav: readonly (readonly [View, string, typeof LayoutDashboard])[] = [
   ['library', 'Repertório', LibraryBig],
   ['warmups', 'Aquecimento', Flame],
   ['reading', 'Leitura', BookOpenText],
+  ['harmony', 'Harmonia', Layers],
   ['practice', 'Praticar', AudioLines],
   ['lessons', 'Aulas', Headphones],
   ['progress', 'Evolução', ChartNoAxesCombined],
@@ -749,6 +753,7 @@ function Shell() {
         loadPieceDetail,
         loadWarmups,
         loadSightReading,
+        loadHarmony,
         loadLessons,
         loadProgress,
         loadSettings,
@@ -806,6 +811,12 @@ function Shell() {
       // Choosing a collection or a scale changes the address without adding a history entry.
       if (routeRef.current.view === 'warmups')
         commit({ view: 'warmups', pieceId: collectionId, exerciseId }, 'replace');
+    },
+    [commit],
+  );
+  const selectHarmony = useCallback(
+    (study: string, key: string) => {
+      if (routeRef.current.view === 'harmony') commit({ view: 'harmony', study, key }, 'replace');
     },
     [commit],
   );
@@ -992,6 +1003,9 @@ function Shell() {
               />
             )}
             {route.view === 'reading' && <SightReading notify={notify} />}
+            {route.view === 'harmony' && (
+              <Harmony exerciseId={route.study} keyId={route.key} onSelect={selectHarmony} notify={notify} />
+            )}
             {route.view === 'practice' && (
               <Practice selectedId={route.target ?? ''} onSelect={selectPractice} notify={notify} />
             )}

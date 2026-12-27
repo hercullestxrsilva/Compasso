@@ -11,7 +11,6 @@ import {
   Shuffle,
   SkipForward,
   Square,
-  Usb,
   Volume2,
 } from 'lucide-react';
 import { setActivity } from '../activity';
@@ -41,7 +40,7 @@ import {
   type ReadingResult,
 } from '../sightreading/judge';
 import { allKeys, levels, levelSpec, meters, type Meter } from '../sightreading/levels';
-import { connectMidi, onMidiNote, reconnectMidi, useMidi, type MidiStatus } from '../sightreading/midi';
+import { connectMidi, onMidiNote, reconnectMidi, useMidi } from '../sightreading/midi';
 import {
   bookProgress,
   levelAdvice,
@@ -51,20 +50,18 @@ import {
   type MeasuredReading,
   type Reading,
 } from '../sightreading/model';
-import { isMinorKey, keyName, midiLabel, midiName, midiOf, pitchName } from '../sightreading/music';
+import { chordText, isMinorKey, keyName, midiName, midiOf, pitchName } from '../sightreading/music';
 import { barNumbers, onlyHand, pulseAt, pulseOf } from '../sightreading/page';
 import { playExercise, playTone } from '../sightreading/player';
 import {
   barChoices,
   bookTempos,
   bpmRange,
-  defaultPrefs,
   levelBpm,
-  loadPrefs,
   PLAIN_BPM,
   plainRange,
   savePrefs,
-  type PrefsKey,
+  startPrefs,
   type ReadingPrefs,
 } from '../sightreading/prefs';
 import { recordReading, type SessionOf } from '../sightreading/store';
@@ -81,6 +78,8 @@ import NumberField from './practice/NumberField';
 import Diagnosis, { BarPicker } from './practice/Diagnosis';
 import PassagePicker from './practice/PassagePicker';
 import BookPicker, { figureOf, figures, pieceNumber, tempoText } from './reading/BookPicker';
+import Choice from './reading/Choice';
+import MidiPanel from './reading/MidiPanel';
 import { Pace, PaceHistory } from './reading/Pace';
 import PianoKeys from './reading/PianoKeys';
 import ScaleStudies from './reading/ScaleStudies';
@@ -132,21 +131,15 @@ const handText: Record<Hand, string> = {
   left: 'mão esquerda',
   both: 'duas mãos',
 };
-/** "nº 7, Allegro"; the number of a scale is only an address. */
-const nameOf = ({ number, title }: PrintedExercise['printed'], scale: boolean) =>
-  scale ? title : `${pieceNumber(number)}, ${title}`;
-const describe = (exercise: Exercise, scale: boolean) =>
-  `${exercise.printed ? nameOf(exercise.printed, scale) : keyName(exercise.key)}, ${exercise.meter}, ${exercise.bars} compassos, ${handText[handOf(exercise)]}`;
+/** "nº 7, Allegro"; in `bare` books, as the scales, the number is only an address. */
+const nameOf = ({ number, title }: PrintedExercise['printed'], bare: boolean) =>
+  bare ? title : `${pieceNumber(number)}, ${title}`;
+const describe = (exercise: Exercise, bare: boolean) =>
+  `${exercise.printed ? nameOf(exercise.printed, bare) : keyName(exercise.key)}, ${exercise.meter}, ${exercise.bars} compassos, ${handText[handOf(exercise)]}`;
+/** The chord symbols, for who does not see them over the staff. */
+const chordsOf = ({ printed }: Exercise) =>
+  printed?.chords?.length ? `. Cifras: ${printed.chords.map(c => chordText(c.symbol)).join(', ')}` : '';
 
-function startPrefs(key: PrefsKey) {
-  // Where the browser has no MIDI (iPad), the acoustic piano is the usual companion.
-  const midi = typeof navigator !== 'undefined' && 'requestMIDIAccess' in navigator;
-  return loadPrefs(key, {
-    ...defaultPrefs,
-    input: midi ? 'midi' : 'self',
-    mode: key === 'compasso.piece' ? 'free' : 'wait',
-  });
-}
 const optionsOf = ({ level, hands, key, meter, bars }: ReadingPrefs): ReadingOptions => ({
   level,
   hands,
@@ -175,7 +168,7 @@ const patternHint: Partial<Record<ScalePattern, string>> = {
 const startWith = (passage: Passage) =>
   `Comece ${passage.from === passage.to ? 'pelo' : 'pelos'} ${rangeTitle(passage).toLowerCase()}: ${passage.why}.`;
 
-/** A technique book, open in Aquecimento, or a piece of the repertoire, in Praticar. */
+/** A technique book, open in Aquecimento, a piece of the repertoire, in Praticar, or an exercise of Harmonia. */
 export interface Study {
   book: Book;
   /** Number of the study in the address; the first one when it is missing. */
@@ -186,14 +179,22 @@ export interface Study {
   scales?: { choices: ScaleChoices; onChange: (patch: Partial<ScaleChoices>) => void };
   /** The book is a piece, whole and then in passages (see practice/piece-study.ts). */
   piece?: { plan: PiecePlan; session: SessionOf; onNotes: () => void };
+  /** The book is one exercise of Harmonia: what to do in it, and the way to the next one, when there is one. */
+  harmony?: { how: string; onNext?: () => void };
 }
 
 /**
- * The whole screen of Leitura or, with `study`, the same desk for a technique book of Aquecimento or a piece of
- * the repertoire in Praticar.
+ * The whole screen of Leitura or, with `study`, the same desk for a technique book of Aquecimento, a piece of the
+ * repertoire in Praticar or an exercise of Harmonia.
  */
 export default function SightReading({ study, notify }: { study?: Study; notify: Notify }) {
-  const prefsKey = study?.piece ? 'compasso.piece' : study ? 'compasso.studies' : 'compasso.reading';
+  const prefsKey = study?.piece
+    ? 'compasso.piece'
+    : study?.harmony
+      ? 'compasso.harmony'
+      : study
+        ? 'compasso.studies'
+        : 'compasso.reading';
   const [prefs, setPrefs] = useState(() => startPrefs(prefsKey));
   const [page, setPage] = useState(() => {
     const seed = newSeed();
@@ -201,7 +202,10 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
   });
   const { seed } = page;
   const scales = study?.scales,
-    work = study?.piece;
+    work = study?.piece,
+    harmony = study?.harmony;
+  /** Books written by the app, where the number of a piece is only its address. */
+  const bare = !!scales || !!work || !!harmony;
   const [phase, setPhase] = useState<Phase>('ready'),
     [attempt, setAttempt] = useState(1),
     [marks, setMarks] = useState(noMarks),
@@ -280,7 +284,7 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
         ? plainBpm.bpm
         : ((piece &&
             (progress.get(piece.number)?.lastBpm ?? (work && startingBpm(work.plan, piece.number)))) ??
-          (scales ? SCALE_BPM : PLAIN_BPM));
+          (scales || harmony ? SCALE_BPM : PLAIN_BPM));
   /** What the metronome counts: a slow half note goes by quarters. */
   const counted = printed && pulseAt(printed, bpm);
   const countedBeat = counted?.beat;
@@ -306,11 +310,13 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
   /** The session of the history that holds the time. */
   const sitting = !study
     ? undefined
-    : !work
-      ? `Aquecimento · ${study.book.title}`
-      : isWhole
-        ? `Peça inteira · ${study.book.title}`
-        : `${piece?.title} · ${study.book.title}`;
+    : harmony
+      ? study.book.title
+      : !work
+        ? `Aquecimento · ${study.book.title}`
+        : isWhole
+          ? `Peça inteira · ${study.book.title}`
+          : `${piece?.title} · ${study.book.title}`;
   const pieceId = work?.session.pieceId,
     segmentId = work?.session.segmentId;
   const record = useCallback(
@@ -334,7 +340,8 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
     setMessage('');
     setHinted(new Set());
     setOutcome(null);
-    setNames(false);
+    // Reading without the names is the exercise; in Harmonia they are a help that stays on.
+    if (!harmony) setNames(false);
     setPhase('ready');
     shownAt.current = performance.now();
   };
@@ -433,7 +440,7 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
     ...(exercise.printed
       ? { book: bookId, piece: exercise.printed.number, title: exercise.printed.title }
       : { level: prefs.level, key: exercise.key }),
-    ...(study && { use: work ? ('piece' as const) : ('warmup' as const) }),
+    ...(study && { use: work ? ('piece' as const) : harmony ? ('harmony' as const) : ('warmup' as const) }),
     meter: exercise.meter,
     bars: exercise.bars,
     hands: handOf(exercise),
@@ -658,10 +665,10 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
   const tempo = prefs.mode === 'tempo';
   const what = !exercise.printed
     ? `Nível ${exercise.level}`
-    : scales || work
+    : bare
       ? exercise.printed.title
       : pieceNumber(exercise.printed.number);
-  const screen = work ? 'Praticar' : study ? 'Aquecimento' : 'Leitura';
+  const screen = work ? 'Praticar' : harmony ? 'Harmonia' : study ? 'Aquecimento' : 'Leitura';
   useEffect(() => {
     setActivity(
       'reading',
@@ -712,6 +719,7 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
     !!study &&
     !(nextPart && (isWhole || work!.plan.passages.some(p => p.number === piece?.number && p.ready)));
   const following = () => {
+    if (harmony) return harmony.onNext?.();
     if (work) return nextPart ? study.onOpen(nextPart) : undefined;
     if (book && printed) openPiece(book.id, book.pieces[lastPiece ? 0 : at + 1].number);
     else open(prefs);
@@ -722,14 +730,14 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
       : 'Tocar a peça inteira'
     : scales
       ? 'Próxima escala'
-      : study
+      : study && !harmony
         ? 'Próximo estudo'
-        : !printed
+        : !printed || harmony
           ? 'Próximo exercício'
           : lastPiece
             ? 'Voltar à primeira'
             : 'Próxima peça';
-  const canFollow = work ? !!nextPart : !lastPiece;
+  const canFollow = harmony ? !!harmony.onNext : work ? !!nextPart : !lastPiece;
   /** Where nothing marks the end, the student does; what was played until there is judged. */
   const conclude = () => {
     const current = run.current;
@@ -915,8 +923,9 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
                 checked={prefs.metronome}
                 onChange={e => change({ metronome: e.target.checked })}
               />
-              Metrônomo durante {scales ? 'a escala' : study ? 'o estudo' : 'a leitura'} (desligado, ele só
-              conta a entrada)
+              Metrônomo durante{' '}
+              {scales ? 'a escala' : harmony ? 'o exercício' : study ? 'o estudo' : 'a leitura'} (desligado,
+              ele só conta a entrada)
             </label>
           )}
           {!study && (
@@ -983,6 +992,8 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
           />
         ) : scales && piece ? (
           <ScaleStudies piece={piece} choices={scales.choices} progress={progress} onOpen={study.onOpen} />
+        ) : harmony ? (
+          <p className="study-how">{harmony.how}</p>
         ) : study && piece ? (
           <StudyPicker
             book={study.book}
@@ -1128,15 +1139,15 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
                   Dica
                 </button>
               )}
-              {phase === 'done' && (
+              {(phase === 'done' || (harmony && phase === 'ready')) && (
                 <>
-                  {!repeats && (
+                  {phase === 'done' && !repeats && (
                     <button type="button" className="btn secondary" onClick={repeat}>
                       <RotateCcw size={16} />
                       Repetir
                     </button>
                   )}
-                  {repeats && canFollow && (
+                  {phase === 'done' && repeats && canFollow && (
                     <button type="button" className="btn secondary" onClick={following}>
                       <SkipForward size={16} />
                       {followingText}
@@ -1163,10 +1174,12 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
                         ? 'Toque do começo ao fim. Se errar, siga em frente ou volte: faz parte.'
                         : 'Comece devagar, no andamento em que todas as notas saem.'
                       : turn > 1
-                        ? `${turn}ª vez ${scales ? 'nesta escala' : study ? 'neste estudo' : printed ? 'nesta peça' : 'neste exercício'}.`
-                        : study
-                          ? 'Antes de tocar: dedilhado, posição das mãos e um andamento em que tudo saia igual.'
-                          : 'Antes de tocar: armadura, compasso, posição das mãos e o trecho mais difícil.'
+                        ? `${turn}ª vez ${scales ? 'nesta escala' : harmony || !printed ? 'neste exercício' : study ? 'neste estudo' : 'nesta peça'}.`
+                        : harmony
+                          ? 'Antes de tocar: leia as cifras em voz alta e ache a primeira posição das mãos.'
+                          : study
+                            ? 'Antes de tocar: dedilhado, posição das mãos e um andamento em que tudo saia igual.'
+                            : 'Antes de tocar: armadura, compasso, posição das mãos e o trecho mais difícil.'
                     : phase === 'done' && !outcome
                       ? isWhole
                         ? ''
@@ -1183,7 +1196,7 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
           {printed && (
             <div className="reading-title">
               <h2>
-                {!scales && !work && `${piece?.number} · `}
+                {!bare && `${piece?.number} · `}
                 {printed.printed.title}
               </h2>
               <p className="hint">
@@ -1205,12 +1218,12 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
           )}
           <ScoreSheet
             exercise={exercise}
-            label={`${work ? 'Peça' : scales ? 'Escala' : study ? 'Estudo' : 'Exercício de leitura'}: ${describe(exercise, !!scales || !!work)}`}
+            label={`${work ? 'Peça' : scales ? 'Escala' : harmony ? 'Exercício' : study ? 'Estudo' : 'Exercício de leitura'}: ${describe(exercise, bare)}${chordsOf(exercise)}`}
             statuses={marks.statuses}
             extras={phase === 'done' ? marks.extras : null}
             cursor={cursor}
             covered={prefs.ahead && tempo && phase === 'running' ? cursor : null}
-            named={names && phase === 'done' ? 'all' : hinted.size ? hinted : null}
+            named={names && (phase === 'done' || harmony) ? 'all' : hinted.size ? hinted : null}
             numbered={!!work}
             passages={isWhole && !busy ? (outcome?.piece?.passages ?? work.plan.passages) : undefined}
           />
@@ -1229,7 +1242,7 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
           {phase === 'done' && outcome && (
             <Outcome
               {...outcome}
-              summary={describe(exercise, !!scales || !!work)}
+              summary={describe(exercise, bare)}
               figure={figureOf(figure)}
               tempo={tempo}
               study={!!study}
@@ -1248,7 +1261,7 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
           {selfDone && !isWhole && (
             <SelfRating
               key={`${seed}.${attempt}`}
-              summary={describe(exercise, !!scales || !!work)}
+              summary={describe(exercise, bare)}
               onRate={rating => evaluate({ rating })}
             />
           )}
@@ -1256,11 +1269,7 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
       )}
 
       {printed && (
-        <PaceHistory
-          title={nameOf(printed.printed, !!scales || !!work)}
-          figure={figureOf(figure)}
-          measured={measured}
-        />
+        <PaceHistory title={nameOf(printed.printed, bare)} figure={figureOf(figure)} measured={measured} />
       )}
       {!study && (
         <ReadingProgress
@@ -1272,81 +1281,6 @@ export default function SightReading({ study, notify }: { study?: Study; notify:
       )}
       {help && <Help onClose={() => setHelp(false)} />}
     </>
-  );
-}
-
-function Choice<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-  hint,
-}: {
-  label: string;
-  value: T;
-  options: readonly (readonly [T, string])[];
-  onChange: (value: T) => void;
-  hint: string;
-}) {
-  return (
-    <div className="reading-choice" role="group" aria-label={label}>
-      <span className="reading-choice-label" aria-hidden="true">
-        {label}
-      </span>
-      <div className="hand-switch">
-        {options.map(([id, text]) => (
-          <button
-            key={id}
-            type="button"
-            className={value === id ? 'active' : ''}
-            aria-pressed={value === id}
-            onClick={() => value !== id && onChange(id)}
-          >
-            {text}
-          </button>
-        ))}
-      </div>
-      <p className="hint">{hint}</p>
-    </div>
-  );
-}
-
-const midiText: Record<Exclude<MidiStatus['state'], 'ready'>, string> = {
-  idle: 'Ligue o piano ao computador e conecte. O navegador pede sua permissão uma vez.',
-  requesting: 'Aguardando a permissão do navegador…',
-  unsupported:
-    'Este navegador não lê MIDI. Use Chrome, Edge ou Firefox no computador, ou Chrome no Android. O iPad ainda não oferece esse acesso.',
-  insecure:
-    'O MIDI só funciona em endereço seguro. No computador, abra o Compasso por http://127.0.0.1; em outros aparelhos, por https.',
-  denied: 'O acesso ao MIDI está bloqueado. Libere nas permissões do site, ao lado do endereço, e reconecte.',
-  failed: 'Não foi possível abrir o MIDI. Feche outros programas que usam o piano e tente de novo.',
-};
-function MidiPanel({ midi }: { midi: MidiStatus }) {
-  const connected = midi.state === 'ready' && midi.inputs.length > 0;
-  const canConnect = ['idle', 'denied', 'failed'].includes(midi.state);
-  return (
-    <div className={`reading-midi ${connected ? 'connected' : ''}`}>
-      <Usb size={18} aria-hidden="true" />
-      <p role="status">
-        {midi.state !== 'ready' ? (
-          midiText[midi.state]
-        ) : connected ? (
-          <>
-            <strong>{midi.inputs.join(', ')}</strong>{' '}
-            {midi.lastNote === null
-              ? 'conectado. Toque uma tecla para testar.'
-              : `conectado. Última tecla: ${midiLabel(midi.lastNote)}.`}
-          </>
-        ) : (
-          'Nenhum piano encontrado. Ligue o piano e o cabo: ele aparece aqui sozinho.'
-        )}
-      </p>
-      {canConnect && (
-        <button type="button" className="btn small" onClick={() => void connectMidi()}>
-          Conectar piano
-        </button>
-      )}
-    </div>
   );
 }
 

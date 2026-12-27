@@ -15,8 +15,11 @@ export const readingSchema = z.looseObject({
   book: z.string().min(1).max(100).optional(),
   piece: z.string().min(1).max(20).optional(),
   title: z.string().max(200).optional(),
-  /** A study played in Aquecimento, or a piece of the repertoire in Praticar: not reading at first sight. */
-  use: z.enum(['warmup', 'piece']).optional(),
+  /**
+   * A study played in Aquecimento, a piece of the repertoire in Praticar or an exercise of Harmonia: not reading
+   * at first sight. The questions of Harmonia count as bars.
+   */
+  use: z.enum(['warmup', 'piece', 'harmony']).optional(),
   meter: z.string().max(5),
   bars: z.number().int().min(1).max(1000),
   hands: z.enum(['left', 'right', 'both']),

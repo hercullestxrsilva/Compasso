@@ -44,6 +44,8 @@ const signs: Record<number, string> = { [-2]: '♭♭', [-1]: '♭', 0: '', 1: '
 /** "Fá♯", as the note is written. */
 export const pitchName = ({ step, alter }: Pitch) =>
   tonicName(letters[letterOf(step)]) + (signs[alter] ?? '');
+/** "B♭m7(♭5)" from "Bbm7(b5)": in a chord symbol, a small b is always a flat. */
+export const chordText = (symbol: string) => symbol.replace(/#/g, '♯').replace(/b/g, '♭');
 const keyNames = ['Dó', 'Dó♯', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol♯', 'Lá', 'Si♭', 'Si'];
 /** The usual name of a piano key, without an octave: "Fá♯". */
 export const midiName = (midi: number) => keyNames[((midi % 12) + 12) % 12];

@@ -2,7 +2,7 @@
 
 Aplicação web para organizar repertório, partituras anotadas, trechos difíceis, ciclos de prática com metrônomo e orientações das aulas. Interface em português, responsiva para computador e iPad de 12,9 polegadas. Versão inicial 0.1.
 
-Os ciclos guiam a prática ao piano. O Compasso também reproduz gravações importadas e áudios de aulas. As partituras importadas não têm som nem conferência de notas; os exercícios de **Leitura** têm os dois.
+Os ciclos guiam a prática ao piano. O Compasso também reproduz gravações importadas e áudios de aulas. As partituras importadas não têm som nem conferência de notas; os exercícios de **Leitura** e de **Harmonia** têm os dois.
 
 ## Abrir pelo atalho no Windows
 
@@ -187,6 +187,7 @@ O arquivo tem este formato, com uma linha de texto por mão:
 - **Compassos:** `|`, `|:` e `:|`. Casas de 1ª e 2ª vez: `|1` antes da primeira e `:|2` entre as duas; na Leitura e com metrônomo não há repetição, e toca-se uma depois da outra. `:| |:` no meio de um compasso o divide em duas partes, que juntas têm a duração dele. `3/4` no começo de um compasso muda a fórmula; `key=f#,c#` muda a armadura e `key=` a cancela, sempre nas duas mãos.
 - **Claves:** `"leftClef": "treble"` começa a mão esquerda em clave de Sol (`"rightClef": "bass"`, a direita em clave de Fá). `@g` e `@f` mudam a clave no meio da peça.
 - **Linha de oitava:** `@8` começa o 8va e `@0` termina, com as notas escritas como no papel. **Apojatura:** `&c5 d5q`, ou `&c5,d5 e5q` para duas notas pequenas.
+- **Cifras**, em `"chords"`, ao lado de `"right"` e `"left"`: `"C | Dm7 G7 | C . Am7"`. As de um compasso ficam à mesma distância; `.` ocupa um lugar sem cifra.
 - **Duas vozes na mesma pauta:** `g4w // c4h e4h`, a de cima primeiro, só nos compassos que precisam.
 
 **Andamento sem número:** quando o livro só diz "Allegro", deixe `tempo` de fora, ou escreva só a figura a contar: `"tempo": { "figure": "q." }`. No app, você escolhe os BPM, e cada peça volta no último andamento que você usou nela.
@@ -196,6 +197,29 @@ O arquivo tem este formato, com uma linha de texto por mão:
 `"bars": [5, 8]` abre só esses compassos da peça, com a armadura e as claves que valem ali.
 
 Um erro no texto é recusado com a peça, a mão e o compasso onde está.
+
+## Harmonia e jazz
+
+Em **Harmonia**, nove níveis levam do campo harmônico à bossa nova:
+
+1. **Campo harmônico:** os sete acordes do tom, inversões e cifras.
+2. **Acordes com sétima:** 7M, m7, 7 e m7(♭5), divididos entre as mãos.
+3. **Funções e progressões:** tônica, subdominante e dominante; I–IV–V, I–V–VI–IV e I–VI–II–V.
+4. **II–V–I:** notas-guia, conchas (shells) e a mesma frase em três tons.
+5. **Que acorde tocar:** como achar os acordes de uma melodia, com temas de domínio público.
+6. **Acompanhamentos:** bloco, balada, arpejo, Alberti, valsa e stride.
+7. **Blues e ritmo de jazz:** os doze compassos, Charleston e escala de blues.
+8. **Sem a tônica e tom menor:** formas A e B, acordes abertos e o II–V–I menor.
+9. **Cores do jazz:** dominantes secundários, SubV7, baixo caminhante e bossa nova.
+
+Cada nível tem uma explicação curta, um quadro com os acordes do tom (toque em um para ver as teclas e ouvir) e os exercícios, que são de dois tipos:
+
+- **Partituras com cifras**, conferidas nota a nota como na Leitura. Antes de tocar, use **Ouvir** e **Nomes das notas**.
+- **Perguntas rápidas**, em rodadas de oito ou nove: tocar o acorde da cifra, reconhecer de ouvido ou escolher o acorde. Com o piano MIDI ou o teclado na tela, vale qualquer oitava e inversão. Com piano acústico, veja a resposta e diga se acertou.
+
+O **Tom**, no alto da página, muda tudo: textos, quadro, partituras e perguntas, nos doze tons maiores (o menor é sempre o relativo). Um exercício conta como feito com 90% ou mais, em cada tom separadamente. No fim da página há livros, PDFs e sites para ir além. O tempo entra em Evolução e nas metas como “Harmonia e jazz”, e os resultados vão no backup.
+
+As colcheias são conferidas iguais, sem o balanço do suingue. As partituras foram escritas para o app; as melodias são de domínio público.
 
 ## Uso offline e iPad
 

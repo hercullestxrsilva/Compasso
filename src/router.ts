@@ -4,7 +4,7 @@
  * address (no hash), so the shell also saves the last screen and reopens it from resumeRoute().
  */
 export type View =
-  'home' | 'library' | 'warmups' | 'reading' | 'practice' | 'lessons' | 'progress' | 'settings';
+  'home' | 'library' | 'warmups' | 'reading' | 'harmony' | 'practice' | 'lessons' | 'progress' | 'settings';
 export type ProgressTab = 'history' | 'recordings' | 'review' | 'challenges';
 
 export interface Route {
@@ -13,6 +13,9 @@ export interface Route {
   pieceId?: string;
   /** warmups: the chosen exercise of the collection. */
   exerciseId?: string;
+  /** harmony: the open exercise, and the key it is in. */
+  study?: string;
+  key?: string;
   /** practice: a segment id, or 'piece:<pieceId>' for the whole piece. */
   target?: string;
   /** lessons: the open lesson. */
@@ -26,6 +29,7 @@ const viewSlugs: Record<View, string> = {
   library: 'repertorio',
   warmups: 'aquecimento',
   reading: 'leitura',
+  harmony: 'harmonia',
   practice: 'praticar',
   lessons: 'aulas',
   progress: 'evolucao',
@@ -42,6 +46,7 @@ export const viewTitles: Record<View, string> = {
   library: 'Repertório',
   warmups: 'Aquecimento',
   reading: 'Leitura à primeira vista',
+  harmony: 'Harmonia e jazz',
   practice: 'Praticar',
   lessons: 'Aulas',
   progress: 'Evolução',
@@ -82,6 +87,8 @@ export function normalizeRoute(route: Route): Route {
     return route.exerciseId
       ? { view, pieceId: route.pieceId, exerciseId: route.exerciseId }
       : { view, pieceId: route.pieceId };
+  if (view === 'harmony' && route.study)
+    return route.key ? { view, study: route.study, key: route.key } : { view, study: route.study };
   if (view === 'practice' && route.target) return { view, target: route.target };
   if (view === 'lessons' && route.lessonId) return { view, lessonId: route.lessonId };
   if (view === 'progress' && route.tab) return { view, tab: route.tab };
@@ -98,6 +105,7 @@ export function parseRoute(hash: string): Route {
   if (view === 'library') return normalizeRoute({ view, pieceId: cleanId(detail) });
   if (view === 'warmups')
     return normalizeRoute({ view, pieceId: cleanId(detail), exerciseId: cleanId(extra) });
+  if (view === 'harmony') return normalizeRoute({ view, study: cleanId(detail), key: cleanId(extra) });
   if (view === 'practice') return normalizeRoute({ view, target: cleanTarget(detail) });
   if (view === 'lessons') return normalizeRoute({ view, lessonId: cleanId(detail) });
   if (view === 'progress') {
@@ -113,6 +121,7 @@ export function formatRoute(route: Route): string {
   const base = `#/${viewSlugs[r.view]}`;
   if (r.pieceId)
     return `${base}/${encodeURIComponent(r.pieceId)}${r.exerciseId ? `/${encodeURIComponent(r.exerciseId)}` : ''}`;
+  if (r.study) return `${base}/${encodeURIComponent(r.study)}${r.key ? `/${encodeURIComponent(r.key)}` : ''}`;
   if (r.target)
     return `${base}/${
       r.target.startsWith(PIECE_PREFIX)

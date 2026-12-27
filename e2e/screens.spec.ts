@@ -6,6 +6,8 @@ const screens = [
   ['#/repertorio', 'Repertório'],
   ['#/repertorio/peca-seed', 'Invenção nº 1'],
   ['#/leitura', 'Leitura à primeira vista'],
+  ['#/harmonia', 'Harmonia e jazz'],
+  ['#/harmonia/bossa/Bb', 'Harmonia e jazz'],
   ['#/praticar/trecho-seed', 'Hora de praticar'],
   ['#/praticar/piece:peca-seed', 'Hora de praticar'],
   ['#/aulas', 'Suas aulas'],
