@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import { setActivity } from '../../activity';
 import { HARMONY_BOOK, numberOf, type DrillExercise } from '../../harmony/course';
-import { ChordJudge, KEYBOARD, onKeyboard, questionsOf, reviewOf, type Question } from '../../harmony/drills';
+import { questionsOf } from '../../harmony/drills';
+import { ChordJudge, KEYBOARD, LineJudge, onKeyboard, reviewOf, type Question } from '../../harmony/kit';
 import { exerciseOf } from '../../sightreading/book';
 import { newSeed } from '../../sightreading/generator';
 import { connectMidi, onMidiNote, reconnectMidi, useMidi } from '../../sightreading/midi';
@@ -26,6 +27,7 @@ import Choice from '../reading/Choice';
 import MidiPanel from '../reading/MidiPanel';
 import PianoKeys from '../reading/PianoKeys';
 import ScoreSheet from '../reading/ScoreSheet';
+import Circle from './Circle';
 import { useSound } from './useSound';
 
 /** A pause longer than this in a question is not study time. */
@@ -45,7 +47,7 @@ interface Run {
 }
 /** What happened so far in the question on screen. */
 interface Turn {
-  judge: ChordJudge | null;
+  judge: ChordJudge | LineJudge | null;
   /** A wrong key, a wrong option or a hint: the answer no longer counts as right at once. */
   helped: boolean;
   /** Options already tried. */
@@ -57,7 +59,12 @@ interface Turn {
   message: string;
 }
 const turnOf = (question: Question): Turn => ({
-  judge: question.kind === 'play' ? new ChordJudge(question.answers) : null,
+  judge:
+    question.kind === 'play'
+      ? new ChordJudge(question.answers)
+      : question.kind === 'notes'
+        ? new LineJudge(question.notes)
+        : null,
   helped: false,
   tried: [],
   revealed: false,
@@ -66,7 +73,10 @@ const turnOf = (question: Question): Turn => ({
   message: '',
 });
 
-/** A round of quick questions: chords to play, or options to choose, by eye or by ear. */
+/** Seconds of each chord of a question: one alone lasts longer. */
+const paceOf = ({ sound = [], pace }: Question) => pace ?? (sound.length > 1 ? 0.6 : 1.6);
+
+/** A round of quick questions: chords and notes to play, or options to choose, by eye or by ear. */
 export default function Drill({
   exercise,
   musicKey,
@@ -96,7 +106,7 @@ export default function Drill({
     timer = useRef(0),
     stage = useRef<HTMLElement>(null);
   const question = questions[index];
-  const plays = exercise.kind === 'play',
+  const plays = exercise.kind === 'play' || exercise.kind === 'echo',
     input = plays ? prefs.input : 'screen';
   const melody = useMemo(
     () =>
@@ -125,7 +135,8 @@ export default function Drill({
     setIndex(at);
     setTurn(turnOf(from[at]));
     const next = from[at];
-    if (next.kind === 'choose' && next.sound) play(next.sound, next.sound.length > 1 ? 0.6 : 1.6);
+    if (next.sound) play(next.sound, paceOf(next));
+    else silence();
   };
   const start = async () => {
     if (input === 'midi') {
@@ -206,7 +217,12 @@ export default function Drill({
       helped: turn.helped || judge.wrong > 0,
       // A hint shows what is still missing.
       hint: turn.hint.size ? new Set(judge.missing.map(midiOf)) : noKeys,
-      message: answer === 'wrong' ? `${midiName(key)} não faz parte deste acorde. Tente outra nota.` : '',
+      message:
+        answer !== 'wrong'
+          ? ''
+          : question.kind === 'notes'
+            ? `${midiName(key)} não é a próxima nota. Tente outra.`
+            : `${midiName(key)} não faz parte deste acorde. Tente outra nota.`,
     };
     if (judge.done) close(next);
     else setTurn(next);
@@ -272,18 +288,16 @@ export default function Drill({
 
   const right = results.filter(Boolean).length;
   const review = reviewOf(questions, results);
-  /** Notes of the chord that are already right, as they are written in it. */
-  const heldNames = turn.judge
-    ? onKeyboard(turn.judge.done ?? turn.judge.open[0].chord)
-        .filter(p => turn.judge!.held.has(midiOf(p) % 12))
-        .map(pitchName)
-    : [];
+  const heldNames = turn.judge?.names ?? [];
+  const played = turn.judge instanceof ChordJudge ? turn.judge.done : null;
   const answerKeys = useMemo(
     () =>
       question.kind === 'play'
-        ? new Set(onKeyboard(turn.judge?.done ?? question.answers[0]).map(midiOf))
-        : noKeys,
-    [question, turn.judge?.done],
+        ? new Set(onKeyboard(played ?? question.answers[0]).map(midiOf))
+        : question.kind === 'notes'
+          ? new Set(question.notes.map(midiOf))
+          : noKeys,
+    [question, played],
   );
   return (
     <section
@@ -346,7 +360,17 @@ export default function Drill({
               />
             </div>
           )}
-          {question.kind === 'choose' ? (
+          {question.kind === 'choose' && question.circle ? (
+            <Circle
+              label="Respostas"
+              names={question.circle === 'names' || turn.over}
+              classOf={(_, i) =>
+                turn.tried.includes(i) ? 'is-wrong' : turn.over && i === question.answer ? 'is-right' : ''
+              }
+              isOff={i => turn.over || turn.tried.includes(i)}
+              onPick={choose}
+            />
+          ) : question.kind === 'choose' ? (
             <div className="drill-options" role="group" aria-label="Respostas">
               {question.options.map((option, i) => {
                 const wrong = turn.tried.includes(i),
@@ -369,7 +393,11 @@ export default function Drill({
           ) : (
             input !== 'self' && (
               <p className="drill-held">
-                {heldNames.length ? heldNames.join(' – ') : 'Toque as notas, em qualquer ordem e oitava.'}
+                {heldNames.length
+                  ? heldNames.join(' – ')
+                  : question.kind === 'notes'
+                    ? 'Toque as notas na ordem, em qualquer oitava.'
+                    : 'Toque as notas, em qualquer ordem e oitava.'}
                 {!turn.over && heldNames.length > 0 && ' – …'}
               </p>
             )
@@ -404,14 +432,16 @@ export default function Drill({
                 ? 'Tudo certo de primeira. Tente em outro tom.'
                 : right >= questions.length * 0.7
                   ? 'Bom caminho. Mais uma rodada fixa o que faltou.'
-                  : 'Volte ao quadro de acordes, toque cada um com calma e tente de novo.'}
+                  : 'Volte à explicação do nível, ouça o quadro com calma e tente de novo.'}
             </p>
             {review.length > 0 && <p>Para rever: {review.join('; ')}.</p>}
             {plays && input !== 'self' && (
               <p className="hint">
                 Em média,{' '}
-                {pace.toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} s por
-                acorde. Abaixo de 3 s, já dá para acompanhar uma música lenta.
+                {pace.toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} s por{' '}
+                {question.kind === 'notes'
+                  ? 'pergunta.'
+                  : 'acorde. Abaixo de 3 s, já dá para acompanhar uma música lenta.'}
               </p>
             )}
           </div>
@@ -456,11 +486,11 @@ export default function Drill({
             Dica
           </button>
         )}
-        {running && question.kind === 'choose' && question.sound && (
+        {running && question.sound && (
           <button
             type="button"
             className="btn secondary"
-            onClick={() => play(question.sound!, question.sound!.length > 1 ? 0.6 : 1.6)}
+            onClick={() => play(question.sound!, paceOf(question))}
           >
             <Volume2 size={17} />
             Ouvir de novo

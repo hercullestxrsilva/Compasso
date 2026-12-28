@@ -27,22 +27,22 @@ import { BASS, bass, guides, lead, LEFT, RIGHT, rootless, upper, type Window } f
  * The pages of Harmonia, written by the app in the chosen key: each one is a recipe over the degrees of the key,
  * so the same idea can be studied in all twelve.
  */
-const REST: Pitch[] = [];
-const whole = (notes: Pitch[]): Bar => [[notes, 'w']];
-const halves = (first: Pitch[], second = first): Bar => [
+export const REST: Pitch[] = [];
+export const whole = (notes: Pitch[]): Bar => [[notes, 'w']];
+export const halves = (first: Pitch[], second = first): Bar => [
   [first, 'h'],
   [second, 'h'],
 ];
-const quarters = (...notes: Pitch[][]): Bar => notes.map(n => [n, 'q']);
-const eighths = (notes: Pitch[]): Bar => notes.map(n => [[n], 'e']);
+export const quarters = (...notes: Pitch[][]): Bar => notes.map(n => [n, 'q']);
+export const eighths = (notes: Pitch[]): Bar => notes.map(n => [[n], 'e']);
 /** Beat 1 and the "and" of beat 2: the most used rhythm of jazz accompaniment. */
-const charleston = (notes: Pitch[]): Bar => [
+export const charleston = (notes: Pitch[]): Bar => [
   [notes, 'q.'],
   [notes, 'e'],
   [REST, 'h'],
 ];
-const singles = (chords: Chord[]) => chords.map(chord => [chord]);
-const last = <T>(list: readonly T[], i: number) => i === list.length - 1;
+export const singles = (chords: Chord[]) => chords.map(chord => [chord]);
+export const last = <T>(list: readonly T[], i: number) => i === list.length - 1;
 
 /** A step of the scale, counted from the tonic in the hand: 8 is its octave, 0 the note below it. */
 const degreeAt = (path: number) => (((((path - 1) % 7) + 7) % 7) + 1) as Degree;
@@ -73,17 +73,17 @@ function split(key: string, left: (c: Chord) => Tone[], right: (c: Chord) => Ton
   };
 }
 
-const third = (chord: Chord) => toneOf(chord, 'third');
-const fifth = (chord: Chord) => toneOf(chord, 'fifth');
-const seventh = (chord: Chord) => toneOf(chord, 'seventh');
+export const third = (chord: Chord) => toneOf(chord, 'third');
+export const fifth = (chord: Chord) => toneOf(chord, 'fifth');
+export const seventh = (chord: Chord) => toneOf(chord, 'seventh');
 /** The third an octave higher. */
 const tenth = (chord: Chord): Tone => (third(chord) === '3' ? '10' : 'b10');
-const all = (chord: Chord) => chordTones(chord);
-const triads = (key: string, ...list: Degree[]) => list.map(degree => triad(key, degree));
-const sevenths = (key: string, ...list: Degree[]) => list.map(degree => tetrad(key, degree));
+export const all = (chord: Chord) => chordTones(chord);
+export const triads = (key: string, ...list: Degree[]) => list.map(degree => triad(key, degree));
+export const sevenths = (key: string, ...list: Degree[]) => list.map(degree => tetrad(key, degree));
 
 /** Bass notes one after the other, each as close as it can be to the one before. */
-function bassLine(chords: Chord[], [low, high]: Window = [38, 52]) {
+export function bassLine(chords: Chord[], [low, high]: Window = [38, 52]) {
   const line: Pitch[] = [];
   for (const chord of chords) {
     const before = line[line.length - 1];
@@ -95,7 +95,7 @@ function bassLine(chords: Chord[], [low, high]: Window = [38, 52]) {
 }
 
 /** II–V–I with the tonic for two bars, played twice: the second time from another position of the hand. */
-function twoFiveOne(
+export function twoFiveOne(
   chords: Chord[],
   tonesOf: (chord: Chord) => Tone[],
   starts: [number, number],
@@ -287,7 +287,7 @@ const clave = (notes: Pitch[], i: number): Bar =>
         [notes, 'q'],
       ];
 
-export const scoreRecipes = {
+export const coreScores = {
   // 1 · Campo harmônico
   'campo-triades': key => {
     const tonic = near(degreeRoot(key, 1), 59);
@@ -688,7 +688,6 @@ export const scoreRecipes = {
     };
   },
 } satisfies Record<string, (key: string) => Score>;
-export type ScoreId = keyof typeof scoreRecipes;
 
 /** IIm7(b5), V7(b9) and Im6 in the relative minor. */
 export function minorTwoFive(key: string): Chord[] {

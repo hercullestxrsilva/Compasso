@@ -13,6 +13,51 @@
   --role-soft: var(--warning-soft);
 }
 
+/* ---------- Review and tracks ---------- */
+.harmony-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-4);
+  padding-block: var(--space-3);
+}
+.harmony-review h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.harmony-review > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.harmony-tracks {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.harmony-tracks > button {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.harmony-tracks > .active {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+
 /* ---------- Levels ---------- */
 .harmony-levels {
   /* Holds the texts for screen readers, that would widen the page from inside a row that scrolls. */
@@ -118,6 +163,128 @@
   color: var(--ink-muted);
   font-size: var(--fs-sm);
   line-height: var(--lh-body);
+}
+
+/* ---------- Circle of fifths ---------- */
+.circle {
+  position: relative;
+  width: min(100%, 400px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.circle > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.circle path {
+  fill: var(--surface-2);
+  stroke: var(--line);
+  stroke-width: 0.6;
+}
+.circle g[class*='is-'] path {
+  fill: var(--role-soft, var(--surface-2));
+}
+.circle .is-studied .circle-major {
+  stroke: var(--accent);
+  stroke-width: 1.2;
+}
+.circle .is-right .circle-major {
+  fill: var(--success-soft);
+  stroke: var(--success);
+}
+.circle .is-wrong .circle-major {
+  fill: var(--danger-soft);
+  stroke: var(--danger-line);
+}
+.circle-key,
+.circle-relative {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  transform: translate(-50%, -50%);
+}
+.circle-key {
+  width: 17%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  line-height: 1.15;
+}
+.circle-key strong {
+  font-family: var(--font-serif);
+  font-size: var(--fs-lg);
+  font-weight: 400;
+}
+.circle-key small,
+.circle-relative {
+  color: var(--ink-muted);
+  font-size: var(--fs-micro);
+}
+.circle-relative {
+  white-space: nowrap;
+  pointer-events: none;
+}
+.circle-key[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.circle-key[aria-disabled='true'] {
+  cursor: default;
+}
+.circle-key.is-wrong {
+  color: var(--danger-ink);
+  opacity: 1;
+}
+.drill-question > .circle {
+  width: min(100%, 340px);
+}
+.drill-question > .circle path {
+  stroke: var(--ink-muted);
+}
+.circle-board {
+  display: grid;
+  grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-5) var(--space-6);
+}
+.circle-about {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.circle-about h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-xl, 1.6rem);
+  font-weight: 400;
+}
+.circle-about dl {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.circle-about dl > div {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.circle-about dt {
+  color: var(--ink-muted);
+}
+.circle-about dd {
+  margin: 0;
+}
+.circle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 /* ---------- Board ---------- */
@@ -412,6 +579,17 @@
   }
 }
 @media (max-width: 760px) {
+  .circle-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .harmony-tracks {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .harmony-tracks > button {
+    flex: none;
+    padding-inline: var(--space-3);
+  }
   .harmony-levels {
     display: flex;
     overflow-x: auto;
@@ -426,6 +604,12 @@
   }
 }
 @media (hover: hover) {
+  .circle-key:hover:not([aria-disabled='true']) {
+    background: var(--accent-soft);
+  }
+  .harmony-tracks > button:hover {
+    color: var(--ink);
+  }
   .harmony-levels > button:hover:not(.active),
   .exercise-card:hover:not(.active),
   .chord-card:hover:not(.active) {

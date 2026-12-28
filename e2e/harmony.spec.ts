@@ -7,12 +7,21 @@ const drill = (page: Page) => page.locator('.drill');
 const answersOf = (page: Page, id: string, key: string) =>
   drill(page).evaluate(
     async (element, [id, key]) => {
-      const [drills, music] = ['/src/harmony/drills.ts', '/src/sightreading/music.ts'];
-      const { questionsOf, onKeyboard } = await import(/* @vite-ignore */ drills);
+      const [drills, kit, music] = [
+        '/src/harmony/drills.ts',
+        '/src/harmony/kit.ts',
+        '/src/sightreading/music.ts',
+      ];
+      const { questionsOf } = await import(/* @vite-ignore */ drills);
+      const { onKeyboard } = await import(/* @vite-ignore */ kit);
       const { midiOf } = await import(/* @vite-ignore */ music);
       return questionsOf(id, key, Number((element as HTMLElement).dataset.seed)).map(
-        (q: { kind: string; answers?: unknown[]; options?: string[]; answer?: number }) =>
-          q.kind === 'play' ? onKeyboard(q.answers![0]).map(midiOf) : q.options![q.answer!],
+        (q: { kind: string; answers?: unknown[]; notes?: unknown[]; options?: string[]; answer?: number }) =>
+          q.kind === 'play'
+            ? onKeyboard(q.answers![0]).map(midiOf)
+            : q.kind === 'notes'
+              ? q.notes!.map(midiOf)
+              : q.options![q.answer!],
       ) as (number[] | string)[];
     },
     [id, key],
@@ -32,7 +41,12 @@ test('Harmonia teaches a level: ideas, chords to see and hear, and exercises in 
     await page.getByRole('button', { name: 'Abrir menu' }).click();
   await mainNav(page).getByRole('button', { name: 'Harmonia' }).click();
   await expect(mainHeading(page)).toHaveText('Harmonia e jazz');
-  await expect(page.getByRole('tab')).toHaveCount(9);
+  // It starts at the foundations; each track has its own levels.
+  await expect(page.getByRole('heading', { name: 'Nível 1 · Notas e intervalos' })).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveCount(3);
+  await page.getByRole('group', { name: 'Trilhas' }).getByRole('button', { name: 'Harmonia' }).click();
+  await expect(page).toHaveURL(/#\/harmonia\/campo-triades\/C$/);
+  await expect(page.getByRole('tab')).toHaveCount(6);
 
   // The board shows a chord on its keyboard, with its notes.
   const board = page.locator('.chord-board');
@@ -174,6 +188,83 @@ test.describe('on a phone in portrait', () => {
     const open = page.getByRole('tab', { selected: true });
     await expect(open).toContainText('Cores do jazz');
     await expect(open).toBeInViewport({ ratio: 0.9 });
+    await expect(page.getByRole('button', { name: 'Jazz', exact: true })).toBeInViewport({ ratio: 0.9 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
+});
+
+test('the circle of fifths shows each key, changes the lesson and asks for places without names', async ({
+  page,
+}) => {
+  await page.goto('/#/harmonia/ache-no-circulo/C');
+  const circle = page.getByRole('group', { name: 'Círculo das quintas' });
+  await expect(circle.getByRole('button')).toHaveCount(12);
+  await circle.getByRole('button', { name: /^Ré maior/ }).click();
+  const about = page.locator('.circle-about');
+  await expect(about).toContainText('2♯ (Fá♯ e Dó♯)');
+  await expect(about).toContainText('Si menor');
+  await about.getByRole('button', { name: 'Estudar em Ré maior' }).click();
+  await expect(page).toHaveURL(/#\/harmonia\/ache-no-circulo\/D$/);
+
+  await drill(page).getByRole('button', { name: 'Começar' }).click();
+  const answers = (await answersOf(page, 'ache-no-circulo', 'D')) as string[];
+  const names = await page.evaluate(async () => {
+    const modules = ['/src/harmony/chords.ts', '/src/sightreading/music.ts'];
+    const [{ circleKeys }, { keyName }] = await Promise.all(modules.map(m => import(/* @vite-ignore */ m)));
+    return circleKeys.map(keyName) as string[];
+  });
+  const places = drill(page).getByRole('group', { name: 'Respostas' }).getByRole('button');
+  for (const [i, answer] of answers.entries()) {
+    await expect(page.getByText(`${i + 1} de 8`)).toBeVisible();
+    await expect(drill(page).locator('.drill-prompt')).toHaveText(answer);
+    // No name gives the answer away before it is found.
+    await expect(places.first()).toHaveAccessibleName('Posição 12 do relógio');
+    const at = names.indexOf(answer);
+    if (!i) await places.nth((at + 1) % 12).click();
+    await places.nth(at).click();
+    await expect(drill(page).getByRole('status')).toContainText(i ? 'Certo!' : 'Veja:');
+    if (!i) await drill(page).getByRole('button', { name: 'Próxima' }).click();
+  }
+  await expect.poll(async () => (await readings(page)).readings[0]?.score).toBe(88);
+  expect((await readings(page)).readings[0]).toMatchObject({ book: 'harmonia', piece: 'ache-no-circulo.D' });
+});
+
+test('a phrase is heard and played back, note by note, on the piano', async ({ page }) => {
+  await plugPiano(page);
+  await page.goto('/#/harmonia/eco/F');
+  await drill(page).getByRole('button', { name: 'Conectar piano' }).click();
+  await drill(page).getByRole('button', { name: 'Começar' }).click();
+  const answers = (await answersOf(page, 'eco', 'F')) as number[][];
+  await expect(drill(page).getByRole('button', { name: 'Ouvir de novo' })).toBeVisible();
+  for (const [i, keys] of answers.entries()) {
+    await expect(page.getByText(`${i + 1} de 8`)).toBeVisible();
+    if (!i) {
+      await press(page, keys[0] + 1);
+      await expect(drill(page).getByRole('status')).toContainText('não é a próxima nota');
+    }
+    // An octave lower is the same phrase.
+    for (const key of keys) await press(page, key - 12);
+  }
+  await expect.poll(async () => (await readings(page)).readings[0]?.score).toBe(88);
+});
+
+test('an exercise done days ago comes back to be reviewed', async ({ page }) => {
+  await page.goto('/#/harmonia');
+  await expect(page.getByText('Para rever hoje')).toHaveCount(0);
+  await page.evaluate(async () => {
+    const dbModule = '/src/db.ts';
+    const { db } = await import(/* @vite-ignore */ dbModule);
+    const createdAt = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+    const reading = {
+      id: crypto.randomUUID(),
+      createdAt,
+      book: 'harmonia',
+      piece: 'graus.Bb',
+      score: 70,
+      use: 'harmony',
+    };
+    await db.readings.add(reading);
+  });
+  await page.getByRole('button', { name: 'Que grau é? · Si♭ maior' }).click();
+  await expect(page).toHaveURL(/#\/harmonia\/graus\/Bb$/);
 });

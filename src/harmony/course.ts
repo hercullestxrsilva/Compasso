@@ -4,7 +4,6 @@ import type { PieceProgress } from '../sightreading/model';
 import { SURE } from '../sightreading/model';
 import {
   closed,
-  degreeRoot,
   degrees,
   dominantOf,
   harmonyKeys,
@@ -24,65 +23,34 @@ import {
   type Degree,
   type Role,
 } from './chords';
-import type { DrillId } from './drills';
+import {
+  fieldCard,
+  four,
+  noteOf,
+  three,
+  tracks,
+  type Card,
+  type Exercise,
+  type ExerciseId,
+  type Level,
+  type ScoreExercise,
+} from './level';
+import { basicLevels } from './levels-basics';
+import { circleLevels } from './levels-circle';
+import { earLevels } from './levels-ear';
+import { moreLevels } from './levels-more';
+import { scoreRecipes } from './recipes';
 import { pieceOf } from './score';
-import { blues, minorHand, minorTwoFive, scoreRecipes, type ScoreId } from './scores';
+import { blues, minorHand, minorTwoFive } from './scores';
 import { bass, guides, lead, RIGHT, rootless, upper } from './voicings';
 
-/** Harmonia: nine levels, each one with a few ideas, chords to see and hear, and exercises. */
+export { tracks } from './level';
+export type { DrillExercise, Exercise, ExerciseId, Group, Level } from './level';
+
+/** Harmonia: five tracks of levels, each one with a few ideas, chords to see and hear, and exercises. */
 export const HARMONY_BOOK = 'harmonia';
 
-export type ExerciseId = ScoreId | DrillId;
-interface Common {
-  title: string;
-  /** What to do, in a sentence or two. */
-  how: string;
-}
-export interface ScoreExercise extends Common {
-  id: ScoreId;
-  kind: 'score';
-}
-export interface DrillExercise extends Common {
-  id: DrillId;
-  /** play: chords on the keyboard. choose: one of the options. listen: the same, by ear. */
-  kind: 'play' | 'choose' | 'listen';
-}
-export type Exercise = ScoreExercise | DrillExercise;
-
-/** A chord of the board: where it is on the keyboard and what it does. */
-export interface Card {
-  /** "IIm7", or the bar of a blues. */
-  label: string;
-  chord: Chord;
-  notes: Pitch[];
-  role?: Role;
-}
-export interface Group {
-  title?: string;
-  /** Four cards a line, as the bars of a blues. */
-  grid?: boolean;
-  cards: Card[];
-}
-export interface Level {
-  title: string;
-  goal: string;
-  /** What to know, in the chosen key: a name and one or two sentences. */
-  ideas: (key: string) => readonly (readonly [name: string, text: string])[];
-  board: (key: string) => Group[];
-  exercises: readonly Exercise[];
-}
-
 const letterNames = 'C é Dó, D Ré, E Mi, F Fá, G Sol, A Lá e B Si';
-const three = (key: string, degree: Degree) => nameOf(triad(key, degree));
-const four = (key: string, degree: Degree) => nameOf(tetrad(key, degree));
-const noteOf = (key: string, degree: Degree) => pitchName(degreeRoot(key, degree));
-
-const fieldCard =
-  (key: string, chordOn: (key: string, degree: Degree) => Chord) =>
-  (degree: Degree): Card => {
-    const chord = chordOn(key, degree);
-    return { label: numeralOf(degree, chord), chord, notes: closed(chord), role: roleOf(degree) };
-  };
 const twoFive: Degree[] = [2, 5, 1];
 const twoFiveRoles: Role[] = ['subdominant', 'dominant', 'tonic'];
 /** The three chords of a II–V–I with the hands placed: the bass, and the other notes over it. */
@@ -102,8 +70,10 @@ const twoFiveCards = (key: string, tonesOf: Parameters<typeof lead>[1], first: n
   );
 };
 
-export const levels: readonly Level[] = [
+const coreLevels: readonly Level[] = [
   {
+    id: 'campo',
+    track: 'harmonia',
     title: 'Campo harmônico',
     goal: 'Os sete acordes que nascem de uma escala, e como achá-los em qualquer tom.',
     ideas: key => [
@@ -162,6 +132,8 @@ export const levels: readonly Level[] = [
     ],
   },
   {
+    id: 'setimas',
+    track: 'harmonia',
     title: 'Acordes com sétima',
     goal: 'A quarta nota do acorde, que dá a cor do jazz e da bossa nova.',
     ideas: key => {
@@ -221,6 +193,8 @@ export const levels: readonly Level[] = [
     ],
   },
   {
+    id: 'funcoes',
+    track: 'harmonia',
     title: 'Funções e progressões',
     goal: 'O que cada acorde faz na música, e as sequências mais usadas.',
     ideas: key => [
@@ -280,6 +254,8 @@ export const levels: readonly Level[] = [
     ],
   },
   {
+    id: 'dois-cinco-um',
+    track: 'jazz',
     title: 'II–V–I',
     goal: 'A frase mais comum do jazz, com poucas notas e a mão quase parada.',
     ideas: key => {
@@ -343,6 +319,8 @@ export const levels: readonly Level[] = [
     ],
   },
   {
+    id: 'melodia',
+    track: 'harmonia',
     title: 'Que acorde tocar',
     goal: 'Como achar os acordes de uma melodia que você já sabe tocar.',
     ideas: key => [
@@ -414,6 +392,8 @@ export const levels: readonly Level[] = [
     ],
   },
   {
+    id: 'acompanhamentos',
+    track: 'harmonia',
     title: 'Acompanhamentos',
     goal: 'Seis jeitos de acompanhar a mesma sequência de acordes.',
     ideas: () => [
@@ -483,6 +463,8 @@ export const levels: readonly Level[] = [
     ],
   },
   {
+    id: 'blues',
+    track: 'jazz',
     title: 'Blues e ritmo de jazz',
     goal: 'Os doze compassos do blues e o jeito de acompanhar com poucas notas.',
     ideas: key => [
@@ -550,6 +532,8 @@ export const levels: readonly Level[] = [
     ],
   },
   {
+    id: 'sem-tonica',
+    track: 'jazz',
     title: 'Sem a tônica e tom menor',
     goal: 'As posições de mão mais usadas no jazz, e o II–V–I dos tons menores.',
     ideas: key => {
@@ -635,6 +619,8 @@ export const levels: readonly Level[] = [
     ],
   },
   {
+    id: 'cores',
+    track: 'jazz',
     title: 'Cores do jazz',
     goal: 'Dominantes emprestados, substituições, baixo caminhante e bossa nova.',
     ideas: key => {
@@ -730,6 +716,13 @@ export const levels: readonly Level[] = [
   },
 ];
 
+const everyLevel = [...basicLevels, ...circleLevels, ...coreLevels, ...earLevels, ...moreLevels];
+/** Track by track, each one in the order it is studied. */
+export const levels: readonly Level[] = tracks.flatMap(([id]) => everyLevel.filter(l => l.track === id));
+/** The number of a level inside its track, from 1. */
+export const numberIn = (at: number) =>
+  levels.slice(0, at + 1).filter(l => l.track === levels[at].track).length;
+
 export const exercises: readonly Exercise[] = levels.flatMap(level => level.exercises);
 export const exerciseById = (id: string | undefined) => exercises.find(e => e.id === id);
 export const levelOf = (id: ExerciseId) => levels.findIndex(level => level.exercises.some(e => e.id === id));
@@ -737,6 +730,13 @@ export const isHarmonyKey = (key: string | undefined): key is string => !!key &&
 
 /** An exercise in a key, as it is kept in the results: "conchas.Bb". */
 export const numberOf = (id: ExerciseId, key: string) => `${id}.${key}`;
+/** The way back: the exercise and the key of a result, when they still exist. */
+export function placeOfNumber(number: string) {
+  const dot = number.lastIndexOf('.');
+  const exercise = exerciseById(number.slice(0, dot)),
+    key = number.slice(dot + 1);
+  return exercise && isHarmonyKey(key) ? { exercise, key } : null;
+}
 /** The score of an exercise as a book of one piece, for the desk that checks the notes. */
 export function harmonyBook(exercise: ScoreExercise, key: string): Book {
   const title = `${exercise.title} · ${keyName(key)}`;

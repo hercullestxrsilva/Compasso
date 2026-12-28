@@ -200,26 +200,23 @@ Um erro no texto é recusado com a peça, a mão e o compasso onde está.
 
 ## Harmonia e jazz
 
-Em **Harmonia**, nove níveis levam do campo harmônico à bossa nova:
+Em **Harmonia**, cinco trilhas levam das primeiras notas à improvisação. Cada uma tem os seus níveis:
 
-1. **Campo harmônico:** os sete acordes do tom, inversões e cifras.
-2. **Acordes com sétima:** 7M, m7, 7 e m7(♭5), divididos entre as mãos.
-3. **Funções e progressões:** tônica, subdominante e dominante; I–IV–V, I–V–VI–IV e I–VI–II–V.
-4. **II–V–I:** notas-guia, conchas (shells) e a mesma frase em três tons.
-5. **Que acorde tocar:** como achar os acordes de uma melodia, com temas de domínio público.
-6. **Acompanhamentos:** bloco, balada, arpejo, Alberti, valsa e stride.
-7. **Blues e ritmo de jazz:** os doze compassos, Charleston e escala de blues.
-8. **Sem a tônica e tom menor:** formas A e B, acordes abertos e o II–V–I menor.
-9. **Cores do jazz:** dominantes secundários, SubV7, baixo caminhante e bossa nova.
+- **Fundamentos:** intervalos; escalas e modos; tríades e inversões.
+- **Círculo das quintas:** as doze tonalidades, armaduras e relativos; depois, o que o círculo explica sobre acordes, tons vizinhos e cadeias de dominantes.
+- **Harmonia:** campo harmônico; acordes com sétima; funções e progressões; que acorde tocar em uma melodia; acompanhamentos; cadências, empréstimos e modulação.
+- **De ouvido:** sentir o tom; baixo e acordes; repetir, harmonizar e transpor melodias.
+- **Jazz:** II–V–I; blues e ritmo; formas sem a tônica e tom menor; dominantes secundários, SubV7 e bossa nova; extensões e alterações; drop 2, quartas e tríades superiores; improvisação.
 
-Cada nível tem uma explicação curta, um quadro com os acordes do tom (toque em um para ver as teclas e ouvir) e os exercícios, que são de dois tipos:
+Cada nível tem uma explicação curta, um quadro para ver as teclas e ouvir, e os exercícios:
 
 - **Partituras com cifras**, conferidas nota a nota como na Leitura. Antes de tocar, use **Ouvir** e **Nomes das notas**.
-- **Perguntas rápidas**, em rodadas de oito ou nove: tocar o acorde da cifra, reconhecer de ouvido ou escolher o acorde. Com o piano MIDI ou o teclado na tela, vale qualquer oitava e inversão. Com piano acústico, veja a resposta e diga se acertou.
+- **Perguntas rápidas**, em rodadas de oito ou nove: tocar o acorde da cifra, tocar o que ouviu, reconhecer de ouvido ou escolher a resposta. Com o piano MIDI ou o teclado na tela, vale qualquer oitava. Com piano acústico, veja a resposta e diga se acertou.
+- **No círculo:** ache cada tom no círculo das quintas, com ou sem os nomes. No alto da trilha, toque em um tom para ouvir e ver armadura, relativo, vizinhos e quantos exercícios você já fez nele.
 
-O **Tom**, no alto da página, muda tudo: textos, quadro, partituras e perguntas, nos doze tons maiores (o menor é sempre o relativo). Um exercício conta como feito com 90% ou mais, em cada tom separadamente. No fim da página há livros, PDFs e sites para ir além. O tempo entra em Evolução e nas metas como “Harmonia e jazz”, e os resultados vão no backup.
+O **Tom**, no alto da página, muda tudo: textos, quadro, partituras e perguntas, nos doze tons maiores (o menor é sempre o relativo). Um exercício conta como feito com 90% ou mais, em cada tom separadamente. **Para rever hoje** traz de volta o que você já estudou, com intervalos cada vez maiores: 1, 3, 7, 14, 30 e 60 dias. O tempo entra em Evolução e nas metas como “Harmonia e jazz”, e os resultados vão no backup.
 
-As colcheias são conferidas iguais, sem o balanço do suingue. As partituras foram escritas para o app; as melodias são de domínio público.
+As colcheias são conferidas iguais, sem o balanço do suingue. Textos, perguntas e partituras foram escritos para o app; as melodias são de domínio público. No fim da página há livros, PDFs e sites para ir além, com a licença dos que foram conferidos. O registro das fontes e as próximas fases estão em [PLANO_HARMONIA.md](PLANO_HARMONIA.md).
 
 ## Uso offline e iPad
 
