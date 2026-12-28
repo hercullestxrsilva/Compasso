@@ -1,6 +1,6 @@
 # Compasso · estudos de piano
 
-Aplicação web para organizar repertório, partituras anotadas, trechos difíceis, ciclos de prática com metrônomo e orientações das aulas. Interface em português, responsiva para computador e iPad de 12,9 polegadas. Versão inicial 0.1.
+Aplicação web para organizar repertório, partituras anotadas, trechos difíceis, ciclos de prática com metrônomo e orientações das aulas. Interface em português, responsiva para computador e iPad de 12,9 polegadas. Versão 0.3, em teste. **Vai só testar? Leia [Como testar](COMO-TESTAR.md).**
 
 Os ciclos guiam a prática ao piano. O Compasso também reproduz gravações importadas e áudios de aulas. As partituras importadas não têm som nem conferência de notas; os exercícios de **Leitura** e de **Harmonia** têm os dois.
 
@@ -30,7 +30,8 @@ Depois de mudanças no código, execute `npm run build` e reabra a janela.
 Requisito: Node.js 24 LTS e npm. No terminal, na pasta do projeto:
 
 ```powershell
-cd 'D:\Projetos DEV\Compasso'
+git clone https://github.com/hercullestxrsilva/Compasso.git
+cd Compasso
 npm ci
 npm run build
 npm start
@@ -265,6 +266,17 @@ O SQL cria tabela e bucket privados com regras por usuário. Cada envio cria uma
 A integração está implementada, mas não foi testada contra um projeto real. Antes de disponibilizar para terceiros, valide as regras com dois usuários diferentes e configure limites financeiros no provedor de IA.
 
 ## Hospedar
+
+### Para testadores, no GitHub Pages
+
+O app funciona sem servidor próprio; ficam desligadas só a IA e a nuvem.
+
+1. Uma vez: no repositório, **Settings → Pages → Source → GitHub Actions**.
+2. A cada versão: **Actions → Publicar → Run workflow**. Os testes rodam antes, e uma falha impede a publicação.
+
+O endereço é `https://<usuário>.github.io/<repositório>/`, e os dados de cada pessoa ficam no navegador dela. Para gerar a mesma versão no computador, defina `BASE_PATH` (por exemplo, `/Compasso/`) antes de `npm run build`.
+
+### Com IA, em servidor próprio
 
 `npm start` serve o conteúdo de `dist` e `/api` no mesmo processo. Por padrão escuta apenas `127.0.0.1`; atrás de um proxy na mesma máquina isso é suficiente. A hospedagem precisa de HTTPS, variáveis de ambiente e um processo Node persistente. Configure `HOST` e `PORT` conforme seu ambiente.
 

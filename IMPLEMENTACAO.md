@@ -1,5 +1,12 @@
 # Estado da implementação · 27/12/2026
 
+## Versão para testadores
+
+- **Por link:** `.github/workflows/publicar.yml` publica no GitHub Pages, só quando acionado à mão. `BASE_PATH` define a pasta do site; ícones, vozes, PDF.js, manifesto e service worker acompanham.
+- **Primeiro acesso** (`Welcome.tsx`): “Comece por aqui” aparece em Hoje enquanto não há peça, sessão, aula nem tarefa.
+- **Relato de problema:** Preferências → Sobre o Compasso → Copiar informações (versão, navegador, tela e MIDI). Nada é enviado pelo app.
+- **Verificado** a partir de uma cópia limpa, no Edge, com um servidor de arquivos na pasta `/Compasso/`: PDF desenhado, nenhum arquivo ausente e reabertura sem servidor. Falta conferir no endereço público e no iPad.
+
 ## Harmonia e jazz
 
 - Nova tela **Harmonia** (`#/harmonia/<exercício>/<tom>`), com nove níveis em `src/harmony/course.ts`: textos e quadro de acordes são funções do tom, e nada é escrito à mão para um tom só.

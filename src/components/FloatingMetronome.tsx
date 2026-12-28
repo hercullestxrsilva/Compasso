@@ -14,7 +14,7 @@ async function loadVoice(context: AudioContext) {
   if (samples) return samples;
   samples = await Promise.all(
     Array.from({ length: 13 }, async (_, i) => {
-      const response = await fetch('/count/' + i + '.wav');
+      const response = await fetch(`${import.meta.env.BASE_URL}count/${i}.wav`);
       if (!response.ok) throw new Error('Contagem indisponível');
       return context.decodeAudioData(await response.arrayBuffer());
     }),

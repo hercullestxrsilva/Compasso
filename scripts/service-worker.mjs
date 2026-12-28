@@ -9,7 +9,8 @@ async function walk(dir) {
   ).flat();
 }
 const files = (await walk(root)).filter(f => !f.endsWith('sw.js'));
-const paths = files.map(f => '/' + relative(root, f).replaceAll('\\', '/'));
+// Relative to sw.js, so the app also works in a folder of a site.
+const paths = files.map(f => './' + relative(root, f).replaceAll('\\', '/'));
 const version = createHash('sha256')
   .update((await Promise.all(files.map(f => readFile(f)))).map(b => b.toString('base64')).join(''))
   .digest('hex')
@@ -19,8 +20,8 @@ await writeFile(
   `const CACHE='compasso-${version}';const ASSETS=${JSON.stringify(paths)};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('compasso-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
-self.addEventListener('fetch',e=>{const url=new URL(e.request.url);if(e.request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
-if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.match('/index.html')));return;}
+self.addEventListener('fetch',e=>{const url=new URL(e.request.url);if(e.request.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope)||url.pathname.startsWith('/api/'))return;
+if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.match('./index.html')));return;}
 e.respondWith(caches.match(e.request).then(cached=>cached||fetch(e.request)));});
 `,
 );
