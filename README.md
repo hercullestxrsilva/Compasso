@@ -276,7 +276,7 @@ O app funciona sem servidor próprio; ficam desligadas só a IA e a nuvem.
 1. Uma vez: no repositório, **Settings → Pages → Source → GitHub Actions**.
 2. A cada versão: **Actions → Publicar → Run workflow**. Os testes rodam antes, e uma falha impede a publicação.
 
-O endereço é `https://<usuário>.github.io/<repositório>/`, e os dados de cada pessoa ficam no navegador dela. Para gerar a mesma versão no computador, defina `BASE_PATH` (por exemplo, `/Compasso/`) antes de `npm run build`.
+O endereço é `https://<dono>.github.io/<repositório>/`; se o repositório se chamar `<dono>.github.io`, o app fica na raiz, `https://<dono>.github.io/`. Os dados de cada pessoa ficam no navegador dela, presos ao endereço: ao trocar de endereço, exporte um backup no antigo e restaure no novo. Para gerar a mesma versão no computador, defina `BASE_PATH` (por exemplo, `/Compasso/`) antes de `npm run build`.
 
 ### Com IA, em servidor próprio
 

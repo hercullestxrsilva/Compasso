@@ -2,7 +2,12 @@
 
 O Compasso é um caderno de estudos de piano. Funciona no navegador: não precisa instalar nem criar conta.
 
-**Endereço:** https://hercullestxrsilva.github.io/Compasso/
+**Endereço:** https://compasso-piano.github.io/
+
+**Já usava o endereço antigo** (hercullestxrsilva.github.io/Compasso)? Os seus dados não mudam de endereço sozinhos. Leve-os assim:
+
+1. No endereço antigo, abra **Preferências e dados → Exportar backup**.
+2. No endereço novo, vá em **Preferências e dados → Restaurar arquivo** e escolha esse arquivo.
 
 ## Onde abrir
 
