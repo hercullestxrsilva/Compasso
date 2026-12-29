@@ -66,6 +66,7 @@ import ScoreViewer from './ScoreViewer';
 import SightReading from './SightReading';
 import AddBook from './reading/AddBook';
 import { DOCUMENT_ACCEPT, prepareDocuments, usePasteFiles } from '../files';
+import { includedBeside } from '../sightreading/included';
 import '../styles/warmups.css';
 
 const LAST_KEY = 'compasso:warmup-last';
@@ -144,15 +145,17 @@ export default function Warmups({
         ),
     [piecesQuery, summaries],
   );
-  // Technique books transcribed for the app: each one is a tab too, after the collections.
-  const books = useLiveQuery(() =>
+  // Technique books: the ones that come with the app, after its scales, and the ones of the student, at the end.
+  const ownBooks = useLiveQuery(() =>
     db.readingBooks
       .orderBy('createdAt')
       .filter(b => b.use === 'warmup')
       .toArray(),
   );
+  const appBooks = useMemo(() => includedBeside(ownBooks ?? []), [ownBooks]);
   const chosen = collections.find(c => c.id === collectionId);
-  const book = chosen ? undefined : books?.find(b => b.id === collectionId);
+  const ownBook = chosen ? undefined : ownBooks?.find(b => b.id === collectionId);
+  const book = chosen ? undefined : (ownBook ?? appBooks.find(b => b.id === collectionId));
   const active = chosen;
   // The scales of the app come first: the usual start of a warm-up.
   const onScales = !book && !active;
@@ -199,11 +202,13 @@ export default function Warmups({
     if (bookId && studyNumber) rememberExercise(bookId, studyNumber);
   }, [bookId, studyNumber]);
 
-  if (piecesQuery === undefined || books === undefined) return null;
+  if (piecesQuery === undefined || ownBooks === undefined) return null;
+  const tabOf = (b: Book) => ({ id: b.id, title: b.title, count: b.pieces.length });
   const tabs = [
     { id: SCALE_BOOK, title: 'Escalas', count: scales.length },
+    ...appBooks.map(tabOf),
     ...collections.map(c => ({ id: c.id, title: c.title, count: summaries.get(c.id)?.count })),
-    ...books.map(b => ({ id: b.id, title: b.title, count: b.pieces.length })),
+    ...ownBooks.map(tabOf),
   ];
   const openId = bookId ?? activeId;
   const choose = (id: string) => onSelect(activeId, id);
@@ -323,7 +328,7 @@ export default function Warmups({
           className="warmup-panel"
         >
           <Scales number={studyNumber} onOpen={id => onSelect(SCALE_BOOK, id)} notify={notify} />
-          {tabs.length === 1 && (
+          {!collections.length && !ownBooks.length && (
             <p className="hint">
               Tem um livro de técnica? “Importar PDF” divide sozinho os livros de escalas conhecidos e deixa
               você marcar os exercícios dos outros. “Adicionar livro” recebe um livro já transcrito para o
@@ -345,7 +350,8 @@ export default function Warmups({
               book,
               number: studyNumber,
               onOpen: number => onSelect(book.id, number),
-              onRemove: () => void removeStudies(book),
+              // The books of the app are always there.
+              onRemove: ownBook && (() => void removeStudies(ownBook)),
             }}
             notify={notify}
           />

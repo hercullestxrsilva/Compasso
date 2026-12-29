@@ -1,6 +1,7 @@
 import { db } from '../db';
 import { now, searchKey, uid } from '../domain';
 import { BookError, parseBook, type Book } from './book';
+import { includedBookId } from './included';
 
 /** Far above any book of notes in text; a wrong file is refused before it is read. */
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -17,7 +18,8 @@ export async function keepBook(content: BookContent): Promise<{ book: Book; repl
     const known = (await db.readingBooks.toArray()).find(
       b => searchKey(b.title) === searchKey(content.title),
     );
-    const book: Book = { ...content, id: known?.id ?? uid(), createdAt: known?.createdAt ?? now() };
+    const id = known?.id ?? includedBookId(content.title) ?? uid();
+    const book: Book = { ...content, id, createdAt: known?.createdAt ?? now() };
     await db.readingBooks.put(book);
     return { book, replaced: !!known };
   });

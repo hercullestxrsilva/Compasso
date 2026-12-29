@@ -779,7 +779,8 @@ export default function Settings({
             >
               Mutopia Project
             </a>{' '}
-            (Hajo Dezelski), licença CC BY-SA 3.0.
+            (Hajo Dezelski), licença CC BY-SA 3.0. Czerny-Germer, partes I e II: seleção e dedilhado de
+            Heinrich Germer (1837–1913), em domínio público.
           </p>
         </section>
       </div>

@@ -78,7 +78,7 @@ Os trechos entram na peça como os que você marca à mão: aparecem em Repertó
 
 **Sem MIDI** (piano acústico ou iPad), escolha **Eu mesmo avalio**: no fim, marque os compassos em que travou, e o app monta os trechos.
 
-**De onde vêm as notas.** O app não lê notas de um PDF ou de uma foto. O _Pequeno prelúdio em dó maior, BWV 939_, de Bach, vem com o Compasso; também servem as peças dos livros que você adicionou em Leitura ou em Aquecimento. **Abrir arquivo da peça** recebe o `.json` de uma peça já transcrita, no mesmo formato de [Peças de um livro](#peças-de-um-livro), e ela vai direto para a mesa. Se a peça já está no repertório, mesmo com o nome do arquivo ("7) Valsa-da-Chuva"), ela recebe as notas e mantém a partitura. As notas do prelúdio vêm da [edição do Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1593) (Hajo Dezelski, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)), feita a partir da Bach-Gesellschaft de 1890; ornamentos e detalhes podem ser diferentes na sua edição. O mordente é aceito, mas não exigido.
+**De onde vêm as notas.** O app não lê notas de um PDF ou de uma foto. O _Pequeno prelúdio em dó maior, BWV 939_, de Bach, e os estudos do Czerny-Germer vêm com o Compasso; também servem as peças dos livros que você adicionou em Leitura ou em Aquecimento. **Abrir arquivo da peça** recebe o `.json` de uma peça já transcrita, no mesmo formato de [Peças de um livro](#peças-de-um-livro), e ela vai direto para a mesa. Se a peça já está no repertório, mesmo com o nome do arquivo ("7) Valsa-da-Chuva"), ela recebe as notas e mantém a partitura. As notas do prelúdio vêm da [edição do Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1593) (Hajo Dezelski, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)), feita a partir da Bach-Gesellschaft de 1890; ornamentos e detalhes podem ser diferentes na sua edição. O mordente é aceito, mas não exigido.
 
 ## Desafios de estudo
 
@@ -116,7 +116,9 @@ Para escalas, escolha a forma (maior, natural, harmônica, melódica) e a tonali
 
 ### Livros de técnica conferidos nota a nota
 
-**Adicionar livro** recebe um livro de estudos já transcrito (o mesmo `.json` descrito em [Peças de um livro](#peças-de-um-livro), com `"use": "warmup"`). Ele vira uma aba do Aquecimento, com um botão por estudo: o melhor resultado, um ponto nos tocados nos últimos dois dias e, embaixo, o andamento mais rápido em que as duas mãos chegaram a 90%.
+O **Czerny-Germer** vem com o Compasso, em duas abas ao lado das Escalas: parte I, com 50 estudos fáceis, e parte II, com 32 de nível médio. A seleção e o dedilhado são de Heinrich Germer (1837–1913); tudo está em domínio público. Se você já tinha adicionado o livro por um arquivo, continua valendo a sua cópia, com os seus resultados.
+
+**Adicionar livro** recebe outro livro de estudos já transcrito (o mesmo `.json` descrito em [Peças de um livro](#peças-de-um-livro), com `"use": "warmup"`). Ele vira uma aba do Aquecimento, com um botão por estudo: o melhor resultado, um ponto nos tocados nos últimos dois dias e, embaixo, o andamento mais rápido em que as duas mãos chegaram a 90%.
 
 - Funciona como a Leitura: **No meu tempo** ou **Com metrônomo**, conferindo com o piano MIDI, com o teclado na tela ou por você mesmo. Escolha uma mão ou as duas e de 20% a 100% do andamento do livro.
 - Em andamentos lentos, o metrônomo conta a figura menor: um estudo em mínimas a 43 BPM é contado em semínimas a 86.

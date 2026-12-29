@@ -6,7 +6,7 @@ import { searchKey, type Piece } from '../../domain';
 import { addWithNotes, giveNotes, titleKey } from '../../practice/piece-study';
 import { exerciseOf, type Book, type BookPiece } from '../../sightreading/book';
 import { keepBook, readBook } from '../../sightreading/books';
-import { includedPieces } from '../../sightreading/included';
+import { includedBeside, includedPieces } from '../../sightreading/included';
 import { errorText, Field, Modal, type Notify } from '../common';
 import { pieceNumber } from '../reading/BookPicker';
 
@@ -16,7 +16,7 @@ const sameTitle = (title: string, composer: string) => (piece: Piece) =>
 
 /**
  * Where the notes of a piece come from: the ones already in the repertoire, the ones that come with the app, the
- * books that the student added and a file. With `target`, the notes go to that piece.
+ * books (of the student and of the app) and a file. With `target`, the notes go to that piece.
  */
 export default function PieceNotes({
   target,
@@ -31,7 +31,8 @@ export default function PieceNotes({
   onClose: () => void;
   notify: Notify;
 }) {
-  const books = useLiveQuery(() => db.readingBooks.orderBy('createdAt').toArray()) ?? [];
+  const own = useLiveQuery(() => db.readingBooks.orderBy('createdAt').toArray()) ?? [];
+  const books = [...own, ...includedBeside(own)];
   const file = useRef<HTMLInputElement>(null);
   const [bookId, setBookId] = useState(''),
     [number, setNumber] = useState(''),
@@ -139,7 +140,7 @@ export default function PieceNotes({
         )}
         {book && chosen && (
           <section aria-labelledby="notas-dos-livros">
-            <h3 id="notas-dos-livros">Dos seus livros</h3>
+            <h3 id="notas-dos-livros">De um livro</h3>
             <Field label="Livro">
               <select
                 value={book.id}

@@ -4,6 +4,7 @@ import { backupTables, makeBackupZip, openBackup } from '../src/backup';
 import { db } from '../src/db';
 import { BOOK_FORMAT, BookError, exerciseOf, parseBook, type BookPiece } from '../src/sightreading/book';
 import { importBook, removeBook } from '../src/sightreading/books';
+import { includedBeside, includedBooks } from '../src/sightreading/included';
 import { targetsOf } from '../src/sightreading/generator';
 import { insightOf, resultOf, TempoJudge, WaitJudge } from '../src/sightreading/judge';
 import { bookProgress, levelAdvice, readingScore } from '../src/sightreading/model';
@@ -389,5 +390,32 @@ it('remembers the book, and preferences from before still open', () => {
     source: 'generated',
     piece: '',
     bookTempo: 70,
+  });
+});
+
+describe('the books of the app', () => {
+  it('has the 82 studies of Czerny-Germer, all of them ready to draw and to check', () => {
+    expect(includedBooks.map(b => [b.id, b.use, b.pieces.length])).toEqual([
+      ['czerny-germer-1', 'warmup', 50],
+      ['czerny-germer-2', 'warmup', 32],
+    ]);
+    for (const { id, title, composer, use, pieces } of includedBooks) {
+      const book = { title, composer, use, pieces };
+      expect(parseBook(JSON.stringify({ format: BOOK_FORMAT, version: 1, ...book })).pieces).toEqual(
+        book.pieces,
+      );
+      expect(new Set(book.pieces.map(p => p.number)).size, id).toBe(book.pieces.length);
+      for (const p of book.pieces)
+        expect(targetsOf(exerciseOf(p)).length, `${id} ${p.number}`).toBeGreaterThan(10);
+    }
+  });
+  it('gives way to the copy the student already had, and lends its id to a new one', async () => {
+    const [part1, part2] = includedBooks;
+    const old = { ...part1, id: 'antigo', title: part1.title.toUpperCase(), createdAt: '2026-12-26' };
+    await db.readingBooks.put(old);
+    expect(includedBeside([old])).toEqual([part2]);
+    // The results of the old copy stay with it.
+    expect((await importBook(file([piece()], part1.title))).book.id).toBe('antigo');
+    expect((await importBook(file([piece()], part2.title))).book.id).toBe(part2.id);
   });
 });

@@ -676,7 +676,10 @@ function Shell() {
     // Aquecimento also opens the scales of the app and the technique books.
     if (route.pieceId === SCALE_BOOK)
       return { id: SCALE_BOOK, exists: true, title: 'Escalas', warmup: true, book: true };
-    const book = await db.readingBooks.get(route.pieceId);
+    const book =
+      (await db.readingBooks.get(route.pieceId)) ??
+      // With all its notes, only when it is needed.
+      (await import('./sightreading/included')).includedBooks.find(b => b.id === route.pieceId);
     const study = book?.use === 'warmup';
     return {
       id: route.pieceId,

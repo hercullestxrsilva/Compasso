@@ -1,4 +1,7 @@
-import type { BookPiece } from './book';
+import { searchKey } from '../domain';
+import type { Book, BookPiece } from './book';
+import germer1 from './czerny-germer-1.json';
+import germer2 from './czerny-germer-2.json';
 
 /** A piece that comes with the app, with its notes. */
 export interface IncludedPiece {
@@ -68,3 +71,27 @@ const bwv939: IncludedPiece = {
 };
 
 export const includedPieces: readonly IncludedPiece[] = [bwv939];
+
+const technique = (id: string, file: { title: string; composer: string; pieces: unknown }): Book => ({
+  id,
+  title: file.title,
+  composer: file.composer,
+  use: 'warmup',
+  // Checked by the tests with the reader of the files.
+  pieces: file.pieces as Book['pieces'],
+  createdAt: '',
+});
+/**
+ * Books that come with the app. Czerny is in the public domain, and so are the choice and the fingering of
+ * Heinrich Germer (1837–1913), copied from the edition of Wilhelm Hansen, no. 300.
+ */
+export const includedBooks: readonly Book[] = [
+  technique('czerny-germer-1', germer1),
+  technique('czerny-germer-2', germer2),
+];
+/** The id of the book of the app with this title: the same book from a file goes on with the same results. */
+export const includedBookId = (title: string) =>
+  includedBooks.find(b => searchKey(b.title) === searchKey(title))?.id;
+/** The books of the app, except the ones the student already had from a file: that copy has the results. */
+export const includedBeside = (own: readonly Pick<Book, 'title'>[]) =>
+  includedBooks.filter(b => !own.some(o => searchKey(o.title) === searchKey(b.title)));
