@@ -1,23 +1,19 @@
-import type { BookPiece } from '../sightreading/book';
 import { randomFrom } from '../sightreading/generator';
-import { keyName, midiOf, pitchName, type Pitch } from '../sightreading/music';
+import { keyName, midiOf, pitchName } from '../sightreading/music';
 import {
   above,
   closed,
   degrees,
   dominantOf,
-  harmonyKeys,
+  inCircle,
   minorTetrad,
   nameOf,
-  near,
   numeralOf,
   numerals,
-  qualityName,
   degreeRoot,
   relativeMinor,
   roleNames,
   roleOf,
-  scaleNote,
   seventhOn,
   spell,
   sharedTension,
@@ -26,110 +22,29 @@ import {
   triad,
   type Chord,
   type Degree,
-  type Quality,
   type Role,
 } from './chords';
+import { basicDrills } from './drills-basics';
+import { circleDrills } from './drills-circle';
+import { earDrills } from './drills-ear';
+import { jazzDrills } from './drills-jazz';
+import {
+  byEar,
+  choose,
+  fieldOf,
+  joined,
+  melodyFor,
+  playChord,
+  ROUND,
+  roundOf,
+  shuffle,
+  told,
+  type PlayQuestion,
+  type Question,
+  type Recipe,
+} from './kit';
 import { pieceOf } from './score';
 import { blues, bluesDegrees } from './scores';
-
-/** The two octaves of the on-screen keyboard, and where a chord goes in them. */
-export const KEYBOARD = [60, 83] as const;
-export const onKeyboard = (chord: Chord) => closed(chord, 65.5);
-
-/** Questions of a round. */
-export const ROUND = 8;
-
-interface Common {
-  /** What is asked, in large letters, and the line under it. */
-  prompt: string;
-  about: string;
-  /** Said once the answer is right, or after a mistake. */
-  explain: string;
-  /** Short name of the subject, for the list of what to go over again. */
-  topic: string;
-}
-/** The chord is played: any of these answers, in any octave and any order of notes. */
-export interface PlayQuestion extends Common {
-  kind: 'play';
-  answers: Chord[];
-}
-export interface ChooseQuestion extends Common {
-  kind: 'choose';
-  options: string[];
-  /** Index of the right option. */
-  answer: number;
-  /** Heard when the question opens, one chord after the other. */
-  sound?: number[][];
-  /** A bar of melody to look at. */
-  melody?: BookPiece;
-}
-export type Question = PlayQuestion | ChooseQuestion;
-
-type Rng = () => number;
-const pick = <T>(rng: Rng, list: readonly T[]) => list[Math.floor(rng() * list.length)];
-function shuffle<T>(rng: Rng, list: readonly T[]) {
-  const mixed = [...list];
-  for (let i = mixed.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [mixed[i], mixed[j]] = [mixed[j], mixed[i]];
-  }
-  return mixed;
-}
-/** A round that goes through the whole list before it repeats, and never asks the same twice in a row. */
-export function roundOf<T>(rng: Rng, list: readonly T[], size = ROUND) {
-  const round: T[] = [];
-  while (round.length < size) {
-    const next = shuffle(rng, list);
-    if (next.length > 1 && next[0] === round[round.length - 1]) next.push(next.shift()!);
-    round.push(...next);
-  }
-  return round.slice(0, size);
-}
-
-const joined = (chord: Chord) => spell(chord).join(' – ');
-/** "Dm7: Ré – Fá – Lá – Dó." */
-const told = (chord: Chord) => `${nameOf(chord)}: ${joined(chord)}.`;
-const keysOf = (chord: Chord) => closed(chord).map(midiOf);
-const playChord = (chord: Chord, about: string): PlayQuestion => ({
-  kind: 'play',
-  prompt: nameOf(chord),
-  about,
-  answers: [chord],
-  explain: told(chord),
-  topic: nameOf(chord),
-});
-const choose = (
-  question: Omit<ChooseQuestion, 'kind' | 'options' | 'answer'>,
-  options: string[],
-  right: string,
-): ChooseQuestion => ({ kind: 'choose', ...question, options, answer: options.indexOf(right) });
-
-const fieldOf = (key: string, chordOn: (key: string, degree: Degree) => Chord) =>
-  degrees.map(degree => ({ degree, chord: chordOn(key, degree) }));
-
-/** The notes one by one and then the chord, as a teacher plays it. */
-const broken = (chord: Chord) => {
-  const keys = keysOf(chord);
-  return [...keys.map(key => [key]), keys];
-};
-function byEar(key: string, rng: Rng, kinds: Quality[], about: string) {
-  const options = kinds.map(quality => qualityName({ root: degreeRoot(key, 1), quality }));
-  return roundOf(rng, kinds).map(quality => {
-    // Any root: what is being heard is the kind of chord, not a place in the key.
-    const chord: Chord = { root: degreeRoot(key, pick(rng, [1, 2, 3, 4, 5, 6])), quality };
-    return choose(
-      {
-        prompt: 'Que acorde é este?',
-        about,
-        sound: broken(chord),
-        explain: `Era ${nameOf(chord)}, ${qualityName(chord)}: ${joined(chord)}.`,
-        topic: qualityName(chord),
-      },
-      options,
-      qualityName(chord),
-    );
-  });
-}
 
 const roleText: Record<Role, string> = {
   tonic: 'repouso',
@@ -137,29 +52,7 @@ const roleText: Record<Role, string> = {
   dominant: 'tensão',
 };
 
-/** A bar of melody whose strong notes fit only one of the chords. */
-function melodyFor(key: string, rng: Rng, chord: Chord, others: Chord[]) {
-  const tonic = near(degreeRoot(key, 1), 65.5);
-  const scale = Array.from({ length: 9 }, (_, i) => scaleNote(key, tonic, i));
-  const has = (c: Chord, note: Pitch) => closed(c).some(p => midiOf(p) % 12 === midiOf(note) % 12);
-  const fits = scale.map((note, i) => ({ note, i })).filter(({ note }) => has(chord, note));
-  for (;;) {
-    const first = pick(rng, fits),
-      strong = pick(
-        rng,
-        fits.filter(f => f !== first && Math.abs(f.i - first.i) <= 4),
-      );
-    if (!strong || others.some(c => has(c, first.note) && has(c, strong.note))) continue;
-    // The note between them walks by step towards the strong one; the last one goes on beside it.
-    const way = Math.sign(strong.i - first.i);
-    const middle = scale[strong.i - way],
-      after = scale[strong.i + way] ?? scale[strong.i - way];
-    const line = [first.note, middle, strong.note, after];
-    return { line, strong: [first.note, strong.note] };
-  }
-}
-
-export const drillRecipes = {
+const coreDrills = {
   // 1
   'toque-triades': (key, rng) =>
     roundOf(rng, fieldOf(key, triad)).map(({ degree, chord }) =>
@@ -229,13 +122,8 @@ export const drillRecipes = {
   },
   // 4
   'toque-dois-cinco': (key, rng) => {
-    const at = harmonyKeys.indexOf(key),
-      count = harmonyKeys.length;
-    // The key of the page and two of its neighbours in the circle of fifths.
-    const keys = [
-      key,
-      ...shuffle(rng, [harmonyKeys[(at + 1) % count], harmonyKeys[(at + count - 1) % count]]),
-    ];
+    // The key of the page and its two neighbours in the circle of fifths.
+    const keys = [key, ...shuffle(rng, [inCircle(key, 1), inCircle(key, -1)])];
     return keys.flatMap(k =>
       ([2, 5, 1] as Degree[]).map((degree): PlayQuestion => {
         const chord = tetrad(k, degree);
@@ -389,48 +277,15 @@ export const drillRecipes = {
         nameOf(sub),
       );
     }),
-} satisfies Record<string, (key: string, rng: Rng) => Question[]>;
+} satisfies Record<string, Recipe>;
+
+export const drillRecipes = {
+  ...coreDrills,
+  ...basicDrills,
+  ...circleDrills,
+  ...earDrills,
+  ...jazzDrills,
+} satisfies Record<string, Recipe>;
 export type DrillId = keyof typeof drillRecipes;
 export const questionsOf = (id: DrillId, key: string, seed: number): Question[] =>
   drillRecipes[id](key, randomFrom(seed));
-
-/**
- * Checks a chord note by note, in any octave and any order: each key has to belong to one of the answers together
- * with the ones before it.
- */
-export class ChordJudge {
-  /** Notes of the chord already played, by their place in the octave. */
-  readonly held = new Set<number>();
-  /** The answer that was completed. */
-  done: Chord | null = null;
-  wrong = 0;
-  private readonly answers: { chord: Chord; keys: ReadonlySet<number> }[];
-  constructor(answers: readonly Chord[]) {
-    this.answers = answers.map(chord => ({ chord, keys: new Set(closed(chord).map(p => midiOf(p) % 12)) }));
-  }
-  /** Answers that still agree with everything played so far. */
-  get open() {
-    return this.answers.filter(({ keys }) => [...this.held].every(key => keys.has(key)));
-  }
-  press(midi: number): 'right' | 'wrong' | 'ignored' {
-    const key = midi % 12;
-    if (this.done || this.held.has(key)) return 'ignored';
-    if (!this.open.some(({ keys }) => keys.has(key))) {
-      this.wrong++;
-      return 'wrong';
-    }
-    this.held.add(key);
-    this.done = this.open.find(({ keys }) => keys.size === this.held.size)?.chord ?? null;
-    return 'right';
-  }
-  /** Notes still missing in the first answer that agrees. */
-  get missing() {
-    const { chord } = this.open[0];
-    return onKeyboard(chord).filter(p => !this.held.has(midiOf(p) % 12));
-  }
-}
-
-/** What to go over again: the subjects that were not right at once, each one time. */
-export const reviewOf = (questions: readonly Question[], right: readonly boolean[]) => [
-  ...new Set(questions.filter((_, i) => !right[i]).map(q => q.topic)),
-];

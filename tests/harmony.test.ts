@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '../src/db';
 import {
+  circleKeys,
   closed,
   degrees,
   dominantOf,
@@ -29,20 +30,14 @@ import {
   nextIn,
   numberOf,
 } from '../src/harmony/course';
-import {
-  ChordJudge,
-  drillRecipes,
-  KEYBOARD,
-  onKeyboard,
-  questionsOf,
-  reviewOf,
-  type DrillId,
-} from '../src/harmony/drills';
+import { drillRecipes, questionsOf, type DrillId } from '../src/harmony/drills';
+import { ChordJudge, KEYBOARD, onKeyboard, reviewOf } from '../src/harmony/kit';
+import { cardName } from '../src/harmony/level';
 import { materials } from '../src/harmony/materials';
-import { scoreRecipes } from '../src/harmony/scores';
+import { scoreRecipes } from '../src/harmony/recipes';
 import { exerciseOf } from '../src/sightreading/book';
 import { bookProgress, readingSchema } from '../src/sightreading/model';
-import { midiOf, pitchName } from '../src/sightreading/music';
+import { keyName, midiOf, pitchName } from '../src/sightreading/music';
 import { recordReading } from '../src/sightreading/store';
 
 const drillIds = Object.keys(drillRecipes) as DrillId[];
@@ -104,7 +99,7 @@ describe('course', () => {
         ).toBe(true);
     expect(isHarmonyKey('Bb') && !isHarmonyKey('H') && !isHarmonyKey(undefined)).toBe(true);
     expect(exerciseById('nada')).toBeUndefined();
-    expect(levelOf('conchas')).toBe(3);
+    expect(levels[levelOf('conchas')].id).toBe('dois-cinco-um');
   });
 
   it('explains every level in every key, with chords that fit the keyboard of the board', () => {
@@ -113,9 +108,10 @@ describe('course', () => {
         expect(JSON.stringify(ideas(key)), title).not.toMatch(/undefined|NaN/);
         const cards = board(key).flatMap(g => g.cards);
         expect(cards.length, title).toBeGreaterThan(3);
-        for (const { chord, notes } of cards) {
+        for (const card of cards) {
+          const { notes } = card;
           const keys = notes.map(midiOf);
-          expect(Math.max(...keys) - Math.min(...keys), `${title}: ${nameOf(chord)} em ${key}`).toBeLessThan(
+          expect(Math.max(...keys) - Math.min(...keys), `${title}: ${cardName(card)} em ${key}`).toBeLessThan(
             43,
           );
           expect(new Set(keys).size).toBe(keys.length);
@@ -198,22 +194,26 @@ describe('course', () => {
     );
     expect(isDone(progress, 'campo-triades', 'C')).toBe(true);
     expect(isDone(progress, 'campo-triades', 'G')).toBe(false);
-    expect(nextIn(levels[0], progress, 'C').id).toBe('nota-por-nota');
-    expect(nextIn(levels[0], progress, 'G').id).toBe('campo-triades');
+    expect(nextIn(levels[levelOf('graus')], progress, 'C').id).toBe('nota-por-nota');
+    expect(nextIn(levels[levelOf('graus')], progress, 'G').id).toBe('campo-triades');
     expect(following('ouvido-triades')?.id).toBe('campo-tetrades');
-    expect(following('bossa')).toBeUndefined();
+    expect(following(exercises[exercises.length - 1].id)).toBeUndefined();
   });
 
   it('points only to safe addresses, and to levels that exist', () => {
     for (const { url, levels: list, title } of materials) {
       if (url) expect(new URL(url).protocol, title).toBe('https:');
-      expect(list.every(n => n >= 1 && n <= levels.length) && list.length > 0, title).toBe(true);
+      expect(
+        list.every(id => levels.some(l => l.id === id)),
+        title,
+      ).toBe(true);
+      expect(list.length, title).toBeGreaterThan(0);
     }
     // Every level has something to read.
-    for (let n = 1; n <= levels.length; n++)
+    for (const { id } of levels)
       expect(
-        materials.some(m => m.levels.includes(n)),
-        `${n}`,
+        materials.some(m => m.levels.includes(id)),
+        id,
       ).toBe(true);
   });
 });
@@ -237,6 +237,14 @@ describe('questions', () => {
               expect(new Set(question.options).size, where).toBe(question.options.length);
               expect(question.options.length, where).toBeGreaterThan(1);
               if (question.melody) expect(exerciseOf(question.melody).events.length).toBeGreaterThan(4);
+              if (question.circle) expect(question.options, where).toEqual(circleKeys.map(keyName));
+            } else if (question.kind === 'notes') {
+              expect(question.notes.length, where).toBeGreaterThan(0);
+              for (const pitch of question.notes) {
+                expect(Math.abs(pitch.alter), where).toBeLessThanOrEqual(2);
+                expect(midiOf(pitch), where).toBeGreaterThanOrEqual(KEYBOARD[0]);
+                expect(midiOf(pitch), where).toBeLessThanOrEqual(KEYBOARD[1]);
+              }
             } else {
               expect(question.answers.length, where).toBeGreaterThan(0);
               for (const chord of question.answers)

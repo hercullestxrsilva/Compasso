@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Square, Volume2 } from 'lucide-react';
-import { nameOf, qualityName, roleNames, type Role } from '../../harmony/chords';
-import type { Group } from '../../harmony/course';
+import { roleNames, type Role } from '../../harmony/chords';
+import { cardAbout, cardName, cardSound, type Card, type Group } from '../../harmony/level';
 import { midiOf, pitchName } from '../../sightreading/music';
 import PianoKeys from '../reading/PianoKeys';
 import { useSound } from './useSound';
 
 /** Seconds of each chord when a group is heard from the first to the last. */
 const PACE = 1.1;
+/** And of each note of a scale. */
+const STEP = 0.32;
+const paceOf = (card: Card) => (cardSound(card).length > 1 ? STEP : 1.4);
 
 /** The chords of a level: each one is a button that shows it on the keyboard and plays it. */
 export default function ChordBoard({ groups }: { groups: Group[] }) {
@@ -33,7 +36,7 @@ export default function ChordBoard({ groups }: { groups: Group[] }) {
   const show = (index: number) => {
     halt();
     setChosen(index);
-    play([cards[index].notes.map(midiOf)]);
+    play(cardSound(cards[index]), paceOf(cards[index]));
   };
   const listen = (group: number, first: number) => {
     const again = playing === group;
@@ -41,12 +44,18 @@ export default function ChordBoard({ groups }: { groups: Group[] }) {
     if (again) return silence();
     const list = groups[group].cards;
     setPlaying(group);
-    play(
-      list.map(c => c.notes.map(midiOf)),
-      PACE,
-    );
-    timers.current = list.map((_, i) => window.setTimeout(() => setChosen(first + i), i * PACE * 1000));
-    timers.current.push(window.setTimeout(() => setPlaying(null), list.length * PACE * 1000));
+    // Chords go one by one; the notes of a scale are quicker, with a breath after the last one.
+    const sounds = list.map(cardSound),
+      pace = sounds.some(s => s.length > 1) ? STEP : PACE;
+    const parts = pace === STEP ? sounds.map(s => [...s, []]) : sounds;
+    play(parts.flat(), pace);
+    let at = 0;
+    timers.current = parts.map((part, i) => {
+      const timer = window.setTimeout(() => setChosen(first + i), at * pace * 1000);
+      at += part.length;
+      return timer;
+    });
+    timers.current.push(window.setTimeout(() => setPlaying(null), at * pace * 1000));
   };
   const withRoles = cards.some(c => c.role);
   return (
@@ -68,7 +77,8 @@ export default function ChordBoard({ groups }: { groups: Group[] }) {
               </button>
             </div>
             <div className={`chord-cards ${group.grid ? 'in-fours' : ''}`}>
-              {group.cards.map(({ label, chord, role }, i) => {
+              {group.cards.map((item, i) => {
+                const { label, role } = item;
                 const index = first + i,
                   on = index === chosen;
                 return (
@@ -77,11 +87,11 @@ export default function ChordBoard({ groups }: { groups: Group[] }) {
                     type="button"
                     className={`chord-card ${role ? `is-${role}` : ''} ${on ? 'active' : ''}`}
                     aria-pressed={on}
-                    aria-label={`${nameOf(chord)}, ${label}${role ? `, ${roleNames[role].toLowerCase()}` : ''}`}
+                    aria-label={`${cardName(item)}, ${label}${role ? `, ${roleNames[role].toLowerCase()}` : ''}`}
                     onClick={() => show(index)}
                   >
                     <small>{label}</small>
-                    <strong>{nameOf(chord)}</strong>
+                    <strong>{cardName(item)}</strong>
                   </button>
                 );
               })}
@@ -99,8 +109,7 @@ export default function ChordBoard({ groups }: { groups: Group[] }) {
         </ul>
       )}
       <p className="chord-notes" role="status">
-        <strong>{nameOf(card.chord)}</strong> · {qualityName(card.chord)} ·{' '}
-        {card.notes.map(pitchName).join(' – ')}
+        <strong>{cardName(card)}</strong> · {cardAbout(card)} · {card.notes.map(pitchName).join(' – ')}
       </p>
       <PianoKeys
         snug

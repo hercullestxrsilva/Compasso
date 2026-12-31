@@ -1,5 +1,17 @@
 # Estado da implementação · 27/12/2026
 
+## Harmonia em trilhas e círculo das quintas
+
+- **Trilhas** (`level.ts`, `course.ts`): cinco, com 21 níveis; os nove que existiam ficaram em Harmonia e Jazz, com os mesmos exercícios, endereços e resultados. O número do nível agora é dentro da trilha.
+- **Fórmulas em graus** (`theory.ts`): intervalos, escalas e modos. `chords.ts` ganhou suspensos, sextas, extensões, alterações e empréstimos do tom menor.
+- **Círculo** (`Circle.tsx`, `CircleBoard.tsx`, `drills-circle.ts`): doze botões HTML sobre um SVG. Sem os nomes, cada lugar é lido como uma posição do relógio, para não entregar a resposta.
+- **Perguntas** (`kit.ts` e `drills-*.ts`): `LineJudge` confere notas em ordem, em qualquer oitava. Qualquer pergunta pode ter som.
+- **Revisão espaçada** (`review.ts`): calculada dos resultados que já existem, sem migração. Várias rodadas no mesmo dia valem uma, a última.
+- **Fontes** (`materials.ts`): autor, licença, uso comercial, adaptação e data da conferência. Nada foi copiado delas; ver [PLANO_HARMONIA.md](PLANO_HARMONIA.md).
+- **Corrigido:** “Só pelos graus” (II–V–I) escolhia vizinhos errados em Fá♯ e Ré♭, porque a lista de tons do menu não está em ordem circular.
+- **Limites:** só em português; a dificuldade não se ajusta aos erros de cada pergunta; ritmo, canto e improviso não são avaliados.
+- **Pendente de validação física:** piano MIDI real.
+
 ## Versão para testadores
 
 - **Por link:** `.github/workflows/publicar.yml` publica no GitHub Pages, só quando acionado à mão. `BASE_PATH` define a pasta do site; ícones, vozes, PDF.js, manifesto e service worker acompanham.
