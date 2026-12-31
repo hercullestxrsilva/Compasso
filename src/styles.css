@@ -501,7 +501,9 @@ a {
   flex-direction: column;
   padding: max(var(--space-7), env(safe-area-inset-top)) var(--space-5)
     max(var(--space-7), env(safe-area-inset-bottom)) calc(var(--space-5) + env(safe-area-inset-left));
-  overflow-y: auto;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--nav-line) transparent;
   z-index: 30;
 }
 .brand {
@@ -2603,6 +2605,26 @@ summary:active {
   }
   .main-content:has(> .piece-detail, > .practice-layout) {
     padding-top: var(--space-5);
+  }
+}
+/* The same rail with a mouse: a scroll bar takes room (on touch screens it floats), so its place is kept and the
+   items sit closer together. */
+@media (min-width: 701px) and (max-width: 1180px) and (pointer: fine) {
+  :root {
+    --sidebar-w: 104px;
+  }
+  .sidebar {
+    scrollbar-gutter: stable;
+  }
+  .sidebar nav {
+    margin-top: var(--space-4);
+  }
+  .sidebar nav > button,
+  .settings-nav {
+    min-height: 54px;
+  }
+  .sidebar-bottom {
+    padding-top: var(--space-3);
   }
 }
 /* Portrait tablet and phones: side panels move under the score, which takes the full width. In landscape

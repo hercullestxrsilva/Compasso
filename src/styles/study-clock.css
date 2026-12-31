@@ -115,7 +115,7 @@
   .study-clock--sidebar .study-start {
     flex-direction: column;
     gap: 2px;
-    padding: var(--space-2) 0;
+    padding: var(--space-2);
     font-size: var(--fs-micro);
     white-space: normal;
   }

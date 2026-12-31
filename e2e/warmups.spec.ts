@@ -107,8 +107,8 @@ test('a book of études is split by page, then refined by hand', async ({ page }
   await page.getByRole('button', { name: 'Excluir coleção' }).click();
   const confirm = page.getByRole('dialog', { name: 'Excluir coleção?' });
   await confirm.getByRole('button', { name: 'Excluir coleção' }).click();
-  // The scales of the app are always there.
-  await expect(page.getByRole('tab')).toHaveCount(1);
+  // The scales and the books of the app are always there.
+  await expect(page.getByRole('tab')).toHaveCount(3);
   await expect(page.getByRole('heading', { name: 'Lá maior' })).toBeVisible();
 });
 
@@ -147,7 +147,7 @@ test('a technique book is a tab of the warm-ups, and the piano checks its studie
   await expect(page.getByText('“Caderno” é um livro de leitura e está em Leitura.')).toBeVisible();
   await add(technique);
   await expect(page.getByRole('tab', { name: /Técnica de teste/ })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab')).toHaveCount(2);
+  await expect(page.getByRole('tab')).toHaveCount(4);
   await expect(page.getByRole('heading', { name: '1 · Presto' })).toBeVisible();
   await expect(page.getByText('Estudo nº 1: ainda não tocado')).toBeVisible();
   // Eleven notes, the rest and the whole note of the left hand, and the small grace note.
@@ -194,11 +194,43 @@ test('a technique book is a tab of the warm-ups, and the piano checks its studie
   await page.getByRole('tab', { name: /Técnica de teste/ }).click();
   await page.getByRole('button', { name: 'Excluir livro' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Excluir livro' }).click();
-  // The scales of the app are always there.
-  await expect(page.getByRole('tab')).toHaveCount(1);
+  // The scales and the books of the app are always there.
+  await expect(page.getByRole('tab')).toHaveCount(3);
   await expect(page.getByRole('heading', { name: 'Dó maior' })).toBeVisible();
   expect(await countRows(page)).toMatchObject({ readings: 1, readingBooks: 1 });
   expect(errors).toEqual([]);
+});
+
+test('Czerny-Germer comes with the app, and a copy from a file takes its place', async ({ page }) => {
+  await plugPiano(page);
+  await page.goto('/#/aquecimento');
+  const parts = page.getByRole('tab', { name: /Czerny-Germer/ });
+  await expect(parts).toHaveText([/Parte I\s*50$/, /Parte II\s*32$/]);
+  await parts.first().click();
+  await expect(page).toHaveURL(/#\/aquecimento\/czerny-germer-1$/);
+  await expect(page.getByRole('heading', { name: '1 · Allegro' })).toBeVisible();
+  await expect(page.locator('.reading-paper[data-drawn="true"] .vf-notehead').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Excluir livro' })).toHaveCount(0);
+  // The address opens a study by itself.
+  await page.goto('/#/aquecimento/czerny-germer-2/32');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '32 · Allegretto vivace' })).toBeVisible();
+
+  // The same title from a file is the student's book: one tab, that can be deleted, and the app's comes back.
+  await page.getByLabel('Arquivo do livro').setInputFiles({
+    name: 'livro.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({ ...technique, title: 'Czerny-Germer, estudos selecionados · Parte I' }),
+    ),
+  });
+  await expect(page.getByRole('heading', { name: '1 · Presto' })).toBeVisible();
+  await expect(parts).toHaveCount(2);
+  await page.getByRole('button', { name: 'Excluir livro' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Excluir livro' }).click();
+  await expect(page.getByRole('heading', { name: 'Dó maior' })).toBeVisible();
+  await parts.first().click();
+  await expect(page.getByRole('heading', { name: '1 · Allegro' })).toBeVisible();
 });
 
 test('the scales of the app are checked by the piano, note by note', async ({ page }) => {

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { version } from '../../package.json';
 import {
+  Copy,
   AlertTriangle,
   Check,
   Clock,
@@ -126,7 +128,8 @@ export default function Settings({
   capturesAnchor?: string;
 }) {
   const confirm = useConfirm();
-  const [offlineReady, setOfflineReady] = useState(false);
+  const [offlineReady, setOfflineReady] = useState(false),
+    [report, setReport] = useState('');
   useEffect(() => {
     let active = true;
     if (import.meta.env.PROD && 'serviceWorker' in navigator)
@@ -226,6 +229,21 @@ export default function Settings({
     };
   }, []);
 
+  /** What helps to find a problem; shown, to be selected by hand, where the browser does not let it be copied. */
+  const copyReport = async () => {
+    const text = [
+      `Compasso ${version}`,
+      navigator.userAgent,
+      `tela ${innerWidth}×${innerHeight}`,
+      'requestMIDIAccess' in navigator ? 'com MIDI' : 'sem MIDI',
+    ].join(' · ');
+    try {
+      await navigator.clipboard.writeText(text);
+      notify('Informações copiadas. Cole na mensagem.');
+    } catch {
+      setReport(text);
+    }
+  };
   /** Saves the zip and records the backup at its snapshot time, so later work still counts as new. */
   const save = async ({ blob, summary }: { blob: Blob; summary: BackupSummary }, target: SaveTarget) => {
     const how = await saveBlob(blob, backupFileName(), target);
@@ -731,16 +749,38 @@ export default function Settings({
             interromper o áudio.
           </p>
           <p className="hint">
-            A instalação deve ser validada no iPad físico. A prévia local no computador não é um endereço
-            público.
+            O iPad não lê o piano por MIDI: escolha “Teclado na tela” ou “Eu mesmo avalio”.
           </p>
         </section>
         <section className="panel">
           <h2>Sobre o Compasso</h2>
-          <p>Versão 0.1 · repertório, partituras, ciclos de prática e caderno de aulas.</p>
+          <p>Versão {version} · repertório, partituras, leitura, harmonia, aquecimento e caderno de aulas.</p>
           <p>
-            O histórico mede seu tempo e registra sua percepção. Ele não detecta notas tocadas nem avalia sua
-            execução automaticamente.
+            O app confere as notas nos exercícios de Leitura, Harmonia e Aquecimento e nas peças transcritas.
+            Nas partituras em PDF ou imagem, ele mede seu tempo e registra sua percepção.
+          </p>
+          <p>
+            Encontrou um problema? Copie as informações abaixo e cole na mensagem, contando o que você fez e o
+            que esperava. Elas trazem só a versão, o navegador e o tamanho da tela.
+          </p>
+          <p>
+            <button className="btn secondary" onClick={() => void copyReport()}>
+              <Copy size={16} />
+              Copiar informações
+            </button>
+          </p>
+          {report && <p className="status-box">{report}</p>}
+          <p className="hint">
+            Prelúdio BWV 939, de Bach: notas da edição do{' '}
+            <a
+              href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1593"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Mutopia Project
+            </a>{' '}
+            (Hajo Dezelski), licença CC BY-SA 3.0. Czerny-Germer, partes I e II: seleção e dedilhado de
+            Heinrich Germer (1837–1913), em domínio público.
           </p>
         </section>
       </div>

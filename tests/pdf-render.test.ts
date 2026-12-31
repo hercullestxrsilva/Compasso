@@ -57,6 +57,10 @@ describe('PDF rendering', () => {
     expect(resources.standardFontDataUrl).toContain('/5.4.624/standard_fonts/');
     expect(resources.iccUrl).toContain('/5.4.624/iccs/');
     expect(resources.stopAtErrors).toBe(true);
+    // Published in a folder of a site.
+    expect(pdfResources('5.4.624', 'https://exemplo.example/Compasso/').wasmUrl).toBe(
+      'https://exemplo.example/Compasso/pdfjs/5.4.624/wasm/',
+    );
   });
   it('does not erase the visible page until the replacement has finished', async () => {
     const s = setup();

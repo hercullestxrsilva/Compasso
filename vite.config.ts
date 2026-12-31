@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 export default defineConfig({
+  // Folder of the site where it is published (BASE_PATH=/Compasso/ on GitHub Pages); on the computer, the root.
+  base: process.env.BASE_PATH || '/',
   plugins: [react()],
   server: {
     port: 5188,

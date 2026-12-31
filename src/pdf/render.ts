@@ -1,7 +1,8 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 
-export function pdfResources(version: string, origin: string) {
-  const base = new URL(`/pdfjs/${version}/`, origin);
+/** `root` is the address of the app, ending in a slash. */
+export function pdfResources(version: string, root: string) {
+  const base = new URL(`pdfjs/${version}/`, root);
   return {
     wasmUrl: new URL('wasm/', base).href,
     cMapUrl: new URL('cmaps/', base).href,
@@ -37,7 +38,7 @@ async function loadPdfjs() {
 /** The PDF reader could not be loaded: explain it in Portuguese, with what to do. */
 function unreachable(error: unknown): never {
   throw new Error(
-    'O leitor de PDF não pôde ser carregado. Recarregue a página; se continuar, confira se o aplicativo está aberto no computador (npm start ou npm run dev) ou a conexão.',
+    'O leitor de PDF não pôde ser carregado. Recarregue a página; se continuar, confira a conexão ou feche e abra o Compasso de novo.',
     { cause: error },
   );
 }
@@ -55,7 +56,10 @@ export function openPdf(blob: Blob): PdfHandle {
     const pdfjs = await loadPdfjs().catch(unreachable);
     const data = await blob.arrayBuffer();
     if (closed) throw new DOMException('O documento foi fechado.', 'AbortError');
-    task = pdfjs.getDocument({ data, ...pdfResources(pdfjs.version, location.href) });
+    task = pdfjs.getDocument({
+      data,
+      ...pdfResources(pdfjs.version, new URL(import.meta.env.BASE_URL, location.href).href),
+    });
     return task.promise.catch(error => {
       // The PDF reader's worker is fetched on first use: a closed server (npm run dev stopped) or a lost
       // connection before the offline copy was ready shows up here, in English and technical.

@@ -12,6 +12,13 @@
 - **Limites:** só em português; a dificuldade não se ajusta aos erros de cada pergunta; ritmo, canto e improviso não são avaliados.
 - **Pendente de validação física:** piano MIDI real.
 
+## Versão para testadores
+
+- **Por link:** `.github/workflows/publicar.yml` publica no GitHub Pages, só quando acionado à mão. `BASE_PATH` define a pasta do site; ícones, vozes, PDF.js, manifesto e service worker acompanham.
+- **Primeiro acesso** (`Welcome.tsx`): “Comece por aqui” aparece em Hoje enquanto não há peça, sessão, aula nem tarefa.
+- **Relato de problema:** Preferências → Sobre o Compasso → Copiar informações (versão, navegador, tela e MIDI). Nada é enviado pelo app.
+- **Verificado** a partir de uma cópia limpa, no Edge, com um servidor de arquivos na pasta `/Compasso/`: PDF desenhado, nenhum arquivo ausente e reabertura sem servidor. Falta conferir no endereço público e no iPad.
+
 ## Harmonia e jazz
 
 - Nova tela **Harmonia** (`#/harmonia/<exercício>/<tom>`), com nove níveis em `src/harmony/course.ts`: textos e quadro de acordes são funções do tom, e nada é escrito à mão para um tom só.
@@ -50,6 +57,7 @@
 - Migração local v5 (`readings`), incluída no backup; backups anteriores continuam aceitos. O tempo é gravado em uma sessão por período de leitura (intervalos menores que 15 min).
 - **Peças de livro** (`book.ts`, `books.ts`, `page.ts`, `BookPicker.tsx`): importação de um `.json` com as mãos em texto, conferido por inteiro na entrada. A notação ganhou anacruse, troca de compasso, armadura fora do padrão, clave por mão, acidentes como impressos, repetições, ligaduras de frase e dinâmicas; depois, duas vozes por pauta, tercinas, mudanças de clave e de armadura, ligaduras em parte de um acorde, marcas (acento, marcato, staccato, tenuto, fermata), casas de 1ª e 2ª vez e ritornelo no meio do compasso (`Measure.into`; a contagem segue sem recomeçar). Migração local v6 (`readingBooks`), incluída no backup; o resultado guarda livro e peça no lugar de nível e tom, e não entra na sugestão de nível.
 - **Livros de técnica** (`"use": "warmup"`): abas do Aquecimento, em `#/aquecimento/<livro>/<número>`. `SightReading` recebe `study` e troca o seletor, os textos, as preferências (`compasso.studies`) e o título da sessão; `Reading.use` separa os resultados do histórico da Leitura. Sem migração: os campos são opcionais no banco e no backup. `tempo.bpm` é opcional: sem ele, o andamento é um campo de BPM, e `PieceProgress.lastBpm` traz o último usado em cada peça. Quiálteras de 3, 5, 6 e 7 notas; ligaduras e dinâmicas desviam dos números, dos dedos e umas das outras.
+- **Livro que vem com o app** (`included.ts`): Czerny-Germer, partes I e II (82 estudos), em `czerny-germer-1.json` e `-2.json`; domínio público (Germer, 1837–1913). Não entra no banco: a aba some quando a pessoa já tem um livro com o mesmo título, e importar o arquivo reaproveita o id e os resultados.
 - O formato ganhou fusas, dois pontos de aumento, linha de 8va, apojaturas e trinados. Os adornos são aceitos e ignorados pela conferência. Pulsos lentos demais são contados na figura menor (`pulseAt`).
 - **Quebra de linhas:** se um compasso cheio deixaria todas as linhas curtas, cada linha recebe quantos compassos couberem, e a anacruse não fica sozinha na dela; em telas estreitas a partitura diminui até as notas caberem (antes, as últimas podiam sair da folha).
 - Quando as duas mãos têm a mesma tecla no mesmo instante, um toque vale para as duas notas.

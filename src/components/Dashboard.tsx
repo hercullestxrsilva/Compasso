@@ -35,6 +35,7 @@ import {
   type WeeklyGoal,
 } from '../practice/stats';
 import { ActivityRow } from './LessonWeek';
+import Welcome from './Welcome';
 import { activityLabel, activityTarget, sortActivities, type ActivityTarget } from '../lessons/activities';
 import '../styles/progress.css';
 import '../styles/lessons.css';
@@ -118,6 +119,11 @@ export default function Dashboard({
   const lessons = useLiveQuery(() => db.lessons.orderBy('date').reverse().limit(3).toArray()) ?? [];
   const tasks = useLiveQuery(() => db.tasks.toArray()) ?? [];
   const readings = useLiveQuery(() => db.readings.filter(r => r.book === SCALE_BOOK).toArray());
+  // Nothing kept yet: whoever has just arrived sees where to begin.
+  const isNew = useLiveQuery(async () => {
+    const counts = await Promise.all([db.pieces, db.sessions, db.lessons, db.tasks].map(t => t.count()));
+    return counts.every(n => !n);
+  });
   const [budget, setBudget] = useState(() => {
     const stored = Number(readStored(BUDGET_KEY));
     return budgets.includes(stored) ? stored : 30;
@@ -189,6 +195,7 @@ export default function Dashboard({
           Adicionar peça
         </button>
       </div>
+      {isNew && <Welcome onNavigate={onNavigate} onAdd={onAdd} />}
       <div className="stats-grid">
         <div className="stat">
           <span>

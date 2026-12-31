@@ -1,6 +1,6 @@
 # Compasso · estudos de piano
 
-Aplicação web para organizar repertório, partituras anotadas, trechos difíceis, ciclos de prática com metrônomo e orientações das aulas. Interface em português, responsiva para computador e iPad de 12,9 polegadas. Versão inicial 0.1.
+Aplicação web para organizar repertório, partituras anotadas, trechos difíceis, ciclos de prática com metrônomo e orientações das aulas. Interface em português, responsiva para computador e iPad de 12,9 polegadas. Versão 0.3, em teste. **Vai só testar? Leia [Como testar](COMO-TESTAR.md).**
 
 Os ciclos guiam a prática ao piano. O Compasso também reproduz gravações importadas e áudios de aulas. As partituras importadas não têm som nem conferência de notas; os exercícios de **Leitura** e de **Harmonia** têm os dois.
 
@@ -30,7 +30,8 @@ Depois de mudanças no código, execute `npm run build` e reabra a janela.
 Requisito: Node.js 24 LTS e npm. No terminal, na pasta do projeto:
 
 ```powershell
-cd 'D:\Projetos DEV\Compasso'
+git clone https://github.com/hercullestxrsilva/Compasso.git
+cd Compasso
 npm ci
 npm run build
 npm start
@@ -77,7 +78,7 @@ Os trechos entram na peça como os que você marca à mão: aparecem em Repertó
 
 **Sem MIDI** (piano acústico ou iPad), escolha **Eu mesmo avalio**: no fim, marque os compassos em que travou, e o app monta os trechos.
 
-**De onde vêm as notas.** O app não lê notas de um PDF ou de uma foto. O _Pequeno prelúdio em dó maior, BWV 939_, de Bach, vem com o Compasso; também servem as peças dos livros que você adicionou em Leitura ou em Aquecimento. **Abrir arquivo da peça** recebe o `.json` de uma peça já transcrita, no mesmo formato de [Peças de um livro](#peças-de-um-livro), e ela vai direto para a mesa. Se a peça já está no repertório, mesmo com o nome do arquivo ("7) Valsa-da-Chuva"), ela recebe as notas e mantém a partitura. As notas do prelúdio vêm da [edição do Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1593) (Hajo Dezelski, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)), feita a partir da Bach-Gesellschaft de 1890; ornamentos e detalhes podem ser diferentes na sua edição. O mordente é aceito, mas não exigido.
+**De onde vêm as notas.** O app não lê notas de um PDF ou de uma foto. O _Pequeno prelúdio em dó maior, BWV 939_, de Bach, e os estudos do Czerny-Germer vêm com o Compasso; também servem as peças dos livros que você adicionou em Leitura ou em Aquecimento. **Abrir arquivo da peça** recebe o `.json` de uma peça já transcrita, no mesmo formato de [Peças de um livro](#peças-de-um-livro), e ela vai direto para a mesa. Se a peça já está no repertório, mesmo com o nome do arquivo ("7) Valsa-da-Chuva"), ela recebe as notas e mantém a partitura. As notas do prelúdio vêm da [edição do Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1593) (Hajo Dezelski, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)), feita a partir da Bach-Gesellschaft de 1890; ornamentos e detalhes podem ser diferentes na sua edição. O mordente é aceito, mas não exigido.
 
 ## Desafios de estudo
 
@@ -115,7 +116,9 @@ Para escalas, escolha a forma (maior, natural, harmônica, melódica) e a tonali
 
 ### Livros de técnica conferidos nota a nota
 
-**Adicionar livro** recebe um livro de estudos já transcrito (o mesmo `.json` descrito em [Peças de um livro](#peças-de-um-livro), com `"use": "warmup"`). Ele vira uma aba do Aquecimento, com um botão por estudo: o melhor resultado, um ponto nos tocados nos últimos dois dias e, embaixo, o andamento mais rápido em que as duas mãos chegaram a 90%.
+O **Czerny-Germer** vem com o Compasso, em duas abas ao lado das Escalas: parte I, com 50 estudos fáceis, e parte II, com 32 de nível médio. A seleção e o dedilhado são de Heinrich Germer (1837–1913); tudo está em domínio público. Se você já tinha adicionado o livro por um arquivo, continua valendo a sua cópia, com os seus resultados.
+
+**Adicionar livro** recebe outro livro de estudos já transcrito (o mesmo `.json` descrito em [Peças de um livro](#peças-de-um-livro), com `"use": "warmup"`). Ele vira uma aba do Aquecimento, com um botão por estudo: o melhor resultado, um ponto nos tocados nos últimos dois dias e, embaixo, o andamento mais rápido em que as duas mãos chegaram a 90%.
 
 - Funciona como a Leitura: **No meu tempo** ou **Com metrônomo**, conferindo com o piano MIDI, com o teclado na tela ou por você mesmo. Escolha uma mão ou as duas e de 20% a 100% do andamento do livro.
 - Em andamentos lentos, o metrônomo conta a figura menor: um estudo em mínimas a 43 BPM é contado em semínimas a 86.
@@ -262,6 +265,17 @@ O SQL cria tabela e bucket privados com regras por usuário. Cada envio cria uma
 A integração está implementada, mas não foi testada contra um projeto real. Antes de disponibilizar para terceiros, valide as regras com dois usuários diferentes e configure limites financeiros no provedor de IA.
 
 ## Hospedar
+
+### Para testadores, no GitHub Pages
+
+O app funciona sem servidor próprio; ficam desligadas só a IA e a nuvem.
+
+1. Uma vez: no repositório, **Settings → Pages → Source → GitHub Actions**.
+2. A cada versão: **Actions → Publicar → Run workflow**. Os testes rodam antes, e uma falha impede a publicação.
+
+O endereço é `https://<dono>.github.io/<repositório>/`; se o repositório se chamar `<dono>.github.io`, o app fica na raiz, `https://<dono>.github.io/`. Os dados de cada pessoa ficam no navegador dela, presos ao endereço: ao trocar de endereço, exporte um backup no antigo e restaure no novo. Para gerar a mesma versão no computador, defina `BASE_PATH` (por exemplo, `/Compasso/`) antes de `npm run build`.
+
+### Com IA, em servidor próprio
 
 `npm start` serve o conteúdo de `dist` e `/api` no mesmo processo. Por padrão escuta apenas `127.0.0.1`; atrás de um proxy na mesma máquina isso é suficiente. A hospedagem precisa de HTTPS, variáveis de ambiente e um processo Node persistente. Configure `HOST` e `PORT` conforme seu ambiente.
 

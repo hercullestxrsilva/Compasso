@@ -1,0 +1,420 @@
+{
+  "format": "compasso-leitura",
+  "version": 1,
+  "use": "warmup",
+  "title": "Czerny-Germer, estudos selecionados · Parte I",
+  "composer": "Carl Czerny",
+  "source": "Seleção e dedilhado de Heinrich Germer, parte I, estudos 1 a 50",
+  "pieces": [
+    {
+      "number": "1",
+      "title": "Allegro",
+      "meter": "4/4",
+      "leftClef": "treble",
+      "right": "{mf} (c5s/1 d5s e5s f5s g5s f5s e5s f5s g5s f5s e5s f5s g5s f5s e5s d5s | (c5s/1) d5s e5s f5s g5s f5s e5s f5s g5s f5s e5s f5s g5s f5s e5s d5s | (c5s/1) e5s/3 g5s e5s d5s/2 g5s/5 f5s d5s (c5s) e5s g5s e5s d5s g5s f5s d5s | (c5s) d5s e5s f5s/1 g5s a5s b5s c6s c5e') re rq",
+      "left": "[c4,e4]q rq rq ([g3,b3,f4]q | [c4,e4]q) rq rq ([g3,b3,f4]q | [c4,e4]q) ([g3,b3,f4]q [c4,e4]q) ([g3,b3,f4]q | [c4,e4]q) rq rh"
+    },
+    {
+      "number": "2",
+      "title": "Allegro",
+      "meter": "4/4",
+      "right": "{mf} [e4,g4,c5]q rq rq [f4,g4,b4]q | [e4,g4,c5]q rq rq [f4,g4,b4]q | [e4,g4,c5]q [f4,g4,b4]q [e4,g4,c5]q [f4,g4,b4]q | [e4,g4,c5]q rq rh",
+      "left": "(c3s/5 d3s e3s f3s g3s f3s e3s f3s g3s f3s e3s f3s g3s f3s e3s d3s | (c3s) d3s e3s f3s g3s f3s e3s f3s g3s f3s e3s f3s g3s f3s e3s d3s | (c3s/5) e3s/3 g3s/1 e3s d3s g3s f3s d3s (c3s) e3s g3s e3s d3s g3s f3s d3s | c3s d3s e3s f3s g3s a3s/3 b3s c4s c3e') re rq"
+    },
+    {
+      "number": "3",
+      "title": "Allegro",
+      "meter": "4/4",
+      "leftClef": "treble",
+      "right": "{mf} (c5s/1 g5s/5 d5s/2 g5s e5s/3 g5s f5s g5s e5s g5s f5s g5s e5s g5s d5s g5s | (c5s) g5s d5s g5s e5s g5s f5s g5s e5s g5s f5s g5s e5s g5s d5s g5s | (e5s/3) c5s g5s c5s f5s/4 c5s e5s c5s (d5s/3) g4s/1 f5s/5 g4s e5s/4 g4s d5s g4s | (c5s/2) d5s/4 c5s/3 b4s c5s/1 e5s/3 g5s e5s c5e') re rq",
+      "left": "[c4,e4]e re rq rq re [g3,b3,f4]e | [c4,e4]e re rq rq re [g3,b3,f4]e | [c4,e4]e re rq [g3,b3,f4]e re rq | [c4,e4]e re rq rh"
+    },
+    {
+      "number": "4",
+      "title": "Allegro",
+      "meter": "4/4",
+      "right": "{mf} [e4,g4,c5]e re rq rq re [f4,g4,b4]e | [e4,g4,c5]e re rq rq re [f4,g4,b4]e | [e4,g4,c5]e re rq rq re [d4,f4,g4]e | [c4,e4]e re rq rh",
+      "left": "(c3s/5 g3s/1 d3s/4 g3s e3s/3 g3s f3s g3s e3s g3s f3s g3s e3s g3s d3s g3s | (c3s) g3s d3s g3s e3s g3s f3s g3s e3s g3s f3s g3s e3s g3s d3s g3s | (c3s) g3s e3s/2 g3s d3s/3 g3s c3s/4 g3s b2s/3 g3s a2s/4 g3s b2s/3 g3s g2s/5 g3s | c3s/4 e3s/2 g3s e3s c3s e3s g3s e3s c3e) re rq"
+    },
+    {
+      "number": "5",
+      "title": "Allegro",
+      "meter": "6/8",
+      "tempo": {
+        "figure": "q."
+      },
+      "right": "{mf} (c5s/1 e5s/3 d5s/2 f5s/4 e5s/3 g5s/5 c5s e5s d5s f5s e5s g5s | f5s/1 a5s/3 g5s b5s a5s c6s f5s a5s g5s b5s a5s c6s | {f} c5s/1 e5s/3 d5s f5s e5s g5s g4s/1 b4s/3 a4s {dim.} c5s b4s d5s | c5s/1 d5s e5s f5s g5s e5s c5e) re re",
+      "left": "[c4,e4]e re re rq re | [f3,a3,c4]e re re rq re | [g3,c4,e4]e re re [g3,d4,f4]e re re | [c4,e4]e re re rq re"
+    },
+    {
+      "number": "6",
+      "title": "Allegro moderato",
+      "meter": "6/8",
+      "tempo": {
+        "figure": "q."
+      },
+      "right": "{mf} [e5,g5]e re {cresc.} re [c5,e5]e re re | [a5,c6]e re re [f5,a5]e re re | {f} [e5,g5]e re re [g4,b4]e {dim.} re re | c5e/4 re re rq re",
+      "left": "(c3s/5 e3s/3 d3s/4 f3s/2 e3s/3 g3s/1 c3s/5 e3s d3s f3s e3s g3s | f3s/5 a3s g3s b3s a3s c4s f3s a3s g3s b3s a3s c4s | @g g3s/5 c4s/2 e4s c4s e4s c4s g3s/5 d4s/2 f4s d4s f4s d4s | c4s/4 e4s/2 g4s e4s g4s e4s c4e) re re"
+    },
+    {
+      "number": "7",
+      "title": "Allegro",
+      "meter": "4/4",
+      "signature": ["bb"],
+      "right": "{p} (f4s/1 a4s/3 g4s f4s g4s b4s a4s g4s a4s c5s b4s a4s g4s b4s a4s g4s | (f4s) a4s g4s f4s g4s b4s a4s g4s a4s c5s b4s a4s g4s b4s a4s g4s | {cresc.} (f4s) g4s a4s b4s c5s/1 d5s e5s f5s e5s d5s f5s e5s g5s f5s e5s d5s | {f} c5s c6s/5 b5s a5s g5s b5s a5s g5s f5e') re rq",
+      "left": "a3q/5 c4q/3 f4q/1 c4q | a3q c4q f4q c4q | a3q rq @g [b3,f4]q/4 rq | [c4,f4,a4]e/5 re [c4,e4,b4]e re [f4,a4]e re rq"
+    },
+    {
+      "number": "8",
+      "title": "Allegro",
+      "meter": "4/4",
+      "leftClef": "treble",
+      "right": "{p} c5e/1 re c5e/2 re c5e/1 re c5e/2 re | c5h re ([e5,g5]e [d5,f5]e [c5,e5]e | [d5,f5]e') re [d5,f5]e re [d5,f5]e re [d5,f5]e re | [d5,f5]h re ([f5,a5]e [e5,g5]e [d5,f5]e | [c5,e5]q) rq re ([e5,g5]e [d5,f5]e [c5,e5]e | [f5,a5]q) rq re ([a5,c6]e [g5,b5]e [f5,a5]e) | re ([e5,g5]e [d5,f5]e [c5,e5]e) re ([d5,f5]e [c5,e5]e [b4,d5]e | c5e/2 e5e/4 g5e/5 e5e/4 c5q/2) rq",
+      "left": "([c4,e4]e [d4,f4]e [e4,g4]e [d4,f4]e [c4,e4]e [d4,f4]e [e4,g4]e [d4,f4]e | [c4,e4]e [d4,f4]e [e4,g4]e [d4,f4]e [c4,e4]e') re rq | @f ([g3,b3]e [a3,c4]e [b3,d4]e [a3,c4]e [g3,b3]e [a3,c4]e [b3,d4]e [a3,c4]e | [g3,b3]e [a3,c4]e [b3,d4]e [a3,c4]e [g3,b3]e') re rq | @g ([c4,e4]e [d4,f4]e [e4,g4]e [d4,f4]e [c4,e4]e') re rq | @f ([f3,a3]e [g3,b3]e [a3,c4]e [g3,b3]e [f3,a3]e') re rq | @g [g3,c4,e4]q/5 rq [g3,d4,f4]q rq | e4q g4q e4q rq // c4h c4q xq"
+    },
+    {
+      "number": "9",
+      "title": "Allegretto",
+      "meter": "4/8",
+      "signature": ["f#"],
+      "right": "{mf} (g4t/1 d5t/5 a4t/2 d5t b4t/3 d5t c5t d5t b4t d5t c5t d5t b4t d5t a4t d5t | (g4t) d5t a4t d5t b4t d5t c5t d5t b4t d5t c5t d5t b4t d5t a4t d5t | (g4t/1) b4t/2 {cresc.} d5t/3 g5t f5t g5t f5t g5t d5t/1 f5t/2 a5t/3 d6t c#6t d6t cn6t/4 d6t | b5t/3 d6t c6t b5t a5t c6t b5t a5t g5e') re",
+      "left": "g3t/5 d4t/1 a3t/4 d4t b3t/3 d4t c4t d4t b3t d4t c4t d4t b3t d4t a3t d4t | g3t d4t a3t d4t b3t d4t c4t d4t b3t d4t c4t d4t b3t d4t a3t d4t | @g g3t/5 b3t/4 d4t/2 g4t f4t g4t f4t g4t d4t/5 f4t/3 a4t/2 d5t c#5t d5t cn5t/2 d5t | b4t/3 d5t c5t b4t a4t c5t b4t a4t g4e re"
+    },
+    {
+      "number": "10",
+      "title": "Allegro vivace",
+      "meter": "4/4",
+      "right": "{mf} rs (g4s/1 [c5,e5]s g4s [c5,e5]s g4s [c5,e5]s g4s [c5,e5]s g4s [c5,e5]s g4s [c5,e5]s g4s [c5,e5]s g4s | [c5,e5]s_ g4s [b4,d5]s g4s [c5,e5]s g4s [b4,d5]s g4s [c5,e5]s g4s [b4,d5]s g4s [c5,e5]s g4s [b4,d5]s g4s) | rs (a4s/1 [d5,f5]s a4s [d5,f5]s a4s [d5,f5]s a4s [d5,f5]s a4s [d5,f5]s a4s [d5,f5]s a4s [d5,f5]s a4s | [d5,f5]s_ a4s [c5,e5]s a4s [d5,f5]s a4s [c5,e5]s a4s [d5,f5]s a4s [c5,e5]s a4s [d5,f5]s a4s [c5,e5]s a4s) | {f} rs (c5s/1 [f5,a5]s c5s/1 [f5,a5]s c5s [f5,a5]s c5s [f5,a5]s c5s [f5,a5]s c5s [f5,a5]s c5s [f5,a5]s c5s | rs c5s/1 [e5,g5]s c5s [f5,a5]s_ c5s [e5,g5]s c5s rs a4s/1 [d5,f5]s a4s [e5,g5]s_ a4s [d5,f5]s a4s | rs g4s/1 [c5,e5]s g4s [d5,f5]s_ g4s [c5,e5]s g4s rs f4s/1 [b4,d5]s f4s [b4,e5]s_ f4s [b4,d5]s f4s | rs e4s/1 [g4,c5]s e4s rs g4s/1 [c5,e5]s g4s [e4,c5]e) re rq",
+      "left": "c3e/5 re e3e/4 re g3e/2 re c4e/1 re | g3w/2 | d3e/5 re f3e/4 re a3e/2 re d4e/1 re | a3w/3 | f3e/5 re a3e/4 re c4e/2 re f4e/1 re | c4h/2 f3h/5 | g3h/1 g2h/5 | c3e/3 re c4e/1 re c3e/5 re rq"
+    },
+    {
+      "number": "11",
+      "title": "Allegro",
+      "meter": "4/4",
+      "signature": ["bb"],
+      "right": "{p} (d5s/2 c5s/1 d5s c5s d5s c5s d5s c5s d5s c5s d5s c5s d5s c5s d5s c5s | d5s/3 c5s/2 d5s c5s d5s c5s d5s c5s d5s c5s d5s c5s d5s c5s d5s c5s | d5s/4 c5s/3 d5s c5s d5s c5s d5s c5s d5s c5s d5s c5s d5s c5s d5s c5s | d5s/5 c5s/4 d5s c5s d5s c5s d5s c5s d5s c5s b4s a4s g4s a4s b4s c5s | (a4s/1) b4s a4s b4s c5s {cresc.} d5s c5s d5s c5s/1 d5s c5s d5s e5s f5s e5s f5s | e5s/1 f5s e5s f5s g5s a5s g5s a5s g5s/1 a5s g5s a5s b5s c6s b5s c6s | a5s/1 f6s/5 e6s f6s e6s f6s e6s f6s g5s/1 c6s/4 bn5s c6s b5s c6s b5s c6s | f5s/1 f6s/5 e6s f6s e6s f6s e6s f6s e6s f6s c6s/3 a5s/2 f5e) re",
+      "left": "a3q c4q a3q c4q // f3h f3h | b3q c4q b3q c4q // [e3,g3]h/5 [e3,g3]h | a3q c4q a3q c4q // f3h/4 f3h | e3q g3q/1 e3q g3q // c3h c3h | f3q [a3,c4]q f3q [a3,c4]q // f3h/5 f3h | g3q [b3,c4]q e3q [g3,c4]q // g3h/4 e3h/5 | f3q [a3,c4]q c3q [e3,b3]q // f3h/4 c3h/5 | f3q [a3,c4]q f3e re rq // f3h/4 f3e xe xq"
+    },
+    {
+      "number": "12",
+      "title": "Andante",
+      "meter": "2/4",
+      "signature": ["bb"],
+      "right": "{mf} (c5t5/1 d5t5/4 c5t5/3 bn4t5/2 c5t5/1 f5ev/4) {cresc.} (f5t5/1 g5t5/4 f5t5/3 e5t5/2 f5t5/1 a5ev/3) | (a5t5/1 bb5t5/4 a5t5/3 g#5t5/2 a5t5/1 c6ev/3) (c6t5/1 d6t5/4 c6t5/3 bn5t5/2 c6t5/1 f6ev/4) | {mf} (c5t5/1 d5t5/4 c5t5/3 bn4t5/2 c5t5/1 g5ev/5) {cresc.} (g5t5/1 a5t5/4 g5t5/3 f#5t5/2 g5t5/1 c6ev/4) | @8 (c5t5/1 d5t5/4 c5t5/3 bn4t5/2 c5t5/1 g5ev/5) (g5t5/1 a5t5/4 g5t5/3 f#5t5/2 g5t5/1 c6ev/4) | {f} (c6t5/2 d6t5/4 c6t5/3 bn5t5 c6t5 a5ev/1) (bb5t5/2 c6t5/4 b5t5/3 a5t5 b5t5 g5ev/1) | (a5t5/2 b5t5/4 a5t5/3 g#5t5 a5t5 f5ev/1) (gn5t5/2 a5t5/4 g5t5/3 f#5t5 g5t5 e5ev/1) | (fn5t5/2 g5t5/4 f5t5/3 e5t5/2 {dim.} f5t5/1 a5ev/3) (c6t5/2 d6t5/4 c6t5/3 bn5t5/2 c6t5/1 f6ev/4) | f5e/1 @0 re rq",
+      "left": "f3e [a3,c4]e f3e [a3,c4]e // f3q/5 f3q | f3e [a3,c4]e f3e [a3,c4]e // f3q f3q | e3e [g3,b3,c4]e e3e [g3,b3,c4]e // e3q/5 e3q | e3e [g3,b3,c4]e e3e [g3,b3,c4]e // e3q e3q | f3e [a3,c4]e b2e [d3,g3]e // f3q/4 b2q/5 | c3e [f3,a3]e c3e [g3,b3]e // c3q/5 c3q | f3e [a3,c4]e f3e [a3,c4]e // f3q/4 f3q | f3e [a3,c4]e f3e re // f3q f3e xe"
+    },
+    {
+      "number": "13",
+      "title": "Vivace",
+      "meter": "6/8",
+      "leftClef": "treble",
+      "tempo": {
+        "figure": "q."
+      },
+      "right": "{p_dolce} e5e'/2 f5e' g5e' &a5 g5e' f5e' e5e' | d5e'/1 e5e' f5e' &g5 f5e' e5e' d5e' | e5e'/3 d5e' c5e' c5e'/2 [b4,d5]e' [c5,e5]e' | ([c5,e5]q. [b4,d5]e) re re | e5e'/1 f5e' g5e' &a5 g5e' f5e' e5e' | {sf} a5e'/2 b5e' c6e' &d6 c6e' b5e' a5e' | {f} (g5e/1 c6e'/5) [c5,e5]e' ([b4,g5]e f5e') [b4,d5]e'/3 | c5e re re rq re",
+      "left": "(c4s/4 g4s d4s/3 g4s e4s/2 g4s e4s g4s d4s g4s c4s g4s | (b3s/5) g4s c4s/4 g4s d4s/3 g4s d4s g4s c4s g4s b3s g4s | (c4s) g4s d4s g4s e4s g4s e4s g4s d4s g4s c4s g4s | g3s g4s f#4s/3 g4s/1 f4s g4s f4s g4s a4s/2 g4s/1 fn4s d4s | (c4s) g4s d4s g4s e4s g4s e4s g4s d4s g4s c4s g4s | @f (f3s/5) c4s g3s c4s a3s c4s a3s c4s g3s c4s f3s c4s | g3s e4s c4s e4s c4s e4s g3s f4s d4s f4s d4s f4s // g3q./5 g3q. | @g c4s/4 e4s g4s e4s g4s e4s c4e') re re"
+    },
+    {
+      "number": "14",
+      "title": "Allegro",
+      "meter": "4/4",
+      "leftClef": "treble",
+      "right": "{p} (e5s/3 g5s/5 f5s g5s e5s/3 f5s d5s/2 e5s (c5s/1) c6s/5 b5s c6s a5s/3 b5s g5s/2 a5s | f5s/1 a5s/5 g5s a5s f5s g5s e5s f5s (d5s/1) f5s/5 e5s f5s d5s e5s c5s d5s | (b4s/1) d5s/5 c5s d5s b4s c5s a4s b4s (g4s/1) b4s/5 a4s b4s g4s a4s f4s g4s | e4s/1 g4s/5 f4s g4s e4s f4s d4s e4s (c4s/1) e4s/5 d4s e4s c4s d4s b3s c4s | {mf} (a3s/1) d4s/3 {cresc.} c#4s e4s d4s/1 f4s e4s g4s f4s/1 a4s g#4s b4s a4s/1 d5s/3 c#5s e5s | d5s/1 f5s e5s g5s f5s/1 a5s g#5s b5s @8 a4s/1 d5s/3 c#5s e5s d5s/1 e5s f5s d5s | {f} (a5s_/5) gn5s f5s e5s @0 d6s c6s/3 b5s a5s g5s/4 f5s e5s d5s c5s/3 b4s a4s b4s | c5s d5s c5s b4s c5s/1 e5s/2 g5s/3 c6s c5e') re rq",
+      "left": "[c4,g4]q/5 rq [e4,g4]q/3 rq | [d4,a4]q/4 rq @f [f3,a3]q/5 rq | [g3,d4]q/4 rq [b2,d3,g3]q/5 rq | [c3,g3]q/4 rq [e3,g3]q/2 rq | [f2,a2,d3]q/5 rq rh | [f3,a3,d4]q/5 rq rh | [g3,c4,e4]q/5 rq [g3,d4,f4]q rq | [c4,e4]q/3 rq rh"
+    },
+    {
+      "number": "15",
+      "title": "Estudo 15",
+      "meter": "4/4",
+      "leftClef": "treble",
+      "right": "{mf} (c5e/1 d5e e5e f5e/1 g5e a5e b5e c6e | a5e/3 f5e c6e a5e g5q') g5q' | (c6e/5 b5e a5e g5e f5e e5e/3 d5e c5e | e5e/3 c5e g5e/5 e5e d5q') d5q' | (c5e/1 d5e e5e f5e/1 g5e a5e b5e c6e | a5e/3 f5e c6e a5e g5q') g5q' | (g5e/2 c6e g5e e5e/1 d5e/2 g5e f5e d5e | c5e e5e g5e e5e c5h) :| |: {p} (d5e/1 e5e d5e e5e f5e d5e g5e f5e | e5e/1 f5e e5e f5e g5e c6e g5e e5e/2 | (d5e) e5e d5e e5e f5e d5e g5e f5e | e5e/1 c6e/5 b5e a5e g5e f5e e5e/3 d5e | {mf} (c5e) d5e e5e f5e/1 g5e a5e b5e c6e | a5e/3 f5e c6e a5e g5q') g5q' | (g5e/2 c6e g5e e5e/1 d5e/2 g5e f5e d5e | c5e e5e g5e e5e c5h) :|",
+      "left": "[c4,e4,g4]w/5 | [c4,f4,a4]h [c4,e4,g4]h | [c4,e4,g4]w | [c4,e4,g4]h [b3,f4,g4]h/5 | [c4,e4,g4]w/5 | [c4,f4,a4]h [c4,e4,g4]h | [g3,c4,e4]h/5 [g3,b3,f4]h | [c4,e4]w :| |: [b3,d4,g4]w/5 | [c4,e4,g4]w | [b3,d4,g4]w | [c4,e4,g4]w | [c4,e4,g4]w/5 | [c4,f4,a4]h [c4,e4,g4]h | [g3,c4,e4]h/5 [g3,b3,f4]h | [c4,e4]w :|"
+    },
+    {
+      "number": "16",
+      "title": "Allegro",
+      "meter": "3/4",
+      "right": "{f} [e5,g5]h re [c5,e5]e' | [d5,f5]h re [b4,d5]e' | [c5,e5]h re [g4,e5]e' | [f4,a4,d5]h/5 re [f4,a4,d5]e' | [e4,g4,cn5]h./5 | [d4,f4,g4,b4]h./5 | [e4,g4,c5]e'/5 (g4s/2 a4s b4s/1 c5s d5s e5s f5s/1 g5s a5s b5s | {sf} c6e') re [e4,g4,c5]e'/5 re rq",
+      "left": "rs (c3s/5 d3s e3s f3s g3s a3s/3 b3s c4e') re | rs (g2s/5 a2s b2s c3s d3s e3s/3 f3s g3e') re | rs (c2s/5 d2s e2s f2s g2s a2s/3 b2s c3e') re | rs (f2s/4 g2s a2s b2s c#3s/4 d3s e3s f3e') re | rs (g2s/4 a2s b2s cn3s b2s/4 c3s d3s e3s d3s/4 e3s f3s | g3s f#3s/3 g3s/1 f3s g3s f3s g3s a3s/2 g3s/1 fn3s e3s d3s | c3e') (f3s/2 e3s d3s/1 c3s b2s a2s g2s/1 f2s e2s d2s | c2e') re [c3,e3,g3]e'/4 re rq"
+    },
+    {
+      "number": "17",
+      "title": "Allegro",
+      "meter": "4/4",
+      "right": "{mf} [e4,c5]h re [c5,e5]e' [c5,e5]e' [c5,e5]e' | ([b4,d5]s/4 g4s a4s b4s c5s/1 d5s e5s f#5s g5q') rq | [b4,d5]h re [d5,fn5]e' [d5,f5]e' [d5,f5]e' | (e5s/3 c5s d5s e5s f5s/1 g5s a5s b5s c6q') rq | (f#5s/3 d5s e5s f5s {cresc.} g5s/1 a5s b5s c6s d6q') rq | (d6s/5 g5s a5s b5s c6s/1 d6s e6s f#6s g6q') rq | {f} (e6s/3 d6s c6s b5s/3 a5s g5s f#5s/4 e5s d5s c5s b4s/3 a4s g4s f#4s/3 e4s f4s | g4s/1 a4s b4s c5s/1 {dim.} d5s e5s f#5s g5s g4q') rq :| |: {p} (e5s>/5 a4s b4s c#5s d5s/1 e5s fn5s g5s a5q') rq | (f5s/3 d5s e5s f5s g5s/1 a5s b5s c#6s d6q') rq | (d5s>/5 g4s a4s b4s c5s/1 d5s e5s f5s g5q') rq | (e5s/3 c5s d5s e5s f5s/1 g5s a5s b5s c6q') rq | {mf} [e5,g5]h {cresc.} re [e5,g5,c6]e' [e5,g5,c6]e' [e5,g5,c6]e' | [f5,a5,c6]q rq re [a5,c6,f6]e' [a5,c6,f6]e' [a5,c6,f6]e' | {f} (e6s/3 g6s f6s e6s d6s c6s b5s/4 a5s g5s f5s e5s/3 d5s c5s b4s/3 a4s b4s | c5s/1 d5s e5s f5s/1 g5s a5s b5s c6s c5q') rq :|",
+      "left": "(c4s/1 c3s/5 d3s e3s f3s g3s a3s/3 b3s c4q') rq | g3q/3 rq re g2e'/5 b2e'/3 d3e' | (g3s g2s/5 a2s b2s c3s d3s e3s/3 f#3s g3q') rq | c3q/5 rq re c3e' e3e'/3 g3e' | [c3,d3,f#3,a3]h re [c3,d3,f3,a3]e' [c3,d3,f3,a3]e' [c3,d3,f3,a3]e' | [b2,d3,g3]h/5 re [b2,d3,g3]e' [b2,d3,g3]e' [b2,d3,g3]e' | [c3,e3,a3]h/5 [d3,a3,c4]h/5 | [g3,b3]h/3 re g3e'/1 fn3e' d3e' :| |: [c#3,e3,g3,a3]h/5 re [c3,e3,g3,a3]e' [c3,e3,g3,a3]e' [c3,e3,g3,a3]e' | [d3,f3,a3]h/5 re d3e'/4 f3e'/2 d3e'/4 | [b2,d3,fn3,g3]h/5 re [b2,d3,f3,g3]e' [b2,d3,f3,g3]e' [b2,d3,f3,g3]e' | [c3,e3,g3]q/5 rq re c3e'/5 e3e'/3 g3e'/2 | (c4s c3s d3s e3s f3s g3s a3s/3 b3s c4q') rq | (a3s/3 f3s g3s a3s bb3s c4s d4s/3 e4s f4q') rq | [g3,c4,e4]h/5 [g3,d4,f4]h | [c4,e4]h/3 c3q/5 rq :|"
+    },
+    {
+      "number": "18",
+      "title": "Allegro",
+      "meter": "4/8",
+      "signature": ["bb"],
+      "right": "{f} a4s/2 rs c5s/1 rs f5s/2 rs a5s/4 rs | (c6t/5 b5t) rs (a5t/3 g5t) rs (f5t/3 e5t) rs re | g4s/2 rs c5s/1 rs e5s/2 rs g5s/3 rs | (d6t/5 c6t) rs (b5t/3 a5t) rs (g5t/3 f5t) rs re | f5s/1 rs a5s/2 rs c6s/3 rs f6s/5 rs | {sf} (g6t/4 f6t) rs (e6t/2 d6t) rs (c6t>/4 b5t) rs (a5t/2 g5t) rs | (d6t>/5 c6t) rs (a5t/2 f5t) rs (c6t>/5 b5t) rs (g5t/2 e5t) rs | (f5t/3 g5t f5t e5t f5t/1 a5t c6t a5t f5e') re",
+      "left": "f3t/5 c4t a3t c4t f3t c4t a3t c4t f3t c4t a3t c4t f3t c4t a3t c4t | g3t/4 c4t b3t c4t g3t c4t b3t c4t g3t c4t b3t c4t g3t c4t b3t c4t | e3t/5 c4t b3t c4t e3t c4t b3t c4t e3t c4t b3t c4t e3t c4t b3t c4t | f3t/5 c4t a3t c4t f3t c4t a3t c4t f3t c4t a3t c4t f3t c4t a3t c4t | a3t/5 f4t c4t f4t a3t f4t c4t f4t a3t f4t c4t f4t a3t f4t c4t f4t | @g b3t/4 f4t d4t f4t b3t f4t d4t f4t b3t/5 g4t d4t g4t b3t g4t d4t g4t | c4t/5 a4t f4t a4t c4t a4t f4t a4t c4t b4t g4t b4t c4t b4t g4t b4t | [f4,a4]e [f4,a4]e [f4,a4]e re"
+    },
+    {
+      "number": "19",
+      "title": "Moderato",
+      "meter": "3/4",
+      "signature": ["bb"],
+      "right": "{f} re. (a3s/1 {legato} d4h>~/3 | d4e. c#4s e4h>~ | e4e. d4s f4h>~ | f4e. e4s/4 e4e./3 d4s d4e/3 c#4e) | re. (e4s/1 a4h>~/3 | a4e. g#4s bn4h>~ | b4e. a4s c5h | bn4e./3 d5s g#4e. b4s a4q) :| |: {sf} re. (e4s/1 c#5h/4 | d5e./5 a4s/1 e5e./4 a4s f5e. d5s) | {sf} re. (a4s/1 f#5h/4 | g5e./5 d5s/1 a5e./4 d5s b5e. g5s) | {ff} re. (e5s/1 c#6h/4 | re. f5s/1 d6h/5 | re. [f5,a5]s [e5,g5]e. {dim.} [d5,f5]s [e5,g5]e. [c#5,e5]s | d5h.) :|",
+      "left": "d3q../5 e3s f3e. d3s | e3q.. f3s g3e. e3s | f3q.. g3s a3e. f3s | g3q/1 g#3q/3 a3q | a3q../1 bn3s/4 cn4e. a3s | bn3q.. c4s d4e. b3s | c4q.. d4s e4e. f4s/2 | d4q/4 e4q/1 a3q/3 :| |: (gn3q../4 bb3s a3e. g3s/1 | f3q e3q d3q | cn3q..) (eb3s/2 d3e./1 c3s | b2q a2q g2q | g3q../1) b3s/2 a3e. g3s | g#3q../3 bn3s a3e. g3s | a3h/1 a2q | d3e./1 a2s/2 f2e. a2s d2q :|"
+    },
+    {
+      "number": "20",
+      "title": "Allegro moderato",
+      "meter": "4/4",
+      "right": "{p} e5q/4 e5q e5q e5q // (e5e3 c5e3/2 g4e3/1 e5e3 c5e3 g4e3 e5e3 c5e3 g4e3 e5e3 c5e3 g4e3 | f5q/5 e5q/4 d5q/4 d5q/5 // f5e3 d5e3/3 g4e3/1 e5e3 c5e3/2 g4e3/1 d5e3 b4e3 g4e3 (d5e3) b4e3 g4e3 | c5e3/4 g4e3/2 e4e3 c5e3 g4e3 e4e3 d5q/5 d5q // c5q c5q d5e3 b4e3/3 g4e3 d5e3 b4e3 g4e3 | d5q/4 f5q/5 e5q/4 e5q // d5e3 b4e3/2 g4e3 f5e3 b4e3 g4e3 e5e3 c5e3 g4e3 (e5e3) c5e3 g4e3 | d5q/3 d5q e5q/4 f#5q/5 // d5e3 c5e3 a4e3 d5e3 c5e3 a4e3 e5e3 c5e3 a4e3 f#5e3 c5e3 a4e3 | g5q/5 b5q/5 xh // g5e3 d5e3 b4e3 b5e3 g5e3 d5e3 re3 c5e3/1 e5e3/2 a5e3_/5 e5e3 c5e3 | xq {dimin.} xq xh // re3 b4e3/1 d5e3 g5e3_ d5e3 b4e3 re3 a4e3/1 c5e3 f#5e3_ c5e3 a4e3 | xh xq fn5q/4 // re3 b4e3/1 d5e3 g5e3_ d5e3 b4e3 g5e3 d5e3 b4e3) (f5e3 d5e3 b4e3 :| |: e5q/3 e5q e5q e5q // e5e3 d5e3 b4e3 e5e3 d5e3 b4e3 e5e3 d5e3 b4e3 e5e3 d5e3 b4e3 | e5q/4 a5q/5 c6q/5 a5q/5 // e5e3 c5e3 a4e3 a5e3 e5e3/2 c5e3 c6e3 a5e3/3 e5e3 (a5e3) e5e3 c5e3 | d5q/3 d5q d5q d5q // d5e3 c5e3 a4e3 d5e3 c5e3 a4e3 d5e3 c5e3 a4e3 d5e3 c5e3 a4e3 | d5q/4 g5q/5 b5q/5 g5q/5 // d5e3 b4e3/2 g4e3 g5e3 d5e3 b4e3 b5e3 g5e3/3 d5e3 (g5e3) d5e3 b4e3 | {mf} fn5q/4 {cresc.} f5q f5q e5q/3 // f5e3 d5e3 b4e3 f5e3 d5e3 b4e3 f5e3 d5e3 b4e3 e5e3 d5e3 b4e3 | e5q/4 a5q/5 c6q/5 a5q/5 // e5e3 c5e3 a4e3 a5e3 e5e3/2 c5e3 c6e3 a5e3/3 e5e3 a5e3 e5e3 c5e3 | xh {dim.} xh // re3 b4e3/1 d5e3/2 g5e3_/5 d5e3 b4e3 re3 a4e3/1 c5e3 f#5e3_ c5e3 a4e3 | xh xq (fn5q/4 // re3 b4e3/1 d5e3 g5e3_ d5e3 b4e3 g5e3 d5e3 b4e3) f5e3 d5e3 b4e3 | {dolce} e5q/3 e5q/2 e5q/3 e5q/2 | g5q_/4 f5q d5h/1) | (c5q/3 c5q/2 d5q/3 d5q/2 | f5h/4 e5h) | (f5q/1 c6q/5 bn5q a5q | g5q./2 e5e f5q./3 d5e | e5q./3 c5e d5q./3 b4e | c5q/2) ([e5,g5,c6]q>' [e5,g5,c6]q>') rq :|",
+      "left": "c4h/1 c4h/2 | b3q c4q g3h | c4h/1 g3h/4 | g3h/5 c4h/2 | d4h/1 d4h/2 | g4h/1 c4h/3 | d4h/1 d3h/5 | g3w/1 :| |: g#3h/3 g3h/2 | a3w | f#3h/3 f3h/2 | g3w | g#3h./3 g3q/2 | a3h./1 c4q/2 | d4h/1 d3h/5 | g3w/1 | @g (c4e3/4 e4e3 g4e3 c4e3 e4e3 g4e3 c4e3 e4e3 g4e3 c4e3 e4e3 g4e3 | b3e3/5 d4e3 g4e3 b3e3 d4e3 g4e3 b3e3 f4e3 g4e3 (b3e3) f4e3 g4e3 | c4e3/4 e4e3 g4e3 c4e3 e4e3 g4e3 b3e3 f4e3 g4e3 b3e3 f4e3 g4e3 | b3e3 d4e3 g4e3 b3e3 d4e3 g4e3 bb3e3/4 c4e3 g4e3 (b3e3) c4e3 g4e3 | @f a3e3/5 c4e3 f4e3 a3e3 c4e3 f4e3 f3e3/5 a3e3 c4e3 f3e3 a3e3 c4e3 | e3e3/5 g3e3 c4e3 e3e3 g3e3 c4e3 f3e3/5 a3e3 d4e3 f3e3 a3e3 d4e3 | g3e3/5 c4e3 e4e3 g3e3 c4e3 e4e3 g3e3 d4e3 f4e3 g3e3 d4e3 f4e3 | c4e3/4 e4e3 g4e3 c4e3 e4e3 g4e3 c4q) rq :|"
+    },
+    {
+      "number": "21",
+      "title": "Allegretto",
+      "meter": "2/4",
+      "signature": ["f#"],
+      "right": "{p} (b4t/1 c5t/2 c#5t/3 d5t/4 e5t_/5 d5t c5t/3 d5t/4 b4t/1 {cresc.} cn5t c#5t d5t e5t_ d5t c5t d5t | b4t cn5t c#5t d5t e5t_ d5t c5t d5t g4t/1 a4t b4t cn5t/1 d5t e5t f5t g5t) | {mf} (e5t/1 fn5t f#5t g5t/4 a5t_ g5t f5t g5t {cresc.} e5t fn5t f#5t g5t a5t_ g5t f5t g5t | e5t fn5t f#5t g5t a5t_ g5t f5t g5t c5t/1 d5t e5t f5t g5t/1 a5t b5t c6t) | {f} (b5t/1 c6t c#6t d6t/4 e6t_ d6t c6t d6t g5t/1 a5t a#5t b5t/4 cn6t_ b5t a5t b5t | an5t/1 a#5t b5t c6t/4 d6t_ c6t b5t c6t d5t/1 e5t fn5t f#5t g5t_ f5t e5t f5t | g5t/1 a5t a#5t b5t c6t_ b5t a5t b5t {dim.} d5t/1 e5t f5t g5t b4t/1 c5t c#5t d5t | g4e/1) re rq",
+      "left": "[g3,b3,d4]e/5 re [g3,b3,d4]e re | [g3,b3,d4]e re rq | [c3,e3,g3]e/5 re [c3,e3,g3]e re | [c3,e3,g3]e re rq | [d3,g3,b3]e/5 re [d3,g3,b3]e re | [d3,f3,c4]e re [d3,a3,c4]e re | [g3,b3]e/3 re rq | [g2,b2,d3]e/5 re rq"
+    },
+    {
+      "number": "22",
+      "title": "Allegro",
+      "meter": "4/4",
+      "leftClef": "treble",
+      "right": "g5w/5 // {fp} (c5s d5s e5s d5s c5s d5s e5s d5s c5e') e5e' c5e' e5e' | g5w/5 // {fp} (d5s e5s f5s e5s d5s e5s f5s e5s d5e') f5e' d5e' f5e' | {fp} (e5s/3 f5s g5s f5s e5s f5s g5s f5s e5e') [g5,e6]e' [f5,d6]e' [e5,c6]e' // c5h~ c5e xe xq | [d5,b5]e' [c5,a5]e' [b4,g5]e' [a4,f#5]e' [b4,g5]e' {p} [d5,fn5]e' [c5,e5]e' [b4,d5]e' | g5w/5 // {fp} (c5s d5s e5s d5s c5s d5s e5s d5s c5e') e5e' c5e' e5e' | {fp} (g5s/3 a5s b5s a5s g5s a5s b5s a5s g5e') b5e' g5e'/2 b5e'/4 // d5w | {f} (d6s/5 c6s b5s c6s d6e') b5e'/4 (c6s b5s a5s b5s c6e') a5e'/4 // g5h d5h | (g5s a5s b5s a5s g5s a5s b5s a5s g5e') g5e'/2 g5e'/3 g5e'/4 :| |: {mf} (fn5s/5 e5s d5s e5s {cresc._sempre} f5s e5s d5s e5s f5e') d5e' d5e' d5e'/2 // g4w | (g5s/5 f5s e5s f5s g5s f5s e5s f5s g5e') e5e' e5e' e5e'/2 // c5w | (a5s/5 g5s f#5s g5s a5s g5s f5s g5s a5e') f5e' f5e' f5e'/2 // c5w | (g5s/3 a5s b5s a5s g5s a5s b5s a5s g5e') g5e'/3 g5e'/2 g5e'/1 | {f} (fn6s/5 e6s d6s c6s b5s c6s d6s e6s f6s e6s d6s c6s b5s a5s/3 g5s f5s | e6s/5 d6s c6s b5s a5s g5s/3 f5s e5s d6s/5 c6s b5s a5s g5s f5s/3 e5s d5s | c6s/5 b5s a5s g5s f5s e5s/3 d5s c5s b5s/5 a5s g5s f5s e5s d5s/3 c5s b4s | c5s/3 d5s c5s b4s c5s/1 e5s g5s c6s c5q) rq :|",
+      "left": "(e4s/3 f4s g4s f4s e4s f4s g4s f4s e4e') g4e' e4e' g4e' // c4w/5 | @f (b3s/3 c4s d4s c4s b3s c4s d4s c4s b3e') d4e' b3e' d4e' // g3w/5 | (c4s/3 d4s e4s d4s c4s d4s e4s d4s c4q') rq | (d4q/1 d3q g3q'/2) rq | @g (e4s/3 f4s g4s f4s e4s f4s g4s f4s e4e') g4e' e4e' g4e' // c4w/5 | @f (b3s/3 c4s d4s c4s b3s c4s d4s c4s b3e') d4e' b3e' d4e' // g3w/5 | @g (b4s/1 a4s g4s a4s b4e') g4e'/2 (a4s g4s f#4s g4s a4e') f4e'/4 // d4h/5 d4h | (b4s/3 c5s d5s c5s b4s c5s d5s c5s b4q') rq // g4h/5 g4q xq :| |: @f (d4s/1 c4s b3s c4s d4s c4s b3s c4s d4e') b3e' b3e' b3e'/4 // g3w/5 | @g (e4s/3 f4s g4s f4s e4s f4s g4s f4s e4e') g4e' g4e' g4e'/2 // c4w/5 | (f#4s/3 g4s a4s g4s f4s g4s a4s g4s f4e') a4e' a4e' a4e'/2 // d4w/5 | (b4s/3 c5s d5s c5s b4s c5s d5s c5s b4h) // g4w/5 | @f [g3,b3,d4,fn4]h [b3,d4,f4,g4]q/5 [b3,d4,f4,g4]q | [c4,e4,g4]h/4 [f3,a3,d4]h/5 | [g3,c4,e4]h/5 [g3,d4,f4]h | [c4,e4]q [e4,g4]q [c4,e4]q rq :|"
+    },
+    {
+      "number": "23",
+      "title": "Allegretto",
+      "meter": "2/4",
+      "signature": ["f#"],
+      "right": "{p} re (g4s/1 b4s/2 d5e'/3) g5e' | d5h/3 | re (a4s/1 d5s/2 f5e'/4) a5e' | d5h/2 | re (b4s/1 d5s/2 g5e'/4) b5e' | re (d5s/1 g5s/2 b5e'/4) d6e' | (a5s/2 b5s c6s b5s a5s g5s f5s/3 e5s | d5s/1 e5s/3 d5s/2 e5s d5s c5s b4s/3 a4s | b4e') (g4s/1 b4s/2 d5e'/3) g5e' | d5h/3 | re (a4s/1 d5s/2 f5e'/4) a5e' | d5h/2 | re {mf} (b5s/3 d6s/5 c#6s b5s a5s g5s | f5s/2 a5s/4 g5s f5s e5s g5s/4 f5s e5s | d5s e5s f5s g5s/1 a5s b5s c#6s d6s | d5q) rq :| |: {f} [a4,cn5,d5,f5]h/5 | re [a4,c5,d5,f5]e' [a4,c5,d5,f5]e' [a4,c5,d5,f5]e' | [b4,d5,g5]h/5 | re [b4,d5,g5]e' [b4,d5,g5]e' [b4,d5,g5]e' | [d5,f5,a5]q/5 [d5,a5,c6]q>/5 | [d5,g5,b5]q>/4 [d5,g5,b5]q>/5 | [d5,f5,a5]q>/4 rq | R | {p} re (g4s/1 b4s/2 d5e'/3) g5e' | d5h/2 | re (e5s/1 g5s/2 c6e'/4) e6e' | c6h/3 | {f} (b5s/2 d6s/4 c#6s d6s cn6s/3 b5s/2 a5s g5s | f5s/2 g5s/1 a5s b5s @8 c5s/1 d5s e5s f5s | g5s/1 a5s b5s c6s d6s b5s d6s b5s | g5q) @0 rq :|",
+      "left": "[g3,b3,d4]q/5 rq | re [g3,b3,d4]e' [g3,b3,d4]e' [g3,b3,d4]e' | [f3,c4,d4]q/5 rq | re [f3,c4,d4]e' [f3,c4,d4]e' [f3,c4,d4]e' | [g3,b3,d4]q/5 rq | [g3,b3,d4]q/4 rq | [d3,f3,a3]q/5 rq | R | [g3,b3,d4]q/5 rq | re [g3,b3,d4]e'/4 [g3,b3,d4]e' [g3,b3,d4]e' | [f3,a3,d4]q/5 rq | re [f3,a3,d4]e' [f3,a3,d4]e' [f3,a3,d4]e' | [g3,b3,d4]q/4 rq | @g [a3,d4,f4]e/5 re [a3,c#4,g4]e re | [d4,f4]e re [d4,f4]e re | [d4,f4]q rq :| |: @f re (d3s/5 f3s/3 a3e'/2) d4e' | d3h | re (d3s g3s/3 b3e'/2) d4e' | d3h | re (d3s/4 e3s f3s d3s e3s f3s | g3s f3s e3s d3s/1 c3s b2s a2s g2s | d3e'/1) (d3s/2 c#3s d3s c3s d3s c3s | d3s e3s cn3s d3s b2s/4 c3s/1 a2s/3 b2s | g2q') rq | re [g3,b3,d4]e'/5 [g3,b3,d4]e' [g3,b3,d4]e' | [c4,e4]h | re [c3,e3,g3]e'/5 [c3,e3,g3]e' [c3,e3,g3]e' | [d3,g3,b3]e/5 re [d3,g3,b3]e re | [d3,a3,c4]e re [d3,a3,c4]e re | [g3,b3]e re [g3,b3]e re | [g3,b3]q rq :|"
+    },
+    {
+      "number": "24",
+      "title": "Allegro commodo",
+      "meter": "2/4",
+      "signature": ["f#", "c#"],
+      "leftClef": "treble",
+      "right": "{p} (d5s/1 e5s d5s e5s d5s e5s d5s e5s | f5s/3 g5s f5s g5s f5s g5s f5s g5s | (e5s/2) f5s e5s f5s e5s f5s e5s f5s | g5s/4 a5s g5s a5s g5s a5s g5s a5s | {cresc.} (g5s_/4) f5s g5s f5s g5s f5s g5s f5s | e5s/2 f5s g#5s a5s/1 b5s c6s d6s e6s | d6s c6s b5s a5s g#5s/2 a5s/3 b5s g5s | {f} a5q/1 a6e) re :| |: {p} (gn5s/4 f5s g5s f5s g5s f5s g5s f5s | e5s) (a4s/1 b4s c5s d5s/1 e5s f5s g5s | a5s/5 g5s a5s g5s a5s g5s a5s g5s | f5s) (d5s/1 e5s f5s g5s/1 a5s b5s c6s | {cresc.} d6s/5 c6s d6s c6s d6s c6s d6s c6s | d6s c6s b5s a5s/1 g#5s/4 f5s e5s d5s | c5s/2 e5s/4 d5s c5s b4s/1 d5s/4 c5s b4s | a4s) (a5s/5 gn5s a5s {dim.} f5s g5s e5s f5s | d5s e5s d5s e5s d5s e5s d5s e5s | d5s) (d6s/5 c#6s d6s {cresc.} c6s d6s c6s d6s | d5s/1 e5s d5s e5s d5s e5s d5s e5s | d5s) (d6s/5 c6s d6s c6s d6s c6s d6s | {f} @8 a4s/1 a5s/5 g5s f5s e5s d5s c5s/4 b4s | @0 a5s g5s f5s/3 e5s d5s c5s/3 b4s c5s | d5s/1 e5s f5s {dim.} g5s a5s a4s b4s c5s | d5q/1 d6e) re :|",
+      "left": "[f4,a4]h | [d4,a4]h/4 | [c4,a4]h | [e4,a4]h/3 | [d4,a4]h | [c4,a4]h | @f [e3,b3,d4]q [e3,b3,d4]q | [a3,c4]q. re :| |: @g e4s/2 d4s e4s d4s e4s d4s e4s d4s | c4q rq | f4s/2 e4s f4s e4s f4s e4s f4s e4s | d4q rq | b4s/2 a#4s b4s a4s b4s a4s b4s a4s | b4q/1 e4q | a4q/1 e4q/2 | [a3,c4]q rq | @f [f3,a3,d4]h/5 | [f3,a3,cn4]h | [g3,b3]h/4 | [g#3,b3,fn4]h/5 | @g [a3,d4,f#4]h/5 | [a3,e4,g4]h | [d4,f4]q [a3,e4,g4]q | [d4,f4]q. re :|"
+    },
+    {
+      "number": "25",
+      "title": "Allegro",
+      "meter": "4/4",
+      "signature": ["f#", "c#"],
+      "right": "{p} rq [f4,a4]e re [f4,a4]e re [f4,a4]e re | ([f4,d5]h [f4,a4]e) re rq | rq [b4,d5]e re [b4,d5]e re [b4,d5]e re | ([b4,g5]h [b4,d5]e) re rq | {mf} [d5,f5]w | [d5,f5,a5]q rq {f} [e5,g5,a5,c6]q/5 rq | [f5,a5,d6]e re {dim.} rq [f4,a4,d5]e/5 re rq | R",
+      "left": "(d3s/4 e3s f3s g3s f3s/4 g3s g#3s a3s d3s/4 e3s f3s gn3s f3s/4 g3s g#3s a3s | d3s/4 e3s f3s gn3s f3s/4 g3s g#3s a3s d3s/4 e3s f3s gn3s f3s/4 g3s g#3s a3s | (gn3s/4) a3s b3s cn4s b3s/4 c4s c#4s d4s g3s/4 a3s b3s cn4s b3s/4 c4s c#4s d4s | g3s/4 a3s b3s cn4s b3s/4 c4s c#4s d4s g3s/4 a3s b3s cn4s b3s/4 c4s c#4s d4s) | rs @g (a3s/5 b3s c#4s {cresc.} d4s e4s f4s/3 g4s a4s g#4s/2 gn4s/3 f4s/4 a4s/1 g#4s gn4s f4s | a4s/1 g#4s gn4s f4s a4s g#4s gn4s f4s a4s g4s f4s e4s a4s g4s f4s e4s | d4s a4s/1 g4s f4s e4s/1 d4s c4s b3s @f a3s d4s/1 c4s b3s a3s/1 g3s f3s e3s | d3s e3s f3s g3s a3s b3s/3 c4s d4s d3e') re rq"
+    },
+    {
+      "number": "26",
+      "title": "Allegro vivace",
+      "meter": "6/8",
+      "signature": ["f#", "c#"],
+      "leftClef": "treble",
+      "tempo": {
+        "figure": "q."
+      },
+      "right": "{p} (a5s/4 g#5s b5s a5s f5s d5s a5s/4 g5s b5s a5s f5s d5s | d6s/4 c6s e6s d6s b5s g5s d6s/4 c6s e6s d6s b5s g5s | (a5s/4) g#5s b5s a5s f5s d5s a5s/4 g5s b5s a5s f5s d5s | e5s/4 d#5s f5s e5s c5s a4s) (b4s c5s dn5s/1 e5s f5s g5s | {p} a5s/5 f5s/3 (d5s/1) c5s/2 e5s/4 d5s/1 {cresc.} a5s/5 f5s d5s c5s/2 e5s d5s/1 | g5s/5 e5s b4s a#4s/2 c5s b4s/1 g5s/5 e5s b4s a4s/2 c5s b4s/1 | f5s/5 d5s an4s g#4s/2 b4s a4s/1 e5s/5 c5s a4s g4s/2 b4s a4s/1 | d5s/2 a5s f5s d5s a4s/1 f4s/4 d4e') re re",
+      "left": "[d4,f4,a4]e/5 re re [d4,f4,a4]e re re | [d4,g4,b4]e re re [d4,g4,b4]e re re | [d4,f4,a4]e re re [d4,f4,a4]e re re | [a3,c4,g4]e/5 re re rq re | @f [f3,a3,d4]e/5 re re [f3,a3,d4]e re re | [g3,b3,e4]e/5 re re [g3,b3,e4]e re re | @g [a3,d4,f4]e/5 re re [a3,c4,gn4]e re re | [d4,f4]e/2 re re rq re"
+    },
+    {
+      "number": "27",
+      "title": "Allegro vivace",
+      "meter": "4/4",
+      "signature": ["f#"],
+      "right": "{p} d5s/4 d5s/3 d5s/2 d5s/1 b5e'/5 re c5s/4 c5s c5s c5s a5e'/5 re | b4s/4 b4s b4s b4s g5e'/5 re [b4,d5]h>/3 | d5s/4 d5s d5s d5s c6e' re d5s/4 d5s d5s d5s b5e' re | d5s/4 d5s d5s d5s a5e' re [f5,a5,d6]h>/5 | {p} d5s/4 d5s/3 d5s/2 d5s/1 {cresc.} g5s/4 g5s g5s g5s @8 b4s/4 b4s b4s b4s d5s/4 d5s d5s d5s | e5s/2 g5s f5s g5s a5s g5s f5s e5s/1 d#5s/2 e5s/3 f5s e5s dn5s/1 c5s/3 b4s c5s @0 | b5s/1 d6s/4 {dim.} d6s/3 d6s/2 g5s/1 b5s/4 b5s b5s a5s c6s/4 c6s c6s d5s f5s/4 f5s f5s | g5s/3 d5s/1 b4s/2 d5s/1 g5s/2 b5s/4 d6s b5s g5e re rq",
+      "left": "g3q [b3,d4]q f3q [a3,d4]q // g3h/4 f3h | g3q [b3,d4]q [b3,d4]q [b3,d4]q // g3w | f3q [a3,d4]q g3q [b3,d4]q // f3h g3h | d3q [f3,a3]q c3q [f3,a3]q // d3h/5 c3h/5 | b2q [d3,g3]q [d3,g3]q [d3,g3]q // b2w/5 | c3q [e3,a3]q c3q [e3,a3]q // c3h/5 c3h | d3q [g3,b3]q d3q [a3,c4]q // d3h/5 d3h | [g3,b3]e re [g3,b3]e re [g3,b3]e re rq"
+    },
+    {
+      "number": "28",
+      "title": "Allegro",
+      "meter": "4/4",
+      "signature": ["f#", "c#"],
+      "right": "{p} (d5e3/1 e5e3 f5e3 g5e3/1 a5e3 b5e3 a5e3 g5e3 f5e3/3 e5e3 d5e3 c5e3/2 | (d5e3/1) e5e3 f5e3 g5e3/1 a5e3 b5e3 a5e3 g5e3 f5e3/3 e5e3 d5e3 c5e3/2 | (d5e3/1) f5e3/3 e5e3 d5e3 f5e3 e5e3 d5e3 f5e3 e5e3 d5e3 e5e3 f5e3 | g5e3 a5e3 g5e3 f5e3 g5e3 f5e3 e5e) re rq | @8 (a4e3/1 b4e3 c5e3 d5e3/1 e5e3 f5e3 e5e3 d5e3 c5e3/3 b4e3 a4e3 g#4e3/2 | (a4e3/1) b4e3 c5e3 d5e3/1 e5e3 f5e3 e5e3 d5e3 c5e3/3 b4e3 a4e3 g#4e3/2 | (a4e3/1) b4e3 c5e3 d5e3/1 e5e3 f5e3 gn5e3 f5e3 a5e3 g5e3 f5e3 e5e3 | d5e3 a5e3 f5e3 d5e3 a5e3 f5e3 d5q) @0 rq :| |: {f} @8 (c6e3>/3 e6e3 d6e3 c6e3 b5e3 a5e3 g5e3/3 b5e3 a5e3 g5e3 f5e3 e5e3 | f5e3/3 a5e3 g5e3 {dim.} f5e3 e5e3 d5e3 f5e3 a5e3 g5e3 f5e3 e5e3 d5e3) @0 | (c6e3>/3 e6e3 d6e3 c6e3 b5e3 a5e3 g5e3/3 b5e3 a5e3 g5e3 f5e3 e5e3 | f5e3/3 a5e3 g5e3 {dim.} f5e3 e5e3 d5e3 f5e3 a5e3 g5e3 f5e3 e5e3 d5e3) | {p} (f5e3/3 e5e3 d5e3 {cresc.} f5e3 e5e3 d5e3 f5e3 e5e3 d5e3 a5e3/4 g5e3 f5e3 | e5e3 g5e3 f5e3 e5e3 g5e3 f5e3 e5e3 g5e3 f5e3 e5e3 g5e3 b5e3 | a5e3/4 g#5e3 b5e3 {dim.} a5e3 gn5e3 f5e3 g5e3/4 f5e3 a5e3 g5e3 f5e3 e5e3 | d5e3 a5e3/5 f5e3 d5e3 a5e3 f5e3 d5q) rq :|",
+      "left": "[d4,f4]q/2 a3q/5 [e4,g4]q a3q | [d4,f4]q a3q [e4,g4]q a3q | [d4,f4]q a3q [d4,f4]q a3q | [c4,e4]q/3 a3q [c4,e4]q a3q | [c4,e4,g4]q a3q [c4,e4,g4]q a3q | [d4,f4]q a3q [d4,f4]q a3q | [c4,e4,g4]q a3q [c4,e4,g4]q a3q | [d4,f4]q [d4,f4]q [d4,f4]q rq :| |: [c4,e4]q/3 a3q [c4,e4]q a3q | [d4,f4]q a3q [d4,f4]q a3q | [c4,e4]q a3q [c4,e4]q a3q | [d4,f4]q a3q [d4,f4]q a3q | [f3,a3,d4]q/5 [f3,a3,d4]q [f3,a3,d4]q [f3,a3,d4]q | [g3,b3,e4]q/5 [g3,b3,e4]q [g3,b3,e4]q [g3,b3,e4]q | [a3,d4,f4]q/5 [a3,d4,f4]q [a3,c4,g4]q [a3,c4,g4]q | [d4,f4]q [d4,f4]q [d4,f4]q rq :|"
+    },
+    {
+      "number": "29",
+      "title": "Allegro",
+      "meter": "4/8",
+      "signature": ["f#", "c#"],
+      "right": "{f} [f5,a5]q~/5 [f5,a5]s [d5,f5]s'/4 [d5,f5]s' [d5,f5]s' | [f5,a5]q~/5 [f5,a5]s [d5,f5]s'/4 [d5,f5]s' [d5,f5]s' | [e5,g5]q~/5 [e5,g5]s [c5,e5]s'/4 [c5,e5]s' [c5,e5]s' | [d5,f5]q rt (a4t/1 b4t c5t d5t/1 e5t f5t g5t | [f5,a5]q~ [f5,a5]s) [d5,f5]s'/3 [d5,f5]s' [d5,f5]s' | [f5,a5]q~/4 [f5,a5]s [d5,f5]s'/3 [d5,f5]s' [d5,f5]s' | [c5,e5]q~/4 [c5,e5]s [c5,a5]s'/5 [e5,c6]s'_/4 [d5,b5]s'/5 | [c5,a5]q/5 rq :| |: (a4t/1 b4t c5t d5t/1 e5t f5t gn5t a5t g5e') re | (f5t/3 d5t e5t f5t g5t/1 a5t b5t c6t d6e') re | (a4t/1 b4t c5t d5t/1 e5t f5t g5t a5t g5e') re | (f5t/3 d5t e5t f5t g5t/1 a5t b5t c6t @8 d5t a4t/1 b4t c5t d5t/1 e5t f5t g5t | {sf} [f5,a5]q~ [f5,a5]s) [d5,f5]s'/4 [d5,f5]s' [d5,f5]s' | {sf} [a4,f5]q~/5 [a4,f5]s [f4,d5]s'/4 [f4,d5]s' [f4,d5]s' | rt (a5t/5 g#5t a5t gn5t/4 f5t e5t d5t @0 c6t/4 b5t a5t g5t f5t/3 e5t d5t c5t/2 | d5t/1 e5t f5t g5t/1 a5t b5t c6t d6t d5e') re :|",
+      "left": "rt (d3t/5 e3t f3t g3t a3t b3t/3 c4t d4s') rs re | rt (d3t/5 e3t f3t g3t a3t b3t/3 c4t d4s') rs re | rt (a2t/5 b2t c3t d3t e3t f3t/3 g3t a3s') rs re | rt (d2t/5 e2t f2t g2t a2t b2t/3 c3t d3s') rs re | rt (d3t/5 e3t f3t g3t a3t b3t/3 c4t d4s') rs re | rt (d3t/5 e3t f3t g3t a3t b3t/3 c4t d4s') rs re | rt (e3t/5 f3t g#3t a3t b3t c4t/3 d4t e4e') e3e' | rt (a3t/1 g#3t f3t e3t/1 d3t c3t b2t a2e') re :| |: [a3,c4,e4]e re (c4t/3 d4t e4t d4t c4t a3t b3t c4t | d4e') re (d4t/1 c4t b3t a3t/1 g3t f3t e3t d3t | a3e') re (c4t/3 d4t e4t d4t c4t a3t b3t c4t | d4e') re rq | rt (d3t/5 e3t f3t g3t a3t b3t/3 c4t d4s') rs re | rt (d2t/5 e2t f2t g2t a2t b2t/3 c3t d3s') rs re | [a2,d3,f3]e/5 re [a2,e3,g3]e re | [d3,f3]e' [d3,f3]e' [d3,f3]e' re :|"
+    },
+    {
+      "number": "30",
+      "title": "Allegro vivo",
+      "meter": "2/4",
+      "signature": ["f#", "c#"],
+      "right": "{ff_marcato} [f4,a4,d5]ev/5 rs [f4,a4,d5]sv [f4,a4,d5]ev rs [f4,a4,d5]sv/4 | [a4,d5,f5]e/5 rs [a4,d5,f5]s [a4,d5,f5]e rs [a4,d5,f5]s/4 | [d5,f5,a5]e/5 rs [d5,f5,a5]s [d5,f5,a5]e rs [d5,f5,a5]s/4 | {sf} [f5,a5,d6]h/5 | [e5,a5,c6]e>/4 rs [e5,a5,c6]s [e5,a5,c6]e rs [e5,a5,c6]s/5 | [d5,g#5,b5]e/4 {dim.} rs [d5,g5,b5]s [d5,g5,b5]e rs [d5,g5,b5]s/5 | [c5,e5,a5]e/4 rs [c5,e5,a5]s [c5,e5,a5]e rs [c5,e5,a5]s/5 | {sf} [c5,e5,a5]h | [b4,e5,gn5]e>/5 rs [b4,e5,g5]s [b4,e5,g5]e rs [b4,e5,g5]s/4 | [e5,g5,b5]e/5 rs [e5,g5,b5]s [e5,g5,b5]e rs [e5,g5,b5]s/4 | [g5,b5,e6]e/5 rs [g5,b5,e6]s [g5,b5,e6]e rs [g5,b5,e6]s/4 | {sf} [a5,e6,g6]h/5 | [a5,d6,f6]e>/4 rs [a5,d6,f6]s [a5,d6,f6]e rs [a5,d6,f6]s/5 | [g5,c6,e6]e>/4 rs [g5,c6,e6]s {dim.} [g5,c6,e6]e rs [g5,c6,e6]s/5 | [f5,d6]e/4 (d6s/5 a5s/3 f5s d5s a4s/3 f4s | d4e') re rq",
+      "left": "d3e/5 re d4e re | d3e re d4e re | d3e re d4e re | d3e re d4e re | e3e/5 re e4e re | e3e re e4e re | a2e/5 re a3e re | a2e re a3e re | e3e/5 re e4e re | e3e re e4e re | e3e re e4e re | c3e/5 re c4e re | d3e/5 re d4e re | a2e/5 re a3e re | d3e/5 re d4e re | d3e' re rq"
+    },
+    {
+      "number": "31",
+      "title": "Molto Allegro",
+      "meter": "3/8",
+      "right": "{p_leggiermente} c4t/1 e4t/2 g4t/3 c5t e4t/1 g4t/2 c5t/4 e5t g4t/1 c5t/2 e5t/4 g5t | c5t e5t g5t/3 c6t @8 e4t g4t c5t/4 e5t g4t c5t e5t/4 g5t | {cresc.} f5t e5t d5t c5t b4t/2 c5t/1 d5t e5t f5t/1 g5t a5t b5t | {f} c6ev g5ev re @0 | {p} g4t/1 b4t/2 d5t/3 g5t b4t/1 d5t/2 g5t/4 b5t d5t/1 g5t/2 b5t/4 d6t | @8 g4t b4t d5t/3 g5t b4t d5t g5t/4 b5t d5t g5t b5t/4 d6t | c6t b5t a5t g5t f#5t/4 e5t d5t c5t b4t/3 a4t g4t f#4t/2 | g4ev/1 g5ev re @0 :| |: {f} @8 d6t/5 b5t/4 g5t d5t b5t/5 g5t/4 d5t b4t g5t/5 d5t/3 b4t g4t @0 | d6t b5t/4 g5t d5t b5t g5t/4 d5t b4t g5t d5t/3 b4t g4t | fn5t/5 e5t d5t c5t b4t a4t/4 g4t f4t e4t f4t g4t f4t | e4ev c5ev re | {ff} g6t/5 e6t/4 c6t g5t e6t c6t/4 g5t e5t c6t g5t/3 e5t c5t | c6t a5t/4 f5t c5t a5t f5t/4 c5t a4t f5t c5t/3 a4t f4t | e5t/5 g4t/1 a4t b4t c5t/1 d5t e5t f5t/1 g5t a5t b5t g5t | c6ev c4ev/2 re :|",
+      "left": "[c3,e3,g3]e/5 re re | [c3,e3,g3]e re re | [d3,f3,g3]e/4 [d3,f3,g3]e [d3,f3,g3]e | [e3,g3]e [e3,g3]e re | [b2,d3,g3]e/5 re re | [b2,d3,g3]e re re | [d3,a3,c4]e/5 [d3,a3,c4]e [d3,a3,c4]e | [g3,b3]e [g3,b3]e re :| |: [g3,b3,d4]e/5 re re | [g3,b3,d4]e re re | [b2,d3,g3]e/5 [b2,d3,g3]e [b2,d3,g3]e | [c3,e3,g3]e/4 [c3,e3,g3]e re | [e3,g3,c4]e/5 re re | [f3,a3,c4]e/4 re re | [g3,c4,e4]e/5 [g3,c4,e4]e [g3,d4,f4]e | [c4,e4]ev c2ev/5 re :|"
+    },
+    {
+      "number": "32",
+      "title": "Allegro",
+      "meter": "4/4",
+      "right": "{f} rs (c4s/1 d4s e4s f4s/1 g4s a4s b4s c5s/1 d5s e5s f5s/1 g5s a5s b5s c6s | b5s/3 a5s g5s a5s b5s c6s/1 d6s e6s f6e') re rq | {sf} rs @8 (d6s/5 c6s b5s a5s g5s f5s/4 e5s @0 d6s c6s b5s/4 a5s g5s f5s e5s/3 d5s | e5s d5s e5s f5s g5s f5s e5s d5s c5e') re rq | {mf} (f#5s/3 g5s f5s e5s d5s e5s f5s g5s a5e') re rq | (b5s/3 c6s b5s a5s g5s a5s b5s c6s d6e') re rq | (d5e/1 b5e/5 g5e/4 d5e/2 b4e/1 d5e/5 c5e a4e | g4e) re [b4,d5,g5]e re [b4,d5,g5]e re rq :| |: {f} rs (fn5s/1 g5s a5s b5s/1 c6s d6s e6s f6s e6s d6s c6s b5s a5s/4 g5s f5s) | rs (e5s/1 f5s g5s a5s/1 b5s c6s d6s e6s d6s c6s b5s a5s g5s/4 f5s e5s) | rs (d5s/1 e5s f5s g5s/1 a5s b5s c6s d6s c6s b5s a5s g5s f5s/4 e5s d5s) | rs (c5s/1 d5s e5s f5s/1 g5s a5s b5s c6s b5s a5s g5s f5s e5s/3 d5s c5s | [f5,a5]h/4) ([f5,a5]q [f5,a5]q | [e5,g5]h) rs (e5s/1 f5s g5s a5s/1 b5s c6s d6s | e6e c6e/4 g5e/2 {dim.} e5e g5e/5 f5e d5e b4e | c5e') re [e5,g5,c6]e re [e5,g5,c6]e re rq :|",
+      "left": "[c3,e3,g3]w/5 | [d3,f3,g3]e re [d3,f3,g3]e re [d3,f3,g3]e re rq | [b2,d3,g3]w/5 | [c3,e3,g3]e re [c3,e3,g3]e re [c3,e3,g3]e re rq | d3s/5 c4s a3s c4s d3s c4s a3s c4s d3s c4s a3s c4s d3s c4s a3s c4s | d3s b3s g3s b3s d3s b3s g3s b3s d3s b3s g3s b3s d3s b3s g3s b3s | d3s b3s g3s b3s d3s b3s g3s b3s d3s b3s g3s b3s d3s c4s f#3s c4s | g3s/4 d4s b3s d4s g3s d4s b3s d4s g3e re rq :| |: @g [b3,d4,g4]h/5 [b3,d4,g4]q [b3,d4,g4]q | [c4,e4,g4]h [c4,e4,g4]q [c4,e4,g4]q | @f [g3,b3,f4]h/5 [g3,b3,f4]q [g3,b3,f4]q | [c4,e4]e re [c4,e4]e re [c4,e4]e re rq | rs (f2s/5 g2s a2s b2s c3s d3s/3 e3s f3s g3s/4 a3s b3s c4s d4s/3 e4s f4s) | rs @g (c4s/5 d4s e4s f4s g4s a4s/3 b4s c5e') re rq | @f g3s/5 e4s c4s e4s g3s e4s c4s e4s g3s f4s d4s f4s g3s f4s d4s f4s | @g c4s/4 g4s e4s g4s c4s g4s e4s g4s c4e re rq :|"
+    },
+    {
+      "number": "33",
+      "title": "Allegro ma non troppo",
+      "meter": "3/4",
+      "right": "{p} re (e5s3/1 g5s3/4 f5s3/3 e5ev/2) (e5s3/1 g5s3/4 f5s3 e5ev) (e5s3/1 g5s3/4 f5s3 | e5ev) &g#5 a5ev {sf} e5h/2 | re (e5s3/1 gn5s3/4 f5s3/3 e5ev/2) (e5s3/1 g5s3/4 f5s3 e5ev) c6ev/3 | b5ev &d#6 e6ev {sf} e5h/1 | re (e5s3/1 gn5s3/4 f5s3/3 {cresc.} e5ev/2) (e5s3/1 g5s3/4 f5s3 e5ev) (e5s3/1 g5s3/4 f5s3 | e5ev) &g#5 a5ev {sf} e5q./2 c6ev/5 | {f} b5ev/4 (b5q>/5 a5s g5s f#5s a5s g5s f5s | e5s/1 g5s/4 f#5s g5s {dim.} e5s g5s f5s g5s e5e/2) re :| |: {p} re (e5s3/1 gn5s3/4 fn5s3/3 e5ev/2) (e5s3/1 g5s3/4 f5s3 e5ev) b5ev/3 | &e5 c6ev/4 (c6s/5 b5s {sf} a5h) | re (e5s3/1 gn5s3/4 f5s3 e5ev) (e5s3/1 g5s3/4 f5s3 e5ev) b5ev/3 | &e5 c6ev/4 (c6s/5 b5s {sf} a5h) | re (a5s3/1 cn6s3/4 bb5s3 a5ev) {cresc.} (a5s3/1 c6s3/4 b5s3 a5ev) e6ev/3 | &a5 f6ev/4 {sf} (f6q/5 e6s d6s {dim.} c6s bn5s d6s b5s | {p} e6ev/4) (e6s3/5 c6s3/4 a5s3 e5ev>) &e5 c6ev/4 e5ev> &e5 b5ev/3 | (a5s/2 c6s b5s c6s a5s c6s b5s c6s a5e) re :|",
+      "left": "[a3,c4]ev/3 [a3,c4]ev [a3,c4]ev [a3,c4]ev [a3,c4]ev [a3,c4]ev | {sempre_staccato} [a3,c4]e [a3,c4]e [a3,c4]e [a3,c4]e [a3,c4]e [a3,c4]e | [a3,c4]e [a3,c4]e [a3,c4]e [a3,c4]e [a3,c4]e [a3,c4]e | [e3,g#3,b3]e [e3,g3,b3]e [e3,g3,b3]e [e3,g3,b3]e [e3,g3,b3]e [e3,g3,b3]e | [a3,c4]e/3 [a3,c4]e [a3,c4]e [a3,c4]e [a3,c4]e [a3,c4]e | [a3,c4]e [a3,c4]e [a3,c4]e [a3,c4]e [a3,c4]e [a3,c4]e | @g [b3,e4,gn4]e/5 [b3,e4,g4]e [b3,e4,g4]e [b3,e4,g4]e [b3,d#4,a4]e [b3,d4,a4]e | [e4,g4]e/4 [e4,a4]e [e4,g4]e [e4,a4]e [e4,g4]e re :| |: [e4,g#4,b4,d5]e/5 [e4,g4,b4,d5]e [e4,g4,b4,d5]e [e4,g4,b4,d5]e [e4,g4,b4,d5]e [e4,g4,b4,d5]e | [a4,c5]e/3 [a4,c5]e [a4,c5]e [a4,c5]e [a4,c5]e [a4,c5]e | [e4,g#4,b4,d5]e [e4,g4,b4,d5]e [e4,g4,b4,d5]e [e4,g4,b4,d5]e [e4,g4,b4,d5]e [e4,g4,b4,d5]e | [a4,c5]e/3 [a4,c5]e [a4,c5]e [a4,c5]e [a4,c5]e [a4,c5]e | [a3,c#4,e4,gn4]e/5 [a3,c4,e4,g4]e [a3,c4,e4,g4]e [a3,c4,e4,g4]e [a3,c4,e4,g4]e [a3,c4,e4,g4]e | [d4,f4]e/3 [d4,f4]e [d4,f4]e [d4,f4]e @f [d3,f3,bn3]e/5 [d3,f3,b3]e | [e3,a3,c4]e/5 [e3,a3,c4]e [e3,a3,c4]e [e3,a3,c4]e [e3,g#3,d4]e [e3,g3,d4]e | [a3,c4]e/4 [a3,d4]e [a3,c4]e [a3,d4]e [a3,c4]e re :|"
+    },
+    {
+      "number": "34",
+      "title": "Allegro",
+      "meter": "4/4",
+      "right": "{p} c5s/4 c5s/3 c5s/2 g4s/1 e5s/4 e5s/3 e5s/2 c5s/1 g5s/4 g5s g5s e5s c6s/4 c6s c6s g5s | e6s/4 e6s e6s c6s g6s/4 g6s g6s e6s g6s_/4 f6s e6s f6s d6e/1 re | b4s/4 b4s b4s g4s d5s/4 d5s d5s b4s g5s g5s g5s d5s b5s b5s b5s g5s | d6s d6s d6s b5s f6s f6s f6s d6s f6s_/4 e6s d6s e6s c6e/1 re | c5s/4 c5s c5s g4s {cresc.} e5s e5s e5s c5s g5s g5s g5s e5s c6s c6s c6s g5s | e6s e6s e6s c6s @8 g5s g5s g5s e5s g5s_/4 f#5s e5s f5s d5e/1 re @0 | {f} @8 (d6s/5 c6s b5s a5s g5s f#5s/4 e5s d5s @0 c6s b5s/3 a5s g5s f#5s/4 e5s d5s c5s | b4s_/3 a4s {dim.} g4s f#4s/3 e4s d4s e4s f4s g4q/1 g5e) re :| |: {p} g4s/4 g4s/3 g4s/2 g4s/1 b4s/4 b4s b4s b4s d5s/4 d5s d5s d5s d5s/4 d5s d5s d5s | a5s/4 a5s a5s a5s d6s/4 d6s d6s d6s b5s/4 b5s b5s b5s b5s b5s b5s b5s | d6s/4 d6s d6s d6s g6s/4 g6s g6s g6s e6s/4 e6s e6s e6s c6s/4 c6s c6s c6s | a5s/4 a5s a5s a5s d6s/4 d6s d6s d6s g5s/4 f#5s a5s/5 g5s fn5s e5s f5s d5s | {p} c5s/4 c5s c5s g4s {cresc.} e5s/4 e5s e5s c5s g5s/4 g5s g5s e5s c6s/4 c6s c6s g5s | @8 e5s/4 e5s e5s c5s g5s/4 g5s g5s e5s g5s_/4 f5s e5s f5s d5e/1 re @0 | {f} @8 (f6s/4 e6s d6s c6s b5s/4 a5s g5s f5s e5s/3 d5s c5s b4s/4 @0 a5s g5s f5s e5s/3 | {dim.} d5s c5s b4s/4 a4s g4s f4s e4s/3 d4s c4q c5e) re :|",
+      "left": "e4h/1 e4h // c4q/2 g3q c4q g3q | e4h d4h // c4q g3q b3q g3q | d4h d4h // b3q g3q b3q g3q | d4h e4h // b3q g3q c4q g3q | e4h e4h // c4q g3q c4q g3q | e4h c4q d4q // c4q g3q a3h | [b2,d3,g3]h/5 [c3,e3,a3]h/5 | [d3,a3,c4]h/5 [g3,b3]q. re :| |: b3q/3 d4q c4q d4q // g3h/5 f#3h | c4q d4q b3q/2 d4q // f#3h g3h/4 | d3q g3q e3q a3q // b2h/5 c3h/5 | f#3q c4q b3q. re // d3h/5 g3q. xe | e3q g3q e3q g3q // c3h/5 c3h | e3q g3q d3q g3q // c3h b2h/5 | [b2,d3,g3]h/5 [c3,e3,g3]h/4 | [f2,a2,d3]q/5 [g2,b2,f3]q/5 [c3,e3]q./2 re :|"
+    },
+    {
+      "number": "35",
+      "title": "Allegro vivo e scherzando",
+      "meter": "4/8",
+      "signature": ["f#"],
+      "right": "{pp_leggiermente} rt (d4t/1 b4t/4 g4t/2 d5sv/5) rs rt (g4t/1 d5t/3 b4t g5sv) rs | rt (a4t/1 f5t/4 d5t a5sv) rs rt (d5t/1 a5t/3 f5t d6sv) rs | @8 rt (g4t/1 d5t/3 b4t g5sv) rs rt (b4t/1 g5t/4 d5t b5sv) rs | rt (d5t/1 a5t/3 f5t d6sv) @0 rs rq | rt (g4t/1 d5t/3 b4t g5sv) rs rt (b4t/1 g5t/4 d5t b5sv) rs | rt (a4t/1 f5t/4 d5t a5sv) rs rt (d5t/1 a5t/3 f5t d6sv) rs | @8 rt (a4t/1 f5t/4 d5t a5sv) rs rt (a4t/1 e5t/3 c#5t/2 a5sv) rs | rt (d6t/5 a5t/3 f5t d5sv) d5sv/2 @0 &d5 cn5sv b4sv c5sv a4sv :| |: [a5,c6]sv/5 rs rs ([a5,c6]s' [d5,a5]s'/4) rs rs ([d5,a5]s' | [g5,b5]s') rs rs ([g5,b5]s' [b4,g5]s'/4) rs rs ([b4,g5]s' | [c5,a5]s') rs rs ([c5,a5]s' [c5,f5]s'/4) rs rs ([c5,f5]s' | [b4,g5]s') rs re rq | rt @8 (e4t/1 c5t/4 g4t e5sv) rs rt (e5t/1 c6t/4 g5t e6sv) rs | rt (d5t/1 b5t/4 g5t d6sv) rs rt (c5t/1 a5t/4 e5t c6sv) rs | rt (b4t/1 g5t/4 d5t b5sv) rs rt (a4t/1 f5t/4 d5t a5sv) rs |1 rt (g5t/5 f5t e5t d5t c5t b4t/3 a4t g4sv) @0 d5sv/1 g5sv/2 b5sv/4 :|2 @8 rt (g5t/5 f5t e5t d5t c5t b4t/3 a4t g4ev/1) re @0",
+      "left": "[b2,g3]sv/5 rs rs ([b2,g3]s' [b2,g3]s') rs rs ([b2,g3]s' | [d3,a3]s'/4) rs rs ([d3,a3]s' [d3,a3]s') rs rs ([d3,a3]s'/5 | [g3,b3]s') rs rs ([g3,b3]s' [g3,b3]s') rs rs ([g3,b3]s' | [d3,a3]s') rs rs [g3,b3]sv/3 [a3,c4]sv/2 [g3,b3]sv [a3,c4]sv [d3,a3]sv/4 | [b2,g3]sv/5 rs rs ([b2,g3]s' [b2,g3]s') rs rs ([b2,g3]s' | [d3,a3]s'/4) rs rs ([d3,a3]s' [d3,a3]s') rs rs ([d3,a3]s'/5 | [a3,d4,f4]s'/5) rs rs ([a3,d4,f4]s' [a3,e4]s'/4) rs rs ([a3,e4]s'/4 | [f3,d4]s'/5) rs re rq :| |: rt (d2t/5 f2t/3 a2t d3sv) rs rt (d3t/5 f3t/3 a3t d4sv) rs | rt (g2t/5 b2t/4 d3t g3sv) rs rt (g3t/5 b3t/4 d4t g4sv) rs | rt (d3t/5 f3t/3 a3t d4sv) rs rt @g (d4t/5 f4t/3 a4t d5sv) rs | @f rt (g2t/5 a2t b2t c3t d3t e3t/3 f3t g3t a3t/4 b3t c4t @g d4t e4t/3 f4t g4t | c4s'/5) rs rs ([c4,g4]s' [c4,g4]s') rs rs ([c4,g4]s'/4 | [b3,g4]s') rs rs ([b3,g4]s' [c4,e4,a4]s'/5) rs rs ([c4,e4,a4]s' | [d4,g4,b4]s'/5) rs rs ([d4,g4,b4]s' [d4,f4,c5]s') rs rs ([d4,f4,c5]s' |1 [g4,b4]s') rs re rq :|2 [g4,b4]s' rs re re @f g1ev/5"
+    },
+    {
+      "number": "36",
+      "title": "Allegro",
+      "meter": "6/8",
+      "leftClef": "treble",
+      "tempo": {
+        "figure": "q."
+      },
+      "right": "{p_staccato} [c5,e5]e'/2 [e5,g5]e'/3 [g5,c6]e'/4 [c6,e6]e'/5 re re | [e5,g5]e'/2 [g5,c6]e'/3 [c6,e6]e'/4 [e6,g6]e'/5 re re | [d6,f6]e'/4 [g5,d6]e'/3 [d6,f6]e'/5 [c6,e6]e'/4 [g5,c6]e'/3 [c6,e6]e'/4 | [b5,d6]e' (f6s/5 e6s d6s c6s b5s a5s/3 g5s f5s e5s/3 d5s | {cresc.} [c5,e5]e'/3) [e5,g5]e'/3 [g5,c6]e'/4 [c6,e6]e'/5 re re | [d5,g5]e'/2 [g5,b5]e'/3 [b5,d6]e'/4 [d6,g6]e'/5 re re | {f} @8 (c6s/4 d6s c6s b5s a5s g5s f#5s/4 e5s d5s c5s b4s/3 a4s | g4s b4s/2 d5s g5s d5s b4s g4e') @0 re re :| |: {p} [d5,fn5]e'/4 re re re [e5,g5]e'/5 [d5,f5]e' | [c5,e5]e' re re re [e5,g5]e'/5 [c5,e5]e'/4 | [b4,d5]e' re [b4,d5]e' [c5,e5]e' re [c5,e5]e' | [b4,d5]e' re re rq re | {cresc.} [e4,g4]e'/2 [g4,c5]e'/3 [c5,e5]e'/4 [e5,g5]e'/5 re re | [a4,c5]e'/2 [c5,f5]e'/3 [f5,a5]e'/4 [a5,c6]e'/5 re re | {f} (c5s/1 d5s e5s f5s/1 g5s a5s @8 b4s c5s/1 d5s e5s f5s d5s/2 | c5s e5s/2 g5s c6s g5s e5s c5e') @0 re re :|",
+      "left": "[c4,e4,g4]e'/4 re re re [c4,e4,g4]e' [c4,e4,g4]e' | [c4,e4,g4]e' re re re [c4,e4,g4]e' [c4,e4,g4]e' | [b3,d4,g4]e' re [b3,d4,g4]e' [c4,e4,g4]e' re [c4,e4]e'/3 | [g3,d4]e'/5 re re rq re | [c4,e4,g4]e/4 re re re [c4,e4,g4]e [c4,e4,g4]e | [b3,d4,g4]e re re re [b3,d4,g4]e/4 [b3,d4,g4]e | [a3,c4,e4]e re re @f [d3,f#3,c4]e/5 re re | [g3,b3]e/3 [g3,b3]e [g3,b3]e [g3,b3]e re re :| |: (g2s/5 b2s/4 d3s g3s d3s b2s g2e') re re | (c3s/5 e3s/4 g3s c4s g3s e3s c3e') re re | (g3s/2 f#3s g3s f3s g3s f3s g3s f3s g3s f3s g3s f3s | g3e'/1) (fn3s e3s d3s/1 c3s b2s a2s g2s/1 f2s e2s d2s | c2e') re re re [c3,e3,g3]e'/5 [c3,e3,g3]e' | [f3,a3]e' re re re [f3,a3,c4]e'/5 [f3,a3,c4]e' | [g3,c4,e4]e/5 re re [g3,d4,f4]e re re | [c4,e4]e/3 [c4,e4]e [c4,e4]e [c4,e4]e re re :|"
+    },
+    {
+      "number": "37",
+      "title": "Allegretto à l'hongroise",
+      "meter": "2/4",
+      "signature": ["bb"],
+      "right": "{p} (f5s3/3 g5s3 f5s3 e5s3 f5s3/1 g5s3 a5s3 b5s3 a5s3 g5s3 a5s3/1 b5s3 | &d6 c6e') a5e' &d6 c6e' a5e' | &c6 b5e' g5e' &f5 e5e' c5e' | (f5s3/3 g5s3 f5s3 e5s3 f5s3 a5s3 c5q) | (f5s3/3 g5s3 f5s3 e5s3 f5s3/1 g5s3 a5s3 b5s3 a5s3 g5s3 a5s3/1 b5s3 | &d6 c6e') a5e' &d6 c6e' a5e'/2 | (g5s3/1 c6s3/2 e6s3 g6e') (d5s3/1 f5s3 g5s3 bn5e') | (c5s3/1 e5s3 g5s3 c6e') c5q :| |: {p} (bn5s3_/2 c6s3 d6s3 c6s3 b5s3 c6s3 g5q) | (g#5s3_/2 a5s3 bb5s3 a5s3 g5s3 a5s3 f5q) | (f#5s3_/2 g5s3 a5s3 g5s3 f5s3 g5s3) c5e' c5e' | (c5e &e5 f5e') (f5e/2 &g#5 a5e') | (bn5s3_/2 c6s3 d6s3 c6s3 b5s3 c6s3 g5q) | {f} (a5e/1 &e6 f6e') (bb5e/1 &e6 f6e') | c6e'/2 (d6s3/4 c6s3 a5s3/1 {dim.} b5e') (c6s3/4 b5s3 g5s3 | f5e'/2) (f5s3/3 c5s3 a5s3 f5e') re :|",
+      "left": "f3e [a3,c4]e [a3,c4]e [a3,c4]e // f3h/4 | f3e [a3,c4]e [a3,c4]e [a3,c4]e // f3h | c3e [g3,b3]e [g3,b3]e [g3,b3]e // c3h | f3e [a3,c4]e [a3,c4]e [a3,c4]e // f3h/4 | f3e [a3,c4]e [a3,c4]e [a3,c4]e // f3h | f3e [a3,c4]e [a3,c4]e [a3,c4]e // f3h | g3e [c4,e4]e g3e [d4,f4]e // g3q/5 g3q | [c4,e4]e [c4,e4]e [c4,e4]q :| |: e3e [bb3,c4]e [b3,c4]e [b3,c4]e // e3h/5 | f3e [a3,c4]e [a3,c4]e [a3,c4]e // f3h/4 | c3e [e3,b3]e [e3,b3]e [e3,b3]e // c3h | f3e [a3,c4]e [a3,c4]e [a3,c4]e // f3h/4 | e3e [bb3,c4]e [b3,c4]e [b3,c4]e // e3h | f3e [a3,c4]e d3e [f3,b3]e // f3q/4 d3q/5 | c3e [f3,a3]e c3e [e3,b3]e // c3q/5 c3q | [f3,a3]e [f3,a3]e [f3,a3]e re :|"
+    },
+    {
+      "number": "38",
+      "title": "Allegro",
+      "meter": "2/4",
+      "right": "{f} (g6s>/5 e6s/4 c6s g5s) (a5s_/4 g5s f#5s g5s/1 | e6s/5 c6s/4 g5s e5s) (fn5s_/4 e5s d#5s e5s/1 | dn6s/5 b5s/4 g5s d5s {dim.} e5s_/4 d5s c#5s d5s/1 | cn6s/5 g5s/3 e5s c5s) (e5s/3 g5s/1 c6s/2 e6s/4 | {f} g6s e6s c6s g5s) (a5s_/4 g5s f#5s g5s/1 | e6s/5 c6s/4 g5s e5s) (fn5s_/4 e5s d#5s e5s/1 | dn6s/5 b5s/4 g5s d5s {dim.} e5s_/4 d5s c#5s d5s/3 | cn5s g4s e5s g4s c5e') re :| |: {p} (g4s/1 b4s/2 d5s/3 g5s b4s/1 d5s/2 g5s/4 b5s | c5s/1 e5s g5s/3 c6s e5s/1 g5s c6s/4 e6s | g5s/1 b5s d6s/3 g6s g5s b5s d6s f6s/5 | e6s c6s g6s e6s c6s g5s e5s/4 c5s/2 | {f} (g4s) b4s d5s/3 g5s b4s d5s g5s/4 b5s | c5s e5s g5s/3 c6s e5s g5s c6s/4 e6s | @8 g4s b4s d5s/3 g5s b4s d5s g5s/4 b5s | c5s e5s g5s/3 c6s c5e') @0 re :|",
+      "left": "c3e/4 [e3,g3]e [e3,g3]e [e3,g3]e | c3e [e3,g3]e [e3,g3]e [e3,g3]e | g2e/5 [b2,f3]e [b2,f3]e [b2,f3]e | c3e/4 [e3,g3]e [e3,g3]e [e3,g3]e | c3e [e3,g3]e [e3,g3]e [e3,g3]e | c3e [e3,g3]e [e3,g3]e [e3,g3]e | g2e [b2,f3]e [b2,f3]e [b2,f3]e | [c3,e3]e/4 g3e [c3,e3]e re :| |: g3e'/5 [b3,d4]e' f3e'/5 [g3,b3,d4]e' | e3e'/5 [g3,c4]e' c3e'/5 [g3,c4]e' | b2e'/5 [d3,g3]e' g2e'/5 [d3,g3]e' | c3e'/5 [g3,c4]e' e3e'/5 [g3,c4]e' | g3e'/5 [b3,d4]e' f3e'/5 [g3,b3,d4]e' | e3e'/5 [g3,c4]e' c3e'/5 [g3,c4]e'/2 | b2e'/5 [d3,f3,g3]e' g2e'/5 [d3,f3,g3]e'/2 | c3e' [e3,g3]e' c3e' re :|"
+    },
+    {
+      "number": "39",
+      "title": "Allegro",
+      "meter": "6/8",
+      "signature": ["bb"],
+      "tempo": {
+        "figure": "q."
+      },
+      "right": "{f_legato_sempre} (f5q/5 f5e f5q f5e/4 // f5s a4s/1 c5s/2 a4s f5s a4s f5s a4s c5s a4s f5s a4s | g5q/5 g5e f5q/4) (f5e/5 // g5s b4s/1 c5s b4s g5s b4s f5s a4s/1 c5s/2 a4s f5s a4s | e5q/4 e5e e5q e5e // e5s g4s/1 c5s/2 g4s e5s g4s e5s g4s c5s g4s e5s g4s | f5q/5 f5e f5q) (f5e/4 // f5s a4s/1 c5s a4s f5s a4s f5s a4s c5s a4s f5s a4s | {cresc.} a5q/5 a5e a5q a5e/4 // a5s c5s/1 f5s/3 c5s a5s c5s a5s c5s f5s c5s a5s c5s | b5q/5 b5e a5q/4 a5e // b5s c5s g5s/3 c5s b5s c5s a5s c5s f5s/2 c5s a5s c5s | g5s/3 f#5s g5s c6s g5s e5s/2 d5s c#5s/2 d5s/1 g5s/5 fn5s d5s/2 | cn5s e5s g5s e5s g5s e5s c5e) re re :| |: {p} (c5q.>/1 c5q. // c5s e5s/2 g5s/3 c6s g5s e5s c5s e5s g5s c6s g5s e5s | c5q. c5q. // c5s f5s/2 a5s/4 c6s a5s f5s c5s f5s a5s c6s a5s f5s | (c5q.>) c5q. // c5s g5s/2 b5s/4 c6s b5s g5s c5s g5s b5s c6s b5s g5s | c5q. c5q. // c5s f5s/2 a5s/4 c6s a5s f5s c5s f5s a5s c6s a5s f5s | {f} (a5q/5) a5e {cresc.} a5q a5e // a5s c5s/1 f5s/3 c5s a5s c5s a5s c5s f5s c5s a5s c5s | b5q/5 b5e d6q/5 d6e // b5s d5s/1 f5s/2 d5s b5s d5s d6s f5s ab5s f5s d6s f5s | c6q/4 xe xq. // c6s bn5s d6s/5 c6s an5s/2 f5s {dim.} bb5s/4 a5s c6s b5s g5s e5s/1 | f5s c5s/1 a5s/4 f5s/2 c6s/5 a5s f5e) re re :|",
+      "left": "f3q f3e f3q f3e // f3s/4 c4s a3s c4s f3s c4s f3s c4s a3s c4s f3s c4s | e3q e3e f3q f3e // e3s/5 c4s g3s c4s e3s c4s f3s/4 c4s a3s c4s f3s c4s | c3q c3e c3q c3e // c3s/5 b3s g3s b3s c3s b3s c3s b3s g3s b3s c3s b3s | f3q f3e f3q f3e // f3s/4 c4s a3s c4s f3s c4s f3s c4s a3s c4s f3s c4s | f3q f3e f3q f3e // f3s c4s a3s c4s f3s c4s f3s c4s a3s c4s f3s c4s | e3q e3e f3q f3e // e3s c4s g3s c4s e3s c4s f3s c4s a3s c4s f3s c4s | g3q g3e g3q g3e // g3s/5 e4s c4s e4s g3s e4s g3s f4s bn3s f4s g3s f4s | [c4,e4]e [c4,e4]e [c4,e4]e [c4,e4]e re re :| |: bb3q. b3q. // b3e/3 c4e e4e b3e c4e e4e | a3q. a3q. // a3e/4 c4e f4e a3e c4e f4e | e3q. e3q. // e3e/5 g3e c4e e3e g3e c4e | f3q. f3q. // f3e/4 a3e c4e f3e a3e c4e | eb3q e3e e3q e3e // e3s/5 c4s f3s c4s e3s c4s e3s c4s f3s c4s e3s c4s | d3q d3e bn2q b2e // d3s/5 b3s/1 f3s b3s d3s b3s b2s/5 ab3s/1 f3s/2 a3s b2s a3s | c3q c3e c3q c3e // c3s/5 an3s/1 f3s a3s c3s a3s c3s bb3s/1 g3s b3s c3s b3s | [f3,a3]e [f3,a3]e [f3,a3]e [f3,a3]e re re :|"
+    },
+    {
+      "number": "40",
+      "title": "Moderato",
+      "meter": "4/4",
+      "signature": ["bb", "eb"],
+      "right": "{p} ([d4,f4]e'/3 [d4,f4]e' [d4,f4]e' [d4,f4]e') ([d4,f4]e' [d4,f4]e' [d4,f4]e' [d4,f4]e') | [e4,f4]e/3 [e4,f4]e [e4,f4]e [e4,f4]e [e4,f4]e [e4,f4]e [e4,f4]e [e4,f4]e | [e4,f4]e [e4,f4]e [e4,f4]e [e4,f4]e [e4,f4]e [e4,f4]e [e4,f4]e [e4,f4]e | [d4,f4]e/3 [d4,f4]e [d4,f4]e [d4,f4]e [d4,f4]e [d4,f4]e [d4,f4]e [d4,f4]e | [d4,f4,b4]e/5 [d4,f4,b4]e [d4,f4,b4]e [d4,f4,b4]e [d4,f4,b4]e [d4,f4,b4]e [d4,f4,b4]e [d4,f4,b4]e | [e4,g4,c5]e/5 [e4,g4,c5]e [e4,g4,c5]e [e4,g4,c5]e [e4,g4,c5]e [e4,g4,c5]e [e4,g4,c5]e [e4,g4,c5]e | [d4,f4,b4]e/5 [d4,f4,b4]e [d4,f4,b4]e [d4,f4,b4]e [c4,e4,f4,a4]e/5 [c4,e4,f4,a4]e [c4,e4,f4,a4]e [c4,e4,f4,a4]e | [d4,f4,b4]e/5 [d4,f4,b4]e [d4,f4,b4]e [d4,f4,b4]e [d4,f4,b4]q rq",
+      "left": "b2q'/5 @g {poco_espress.} (b4q'/3 b4q'/2 b4q'/3) | (b4q_/2 a4q) @f c3q'/2 a2q'/4 | f2q'/5 @g (c5q'/3 c5q'/2 c5q'/3) | (c5q_/2 b4q) @f f3q'/2 d3q'/4 | b2q'/5 @g (d5q'/2 d5q'/3 d5q'/2) | @f e3q'/5 @g (g5q'/2 g5q'/3 g5q'/2) | @f f3q'/5 @g f5q'/2 @f f3q'/5 @g f5q'/2 | b3q'/5 d5q'/2 @f b2q/5 rq"
+    },
+    {
+      "number": "41",
+      "title": "Allegro moderato",
+      "meter": "4/4",
+      "signature": ["bb", "eb"],
+      "right": "{p} (b4s/2 d5s/4 c5s/1 e5s/3 d5s f5s e5s c5s (b4s/2) d5s c5s/1 e5s d5s f5s e5s c5s | (b4s/2) d5s c5s/1 e5s d5s f5s e5s c5s (b4s/2) c5s/1 d5s e5s f5s/1 g5s a5s b5s/4 | a5s/1 c6s/3 b5s/2 d6s/4 c6s/3 e6s/5 d6s b5s (a5s/1) c6s b5s d6s c6s e6s d6s b5s | @8 (a4s) c5s b4s d5s c5s e5s d5s b4s (a4s/1) b4s c5s/1 d5s e5s f5s/1 g5s a5s | {f} b5s c6s/1 d6s e6s f6s e6s d6s c6s b5s/4 a5s g5s f5s e5s/3 d5s c5s b4s/3) | (a4s_ g4s f#4s/2 g4s/1 c5s/3 bn4s d5s/4 c5s/1 e5s/3 d5s fn5s/4 e5s g5s/5 d5s e5s c5s/1 @0 | f6s/4 e6s d6s c6s b5s/4 a5s g5s f5s e5s/3 d5s c5s b4s/2 a4s e5s/5 c5s a4s | b4e') re [f4,d5]e/5 re [d4,b4]e/4 re rq",
+      "left": "rq re ([f3,c4]e/5 [b3,d4]e'/3) re re ([f3,c4]e | [b3,d4]e') re re ([f3,c4]e [b3,d4]e') re rq | [f3,c4]e re re ([b3,d4]e/3 [f3,c4]e'/5) re re ([b3,d4]e | [f3,c4]e') re re ([b3,d4]e [f3,c4]e') re rq | d3q f3q b3q f3q // d3w/5 | e3q g3q c4q g3q // e3w/5 | f3q [b3,d4]q f3q [c4,e4]q // f3h/5 f3h | [b3,d4]e/3 re b3e/1 re b2e/5 re rq"
+    },
+    {
+      "number": "42",
+      "title": "Allegro vivo energico",
+      "meter": "4/4",
+      "signature": ["bb", "eb"],
+      "right": "{f} rh rq [b4,d5]q'/3 | ([b4~,d5]h/2 [b4,g5]q') rq | rh rq [e5,g5]q'/3 | ([e5~,g5]h/2 [e5,c6]q') rq | {ff} rs (f#5s/1 a5s/2 c6s/3 e6s/5 c6s a5s f5s) rs (d5s/1 g5s/2 b5s/3 d6s b5s g5s d5s) | rs (d5s f#5s/2 a5s/3 c6s a5s f5s d5s) rs (d5s/1 b5s/3 a5s c6s b5s a5s b5s | @8 a4s/1 d5s/2 fn5s/4 a5s f5s d5s a4s d5s a4s/1 c#5s/2 en5s/3 a5s e5s c5s a4s c5s | d5s/3 c#5s d5s c5s d5s a4s/1 f4s/2 a4s/4 d4q'/1) @0 rq :| |: {f} rh rq [a4,cn5]q'/3 | ([a4,c5]h/4 [f#4,d5]q'/5) rq | rh rq [b4,d5]q'/3 | ([b4~,d5]h/2 [b4,g5]q') rq | {ff} rs (bn4s/1 d5s/2 fn5s/3 ab5s/5 f5s d5s b4s) rs (g4s/1 c5s/2 e5s/3 g5s e5s c5s g4s) | rs (g4s bn4s/2 d5s/3 f5s d5s b4s g4s) rs (g4s/1 e5s/3 d5s f5s e5s d5s e5s | d5s/1 g5s/2 bb5s/3 d6s b5s g5s d5s g5s d5s/1 f#5s/2 a5s/3 d6s a5s f5s d5s f5s/2 | g5s/3 f#5s g5s f5s g5s d5s/1 b4s/2 d5s/4 g4q) rq :|",
+      "left": "(g2s/5 a2s b2s c3s d3s c3s b2s a2s g2s a2s b2s c3s d3s c3s b2s a2s | g2s a2s b2s c3s d3s c3s b2s a2s g2s a2s b2s c3s d3s en3s/3 f#3s g3s | (c3s/5) d3s eb3s fn3s g3s f3s e3s d3s c3s d3s e3s f3s g3s f3s e3s d3s | c3s d3s e3s f3s g3s f3s e3s d3s c3s d3s e3s f3s g3s a3s/3 bn3s c4s) | @g [c4,eb4,f#4,a4]h/5 [b3,d4,g4]h/5 | [a3,c4,d4,f#4]h/5 @f [g3,b3,d4]h/5 | [a3,d4,fn4]h/5 [a3,c#4,en4]h | [d4,f4]q rq rh :| |: (d2s/5 en2s f#2s g2s a2s g2s f2s e2s d2s e2s f2s g2s a2s g2s f2s e2s | d2s en2s f#2s g2s a2s g2s f2s e2s d2s e2s f2s g2s a2s bb2s/3 cn3s d3s | (g2s/5) a2s b2s c3s d3s c3s b2s a2s g2s a2s b2s c3s d3s c3s b2s a2s | g2s a2s b2s c3s d3s c3s b2s a2s g2s a2s b2s c3s d3s en3s/3 f#3s g3s) | [f3,ab3,bn3,d4]h/5 [eb3,g3,c4]h/5 | [d3,f3,g3,bn3]h/5 [c3,e3,g3]h/5 | [d3,g3,bb3]h/5 [d3,f#3,a3]h | [g3,b3]q rq rh :|"
+    },
+    {
+      "number": "43",
+      "title": "Allegro veloce",
+      "meter": "4/4",
+      "signature": ["f#", "c#"],
+      "right": "{f} rs (d4s/1 e4s f4s g4s/1 a4s b4s c5s d5s/1 e5s f5s g5s/1 a5s b5s c6s d6s | c6s/3 b5s a5s b5s c6s d6s/1 e6s f6s g6e') re rq | rs (a4s/1 b4s c5s d5s/1 e5s f5s g5s/1 @8 a4s b4s c5s d5s/1 e5s f5s g5s a5s | f5s/3 d5s/1 e5s f5s g5s/1 a5s b5s c6s d6e') re rq | rs (d6s/5 c6s b5s a5s g5s f5s/3 e5s d5s c5s/4 b4s a4s g4s f4s/3 e4s d4s) | rs (b5s/5 a5s g5s f5s e5s d5s/3 c5s @0 b5s a5s/4 g5s f5s e5s d5s/3 c5s b4s) | rs (a4s/1 d5s/2 f5s/4 a5s f5s d5s a4s {dim.} rs a4s/1 c5s/2 e5s/3 g5s e5s c5s a4s | rs a4s/1 d5s/2 f5s/4 a5s f5s a5s f5s d5q) rq :| |: ([c5,e5]h/4 a4s/1 b4s c5s d5s/1 e5s f5s g#5s a5s | [e5,g#5]h (e5s/1) f5s g5s a5s/1 b5s c6s d6s e6s | [b5,d6]h d6s/4 c6s b5s a5s g#5s/4 f5s e5s d5s | c5q/2) rq @8 (a4s/1 b4s c5s d5s/1 e5s f5s g#5s a5s | rs gn5s/4 f5s e5s d5s c5s/4 b4s a4s @0 g5s f5s/3 e5s d5s c5s/4 b4s a4s g4s) | rs (f4s/2 g4s/1 a4s b4s c5s d5s/1 e5s f5s g5s/1 a5s b5s c6s d6s/1 e6s f6s | rs e5s/1 g5s/2 b5s/3 e6s/5 b5s g5s e5s {dim.} rs e5s/1 g5s/2 a5s c6s/5 a5s g5s e5s | rs d5s/1 f5s/2 a5s/3 d6s/5 a5s f5s a5s d5q) rq :|",
+      "left": "[d3,f3,a3]w/5 | [e3,g3,a3]h re [e3,g3,a3]e' [e3,g3,a3]e' [e3,g3,a3]e' | [c3,e3,a3]w/5 | [d3,f3,a3]h/4 re d3e'/5 f3e'/3 a3e'/2 | [f3,a3,d4]w/5 | [g3,b3,d4]w/4 | [a3,d4,f4]h/5 [a3,e4,g4]h | [d4,f4]h. rq :| |: rs a2s/5 b2s c3s d3s e3s f3s/3 g#3s a3q rq | rs e3s/5 f3s g#3s a3s b3s c4s/3 d4s e4q rq | rs e3s/5 f3s g#3s a3s b3s c4s/3 d4s e4q rq | @g rs a3s/5 b3s c4s d4s e4s f4s/3 g#4s a4q rq | @f [c3,e3,a3]w/5 | [d3,f3,a3]w/4 | [g2,b2,e3]h/5 [a2,c3,g3]h/5 | [d3,f3]h. rq :|"
+    },
+    {
+      "number": "44",
+      "title": "Allegro",
+      "meter": "4/4",
+      "signature": ["bb"],
+      "leftClef": "treble",
+      "right": "{p} re (a4s/1 d5s/4 re a4s d5s re a4s c#5s re a4s d5s | re a4s e5s re a4s e5s re a4s e5s) re (a4s e5s/4 | re c#5s/2 e5s/4 re c5s e5s re d5s/1 a5s/5 re c5s/2 g5s/5 | re d5s/2 f5s/4 re d5s f5s re d5s f5s) {p} re (d5s f5s | {cresc.} re d5s/1 a5s/5 re d5s a5s re a5s/3 c6s re a5s c6s | re g5s b5s re g5s b5s re fn5s a5s re f5s/2 g#5s/4 | re f5s/3 a5s {dim.} re f5s a5s re g4s/1 c#5s/4 re g4s c5s | re a4s/2 d5s/5 re a4s d5s) rh",
+      "left": "d4s/3 f4s/1 re d4s f4s re e4s/2 g4s re d4s f4s re | c#4s/4 g4s/1 re c4s g4s re c4s g4s re c4s/5 g4s re | g4s/2 a4s re g4s a4s re f4s a4s re e4s a4s re | d4s a4s re d4s a4s re d4s a4s re d4s a4s re | f4s/3 a4s re f4s a4s re f#4s/4 d5s re f4s d5s re | g4s/5 d5s re g4s d5s re a4s/4 d5s/1 re b4s/3 d5s/1 re | a4s d5s re a4s d5s re a3s/5 e4s re a3s e4s re | d4s/2 f4s re d4s f4s re {p} @f d3e'/5 re rq"
+    },
+    {
+      "number": "45",
+      "title": "Allegro vivace",
+      "meter": "3/4",
+      "signature": ["f#", "c#", "g#"],
+      "right": "{p} (c5s/3 a4s b4s c5s d5s/1 e5s f5s g5s a5s/1 b5s c6s a5s | b5s c6s b5s c6s d6s c6s b5s a5s g5e/2) re | (d5s/4 b4s c5s d5s/1 e5s f5s g5s a5s/1 b5s c6s d6s b5s | c6s d6s c6s d6s e6s d6s c6s b5s a5e) re | @8 (a4s/1 b4s {cresc.} c5s d5s/1 e5s f5s g5s a5s/1 b5s c6s d6s e6s | d6s c6s b5s a5s g5s/4 f5s e5s d5s c5s/3 b4s a4s g4s/4 @0 | f5s_ e5s d5s c5s/3 {dim.} b4s a4s g4s/3 f4s e4s/1 d5s/4 c5s b4s | a4s b4s c5s d5s/1 e5s f5s g5s a5s {Fine} a4e) re :| (b5s>/5 e5s a5s/4 e5s g5s e5s a5s e5s b5s e5s g5s e5s | a5s/5 b4s g5s b4s f5s b4s g5s b4s a5s b4s f5s b4s | a5s>/5 b4s g5s b4s f5s b4s g5s b4s a5s b4s f5s b4s | g5s/5 b4s f5s b4s e5s b4s f5s b4s g5s b4s e5s b4s) | (g5s> b4s f5s b4s e5s b4s f5s b4s g5s b4s e5s b4s | c5s/2 f5s/4 c5s/1 f5s/3 a5s f5s a5s f5s c5s/1 f5s/4 c5s/2 f5s | b4s/1 c5s d#5s e5s/1 f5s g5s a5s b5s f5s/2 a5s g5s f5s | e5e') (e5e/2 g5e f5e {Da_capo_al_Fine} e5e dn5e)",
+      "left": "a3q [c4,e4]q [c4,e4]q // a3h./4 | e3q [g3,b3,d4]q [g3,b3,d4]q // e3h./5 | e3q [g3,b3,d4]q [g3,b3,d4]q // e3h. | a3q [c4,e4]q [c4,e4]q // a3h./4 | c3q [e3,a3]q [e3,a3]q // c3h./5 | d3q [f3,b3]q [f3,b3]q // d3h./5 | e3q [g3,d4]q [g3,d4]q // e3h./5 | [a3,c4]q rq rq :| e3q [g3,b3]q [g3,b3]q // e3h./4 | b2q [d#3,a3]q [d3,a3]q // b2h./5 | b2q [d#3,a3]q [d3,a3]q // b2h. | e3q [g3,b3]q [g3,b3]q // e3h./4 | e3q [g3,b3]q [g3,b3]q // e3h. | a2q [c3,f3]q [c3,f3]q // a2h./5 | b2q [e3,g3]q [d#3,a3]q // b2h/5 b2q | [e3,g3]q rq rq"
+    },
+    {
+      "number": "46",
+      "title": "Allegro vivo",
+      "meter": "4/4",
+      "signature": ["f#", "c#", "g#"],
+      "right": "{f} (a5s/5 g5s a5s g5s a5s g5s a5s g5s a5s g5s f5s e5s d5s c5s/3 b4s a4s | g4s/2 a4s g4s f##4s g4s a4s/1 b4s c5s d5e) re rq | (b5s/5 a#5s b5s a5s b5s a5s b5s a5s b5s an5s g5s f5s e5s d5s/4 c5s b4s | a4s/1 b4s/4 a4s/3 g4s a4s/1 b4s c5s d5s e5e) re rq | (c6s/3 b#5s c6s b5s {cresc.} c6s b5s c6s b5s c6s bn5s/2 a5s g5s/4 f5s e5s d5s c5s/2 | d#5s/3 e5s/1 f5s g5s @8 a4s/1 b4s c5s d#5s e5s/1 f5s g5s a5s/1 b5s c6s d#6s e6s | {sf} c6s/3 d#6s c6s b5s a5s g5s/3 f5s e5s d#5s/4 e5s {dim.} d5s c5s b4s a4s g4s/3 f4s | e4s e5s/5 d#5s e5s d5s e5s b4s/3 g4s e4e) @0 re rq :| |: {f} rq [g4,b4,e5]q/5 [g4,b4,e5]q [g4,b4,e5]q | [a4,b4,e5]q_ [a4,b4,d#5]q [a4,b4,d5]h | rq [e4,b4,dn5]q/5 [e4,b4,d5]q [e4,b4,d5]q | [e4,b4,d5]q_ [e4,a4,c5]q [e4,a4,c5]h | rs (f4s/2 {cresc.} g4s a4s/1 b4s c5s d5s/1 e5s f5s g5s a5s/1 b5s @8 c5s d5s/1 e5s f5s | {ff} e5s/1 f5s g5s a5s/1 b5s c6s d6s e6s {sf} d6s/4 c6s b5s a5s g5s/4 f5s e5s d5s @0 | {sf} c6s/3 b5s a5s g5s/4 f5s e5s d5s c5s/3 b4s a4s {dim.} g4s/4 f4s e4s d4s c4s/3 b3s | a3s a4s/5 g4s a4s g4s a4s e4s/3 c4s a3e) re rq :|",
+      "left": "rq e4q rq e4q // [a3,c4]h/5 [a3,c4]h | rq e4q rq e4q // [b3,d4]h [b3,d4]h | rq e4q rq e4q // [g3,d4]h [g3,d4]h | rq e4q rq e4q // [a3,c4]h [a3,c4]h | rq e4q rq e4q // [a3,c4]h [a3,c4]h | rq f4q rq e4q // [a3,b3]h [g3,b3]h/5 | rq f4q @g rq a4q // [a3,c4]h/5 [b3,f4]h/5 | [e4,g4]q [g4,b4]q/3 [e4,g4]e/4 re rq :| |: @f (e2s/1 d#2s/3 e2s d2s e2s d2s e2s d2s e2s f2s/4 g2s a2s b2s c3s/3 d#3s e3s | f3s/3 e#3s/1 f3s e3s f3s g3s a3s g3s f3h) | (g2s/3 f##2s/1 g2s f2s g2s f2s g2s f2s g2s a2s b2s c3s/3 dn3s e3s f#3s/3 g3s | a3s/1 g3s/3 a3s g3s a3s b3s/3 c4s b3s a3h/1) | (d3e/5 e3s f3s g3s a3s b3s/4 c4s @g d4s e4s f4s/3 g4s a4s b4s/3 c5s d5s | c5e') re [c4,e4,a4]q/5 [d4,f4,b4]h/4 | @f [e3,a3,c4]h/5 [e2,g2,d3]h>/5 | [a2,c3]q/4 [c3,e3]q/3 [a2,c3]e/4 re rq :|"
+    },
+    {
+      "number": "47",
+      "title": "Allegro",
+      "meter": "4/8",
+      "signature": ["f#", "c#", "g#"],
+      "right": "{p} rt a4t/2 c5t/4 a4t rt a4t c5t a4t rt a4t c5t a4t rt a4t c5t a4t | rt g4t/1 e5t/5 g4t rt g4t e5t g4t rt g4t e5t g4t rt g4t e5t g4t | rt f4t/2 a4t/4 f4t rt f4t a4t f4t rt f4t a4t f4t rt f4t a4t f4t | rt e4t/1 c5t/5 e4t rt e4t c5t e4t rt e4t c5t e4t rt e4t c5t e4t | rt d4t/2 f4t/4 d4t rt d4t f4t d4t {cresc.} rt d4t f4t d4t rt d4t f4t d4t | rt c4t/1 a4t/5 c4t rt c4t a4t c4t rt c4t a4t c4t rt c4t a4t c4t | rt b3t/1 g4t/4 b3t rt c4t/1 a4t/5 c4t rt d4t/1 b4t/5 d4t {dim.} rt b3t/1 g4t/4 b3t | rt c4t/1 a4t/5 c4t rt e4t/1 c5t/5 e4t [c4,a4]s/5 rs re",
+      "left": "{leggiermente} a3s/4 rs e4s/1 rs c4s/2 rs a3s/3 rs | e3s/5 rs b3s/2 rs g3s/3 rs e3s/5 rs | f3s/4 rs c4s/1 rs a3s/2 rs f3s/3 rs | c3s/5 rs g3s/2 rs e3s/4 rs c3s/5 rs | d3s/4 rs a3s/1 rs f3s/2 rs d3s/3 rs | a2s/5 rs e3s/1 rs c3s/2 rs a2s/3 rs | e2s rs e3s rs e2s rs e3s rs | a2s/5 rs a3s/1 rs a2s rs re"
+    },
+    {
+      "number": "48",
+      "title": "Allegro",
+      "meter": "2/4",
+      "signature": ["f#", "c#"],
+      "leftClef": "treble",
+      "right": "{p_leggiermente} rs d5s/1 rs e5s rs f5s rs g5s | rs a5s rs g5s rs f5s rs e5s | rs d5s rs e5s rs f5s rs g5s | rs a5s rs g5s rs f5s rs e5s | rs d5s rs e5s rs f5s rs g5s/1 | rs a5s rs b5s rs c6s rs d6s | {f} rs c6s rs b5s rs a5s/1 rs g#5s/2 | rs a5s rs gn5s/1 rs f5s/3 {p} rs e5s | rs d5s rs e5s rs f5s rs g5s | rs a5s rs g5s rs f5s rs e5s | rs d5s rs e5s rs f5s rs g5s | rs a5s rs g5s rs f5s rs e5s | rs d5s rs e5s rs f5s rs g5s/1 | rs a5s rs b5s rs c6s rs d6s | {f} rs c6s rs b5s rs a5s/1 rs g#5s/3 | rs a5s/5 e5s/3 c5s a4e re | {p} rs a5s/1 rs c6s/3 rs b5s rs a5s | rs g#5s/4 rs f5s rs e5s rs d5s | rs c5s/3 rs b4s rs a4s rs g#4s/2 | rs a4s rs c5s/3 rs e5s/1 rs a5s/2 | rs c6s/4 rs e6s rs d6s rs c6s | rs b5s rs a5s rs g#5s/4 rs f5s | rs e5s rs d5s rs c5s/3 rs b4s | {rall.} rs a4s rs gn4s/4 rs f4s {p} rs e4s | {a_tempo} (d4s/1 f4s/3 e4s g4s f4s a4s g4s e4s | d4s f4s e4s g4s f4s a4s g4s e4s | d4s/1 e4s f4s g4s/1 a4s b4s c5s d5s | c5s/3 d5s/1 e5s f5s a5s g5s (f5s) e5s | d5s f5s e5s g5s f5s a5s g5s e5s | d5s e5s f5s g5s/1 a5s b5s c6s d6s | {f} c6s b5s a5s g5s f5s/3 e5s d5s c5s/2 | d5s/1 f5s/2 a5s d6s d5e) re",
+      "left": "f4s/4 rs a4s/2 rs d5s/1 rs e5s/3 rs | f5s rs e5s rs d5s/1 rs a4s/2 rs | f4s/4 rs a4s/2 rs d5s/1 rs e5s/3 rs | f5s rs e5s rs d5s/1 rs a4s/2 rs | f4s/4 rs a4s/2 rs d5s/1 rs e5s/3 rs | f5s rs g5s rs e5s rs f5s rs | e5s/1 rs d5s rs c5s rs b4s rs | a4s rs e5s/2 rs d5s/1 rs a4s/2 rs | f4s/4 rs a4s/2 rs d5s/1 rs e5s/3 rs | f5s rs e5s rs d5s/1 rs a4s/2 rs | f4s/4 rs a4s/2 rs d5s/1 rs e5s/3 rs | f5s rs e5s rs d5s/1 rs a4s/2 rs | f4s/4 rs a4s rs d5s rs e5s/3 rs | f5s rs g5s rs e5s rs f5s rs | e5s/1 rs d5s rs c5s rs b4s rs | a4s rs re rq | c5s/3 rs e5s rs d5s rs c5s rs | b4s/1 rs a4s rs g#4s rs f4s rs | e4s/1 rs d4s rs c4s rs b3s rs | c4s rs a3s rs c4s rs e4s/2 rs | a4s/1 rs c5s/2 rs b4s/1 rs a4s rs | g#4s rs f4s rs e4s/1 rs d4s rs | c4s rs b3s/1 rs @f a3s rs g#3s rs | a3s/1 rs @g e4s/2 rs d4s/1 rs a3s/2 rs | @f {non_legato} f3e'/4 a3e'/2 d4e' a3e' | f3e' a3e' d4e' a3e' | f3e' a3e'/1 f3e'/3 d3e' | a3e'/1 re re @g a4e'/2 | f4e'/4 a4e'/2 d5e' a4e' | f4e' a4e'/1 f4e'/2 d4e'/3 | [g3,b3,e4]e/5 re [a3,e4,g4]e/5 re | [d4,f4]e re rq"
+    },
+    {
+      "number": "49",
+      "title": "Allegro",
+      "meter": "4/4",
+      "signature": ["f#", "c#"],
+      "leftClef": "treble",
+      "right": "{p} re (d5s/5 f4s/1 re c5s/4 f4s re b4s/3 f4s re a#4s/2 f4s | re b4s f4s re a#4s f4s re b4s f4s) re (d5s/4 f4s | re e5s/5 f4s re d5s/4 f4s re c5s/3 f4s re b4s f4s | re c5s f4s re b4s f4s re c5s f4s) re (e5s/5 f4s | re d5s/3 b4s {cresc.} re d#5s/2 b4s re e5s/3 b4s re f5s b4s | re g5s b4s re f5s b4s re e5s b4s re dn5s/3 b4s | re c5s/2 b4s re c5s b4s re c5s b4s re c5s b4s | {sf} re c5s/3 a#4s) {dim.} re (e5s/4 c5s re d5s/3 b4s re c5s/4 a4s | {p} re d5s/5 f4s/1 re c5s/4 f4s re b4s/3 f4s re a#4s f4s | re b4s f4s re a#4s f4s re b4s f4s) re (d5s/4 f4s | re e5s/5 f4s re d5s/4 f4s re c5s/3 f4s re b4s f4s | re c5s f4s re b4s f4s re c5s f4s) re (e5s/5 f4s | re d5s/3 b4s {cresc.} re d#5s/2 b4s re e5s/3 b4s re f5s b4s | {f} re g5s b4s re g5s b4s re f5s b4s re e5s b4s | re d5s/3 b4s {dim.} re d5s/4 b4s re c5s/3 a#4s re c5s/4 a4s | re b4s/5 d4s re d5s/5 f4s re b4s/5 d4s b3q)",
+      "left": "b3s>/5 f4s/1 re c4s/4 f4s re d4s f4s re e4s f4s re | d4s f4s re e4s f4s re d4s f4s re b3s/4 f4s re | c4s>/2 f4s re b3s/3 f4s re a#3s/4 f4s re g#3s f4s re | a#3s f4s re g#3s f4s re a3s f4s re c4s/3 f4s re | b3s/5 b4s re an4s/2 b4s re g4s b4s re f4s b4s re | e4s/5 b4s re f4s/4 b4s re g4s/3 b4s re f4s/4 b4s re | e4s/5 b4s re e4s b4s re e#4s/5 b4s re e4s b4s re | f4s/4 a#4s re f4s c5s re f4s b4s re f4s a4s re | b3s>/5 f4s/1 re c4s/4 f4s re d4s/3 f4s re e4s f4s re | d4s f4s re e4s f4s re d4s f4s re b3s/4 f4s re | c4s>/2 f4s re b3s/3 f4s re a#3s/4 f4s re g#3s f4s re | a#3s f4s re g#3s f4s re a3s f4s re c4s/3 f4s re | b3s/5 b4s re an4s/2 b4s re g4s/3 b4s re f4s b4s re | e4s b4s re e4s b4s re f4s b4s re g4s b4s re | f4s/4 b4s re f4s/3 b4s re f4s a#4s re f4s/2 a4s re | b3s/5 d4s re b3s f4s re b3s d4s re b3q"
+    },
+    {
+      "number": "50",
+      "title": "Presto",
+      "meter": "4/4",
+      "signature": ["f#"],
+      "right": "{p_leggiermente} (e5s/1 f5s g5s a5s b5s g5s a5s f5s e5s f5s g5s a5s b5s g5s a5s f5s | e5s f5s g5s a5s b5s g5s a5s f5s e5s f5s g5s a5s/1 b5s c#6s d#6s e6s | {cresc.} cn6s/1 e6s/4 dn6s c6s b5s d6s/4 c6s b5s a5s c6s/4 b5s a5s g5s b5s/4 a5s g5s | f5s/1 a5s/4 g5s f5s e5s/1 g5s/4 f5s e5s/1 d#5s>/2 e5s f5s d5s b4e') re | {p} (e5s/1 f5s g5s a5s b5s g5s a5s f5s e5s f5s g5s a5s b5s g5s a5s f5s | e5s f5s g5s a5s b5s g5s a5s f5s e5s f5s g5s a5s/1 b5s c#6s d#6s e6s | cn6s/3 dn6s c6s b5s a5s g5s/3 f5s e5s d#5s/2 e5s/1 f5s g5s b5s/5 a5s f5s/3 d5s/2 | e5s/1 f5s/4 e5s/3 d#5s e5s/1 f5s g5s f5s e5s/1 g5s/2 b5s/3 e6s e5e') re :| |: {f} [b4,dn5,g5]h/5 ([b4,d5,g5]q'/4 [b4,d5,g5]q') | {ten.} [d5,f5,a5]q rq rh | [d5,f5,a5]h ([d5,f5,a5]q'/4 [d5,f5,a5]q') | {ten.} [d5,g5,b5]q rq rh | {mf} (a5s/4 b5s a5s g5s f5s g5s f5s e5s {cresc.} d#5s/2 e5s/1 f5s g5s a5s/1 b5s c#6s d#6s | @8 e5s/1 f5s g5s a5s b5s g5s a5s f5s e5s f5s g5s a5s/1 b5s c#6s d#6s e6s | {f} cn6s/3 dn6s c6s b5s a5s g5s/3 f5s e5s d#5s/4 c5s b4s a4s g4s/3 f4s e4s d#4s/2 | e4s/3 e4s/1 g4s/2 b4s/3 e5s/5 e5s/1 g5s b5s e6s/5 e6s/4 b5s/2 g5s/1 e5e/2) @0 re :|",
+      "left": "e3e>/5 re @g [g4,b4]e/3 re e4e re [g4,b4]e re | e4e re [g4,b4]e re e4e re [g4,b4]e re | a4e/2 re b4e/2 re c5e/2 re b4e/2 re | a4e/2 re a#4e/2 re b4e/2 re rq | e4e/5 re [g4,b4]e re e4e re [g4,b4]e re | e4e re [g4,b4]e re g3e/5 re [b3,e4]e re | a3e/5 re [c4,f4]e re b3e/5 re [f4,a4]e re | e4e/4 re [g4,b4]e re e4e re rq :| |: @f (g2s/5 a2s b2s c3s d3s c3s b2s a2s g2s a2s b2s c3s d3s e3s/3 f3s g3s | d3s/5 e3s f3s g3s a3s g3s f3s e3s d3s/5 f3s/3 a3s/2 d4s d3e') re | (d3s/5 e3s f3s g3s a3s g3s f3s e3s d3s e3s f3s g3s a3s b3s/3 c4s d4s | g3s/5 a3s b3s c4s d4s c4s b3s a3s g3s/5 b3s/3 d4s/2 g4s g3e') re | f3e/5 re [a3,b3,d#4]e re f3e re [a3,b3,d4]e re | g3e/5 re [b3,e4]e re g3e re [b3,e4]e re | a3e/5 re [c4,f4]e re b2e re [f3,a3]e re | [e3,g3]e/4 re [g3,b3]e/3 re [e3,g3]e/4 re rq :|"
+    }
+  ]
+}
