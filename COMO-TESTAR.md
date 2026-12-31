@@ -21,7 +21,7 @@ Sem piano digital, você também pode testar: toque no teclado da tela ou escolh
 
 ## O que experimentar (uns 15 minutos)
 
-1. **Harmonia:** no nível 1, clique nos acordes para ouvir e faça **Da cifra ao teclado**.
+1. **Harmonia:** abra a trilha **Harmonia**; no nível 1, clique nos acordes para ouvir e faça **Da cifra ao teclado**.
 2. **Leitura:** toque um exercício do nível 1.
 3. **Aquecimento:** toque uma escala e um estudo do Czerny-Germer; a parte I começa bem fácil.
 4. **Repertório:** adicione uma partitura sua, em PDF ou foto, e escreva nela.
